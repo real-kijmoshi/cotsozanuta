@@ -1,7 +1,7 @@
 const express = require("express");
 const db = require("../../utils/db");
 const { db: sdb, s, today, seasonOf } = require("../../utils/social");
-const { rankedSessions, runIsOver } = require("../rankedSessions");
+const { rankedSessions, runIsOver, saveSession } = require("../rankedSessions");
 const { resolveDisplayName } = require("../auth");
 const { ownsSession } = require("../rankedLifecycle");
 const achievements = require("../achievements");
@@ -61,7 +61,7 @@ router.get("/", leaderboardGetLimiter, (req, res) => {
 
 // Keeps one best per account (or per guest name) on the all-time board, logs
 // the run for the season board, and returns the all-time rank.
-const submitScore = sdb.transaction(({ name, userId, uid, score, mode, gameType }) => {
+const submitScore = sdb.transaction(({ name, userId, uid, score, mode, gameType, session }) => {
     const date = today();
     s.insertRun.run(userId, name, mode, gameType, score, seasonOf(date), Date.now());
     const row = userId ? s.lbByAccount.get(mode, gameType, userId) : s.lbByGuestName.get(mode, gameType, name.toLowerCase());
@@ -70,7 +70,9 @@ const submitScore = sdb.transaction(({ name, userId, uid, score, mode, gameType 
     else if (score > row.score) s.lbUpdate.run(score, date, name, row.id);
     else { best = row.score; s.lbRename.run(name, row.id); }
     s.lbTrim.run(mode, gameType, mode, gameType);
-    return { rank: s.lbRank.get(mode, gameType, best).rank, best };
+    const result = { rank: s.lbRank.get(mode, gameType, best).rank, best, name, mode, gameType, score, achievements: [] };
+    saveSession({ ...session, submitted: true, finished: true, accountId: userId || session.accountId, receipt: result });
+    return result;
 });
 
 // ── Leaderboard submit: requires a valid, finished server-side session ──
@@ -94,13 +96,14 @@ router.post("/", leaderboardLimiter, (req, res) => {
     const gameType = session.gameType || "tekst";
     try {
         const { rank, best } = submitScore({
-            name: who.name, userId: who.userId, uid: req.uid, score: session.score, mode: session.mode, gameType,
+            name: who.name, userId: who.userId, uid: req.uid, score: session.score, mode: session.mode, gameType, session,
         });
         session.receipt = { rank, best, name: who.name, mode: session.mode, gameType, score: session.score, achievements: [] };
         if (who.userId) session.accountId = who.userId;
         try {
             if (who.userId) session.receipt.achievements = achievements.check(who.userId, { ranked: { mode: session.mode, score: session.score } });
         } catch (e) { console.error("[leaderboard] achievements:", e.message); }
+        saveSession(session);
         return res.json(session.receipt);
     } catch (e) {
         if (!session.receipt) session.submitted = false;

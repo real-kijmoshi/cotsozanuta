@@ -1,6 +1,9 @@
 // ── Ranked session store ─────────────────────────────────────
 // Sessions expire after inactivity, cleaned up every 5 minutes.
-const RANKED_GRACE_MS = 3_000; // tiny grace for network latency
+const { raw } = require("../utils/db");
+const { makeRankedStore } = require("./rankedStore");
+const store = makeRankedStore(raw);
+const TTL_MS = 24 * 60 * 60_000;
 const MAX_SESSIONS = 10_000;
 
 // Each ranked sub-mode has its own leaderboard (see utils/db.js RANKED_MODES).
@@ -18,7 +21,14 @@ const DEFAULT_RANKED_MODE = "sprint60";
 function rankedModeConfig(mode) { return Object.hasOwn(RANKED_MODES, mode) ? RANKED_MODES[mode] : RANKED_MODES[DEFAULT_RANKED_MODE]; }
 
 // sessionId → session object.
-const rankedSessions = new Map();
+const rankedSessions = new Map(store.restore(Date.now() - TTL_MS));
+function saveSession(session) { store.save(session); }
+function deadlineOf(session) {
+    const cfg = rankedModeConfig(session.mode);
+    if (cfg.kind === "survival") return session.issuedAt == null ? null : session.issuedAt + cfg.perSongMs;
+    return session.startedAt == null ? null : session.startedAt + cfg.durationMs;
+}
+function songResponse(session, payload) { return { ...payload, roundId: session.roundId, deadline: deadlineOf(session), serverNow: Date.now(), score: session.score }; }
 
 function isAtCapacity() {
     return rankedSessions.size >= MAX_SESSIONS;
@@ -28,12 +38,9 @@ function isAtCapacity() {
 //   sprint*  — the whole-run window elapsed.
 //   survival — the per-song window elapsed (only once a song is pending).
 function rankedTimeExpired(session) {
-    const cfg = rankedModeConfig(session.mode);
-    if (cfg.kind === "survival") {
-        if (session.issuedAt == null) return false;
-        return Date.now() - session.issuedAt > cfg.perSongMs + RANKED_GRACE_MS;
-    }
-    return Date.now() - session.startedAt > cfg.durationMs + RANKED_GRACE_MS;
+    const deadline = deadlineOf(session);
+    if (deadline != null) return Date.now() >= deadline;
+    return Date.now() - (session.lastActivity || session.createdAt) >= 120_000;
 }
 
 // A run may be finalized (leaderboard / challenge submit) once it's over:
@@ -43,7 +50,7 @@ function rankedTimeExpired(session) {
 function runIsOver(session) {
     const cfg = rankedModeConfig(session.mode);
     if (cfg.kind !== "sprint") return true;
-    return session.finished || Date.now() - session.startedAt >= cfg.durationMs - 2000;
+    return session.finished || (deadlineOf(session) != null && Date.now() >= deadlineOf(session));
 }
 
 // Periodically evict idle sessions. Sprints finish within their window; survival
@@ -51,9 +58,10 @@ function runIsOver(session) {
 // start time. Call once at startup.
 function startSessionCleanup() {
     setInterval(() => {
-        const cutoff = Date.now() - 15 * 60_000;
+        const cutoff = Date.now() - TTL_MS;
+        store.purge(cutoff);
         for (const [id, s] of rankedSessions) {
-            if ((s.lastActivity || s.startedAt) < cutoff) rankedSessions.delete(id);
+            if ((s.lastActivity || s.createdAt || s.startedAt) < cutoff) rankedSessions.delete(id);
         }
     }, 5 * 60_000).unref();
 }
@@ -68,4 +76,5 @@ module.exports = {
     startSessionCleanup,
     isAtCapacity,
     MAX_SESSIONS,
+    saveSession, deadlineOf, songResponse,
 };

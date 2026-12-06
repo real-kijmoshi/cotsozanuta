@@ -2543,7 +2543,7 @@
   let settings={wordsPerReveal:1,startMode:'random',albumMode:'all',selectedAlbums:[]}
   try{const s=JSON.parse(localStorage.getItem('settings'));if(s){settings.wordsPerReveal=s.wordsPerReveal||1;settings.startMode=s.startMode||'random';settings.albumMode=s.albumMode||'all';settings.selectedAlbums=Array.isArray(s.selectedAlbums)?s.selectedAlbums:[]}}catch(e){console.warn('[settings] load failed',e)}
   function saveSettings(){try{localStorage.setItem('settings',JSON.stringify(settings))}catch(e){console.warn('[settings] save failed',e)}}
-  let rankedActive=false,rankedScore=0,rankedTimer=null,rankedSecondsLeft=60,rankedSessionId=null
+  let rankedActive=false,rankedScore=0,rankedTimer=null,rankedSecondsLeft=60,rankedSessionId=null,rankedRoundId=null,rankedDeadline=0,rankedOffset=0,rankedLoadSeq=0
   // ─── RANKED SUB-MODES ───────────────────────────────────────
   // Each sub-mode has its own leaderboard on the server. sprint* run a single
   // whole-game clock; survival runs a per-song clock that resets each song and
@@ -3360,13 +3360,14 @@
       // Ranked: the client never knows the answer — the server verifies the guess.
       if(!rankedSessionId)return
       guessPending=true
+      const sid=rankedSessionId,round=rankedRoundId
       let d=null
       try{
-        const r=await fetch('/api/ranked/correct',{method:'POST',headers:{'Content-Type':'application/json','X-User-Id':CZS.uid()},body:JSON.stringify({sessionId:rankedSessionId,guessId:id})})
+        const r=await fetch('/api/ranked/correct',{method:'POST',headers:{'Content-Type':'application/json','X-User-Id':CZS.uid()},body:JSON.stringify({sessionId:sid,roundId:round,actionId:crypto.randomUUID(),guessId:id})})
         d=await r.json()
       }catch(e){console.warn('[ranked] guess POST failed',e)}
       finally{guessPending=false}
-      if(!rankedActive||solved)return
+      if(!rankedActive||solved||sid!==rankedSessionId||round!==rankedRoundId)return
       if(!d){wrongGuess('błąd serwera \u2014 spróbuj ponownie');return}
       if(d.expired){endRankedRound();return}
       if(typeof d.score==='number'){rankedScore=d.score;rankedScoreVal.textContent=rankedScore}
@@ -3410,13 +3411,8 @@
         // Survival: freeze the per-song clock the instant they solve, so the
         // ~600ms transition can't wrongly time them out mid-fetch.
         if(RANKED_META[rankedMode].kind==='survival')clearInterval(rankedTimer)
-        setTimeout(async()=>{
-          if(!rankedActive)return
-          const r=await fetch(rankedSongUrl(rankedSessionId),{headers:{'X-User-Id':CZS.uid()}}),d=await r.json()
-          if(d.error||!rankedActive)return
-          await startGame(d)
-          if(RANKED_META[rankedMode].kind==='survival')startSurvivalSongTimer()
-        },600)
+        const sid=rankedSessionId
+        setTimeout(()=>{if(rankedActive&&sid===rankedSessionId)fetchRankedRound(sid)},600)
         return
       }
       recordGameResult('correct',revealCount)
@@ -3426,12 +3422,8 @@
       showShareSection()
     }else if(type==='skip'){
       recordGameResult('giveup',revealCount)
-      setTimeout(async()=>{
-        if(!rankedActive)return
-        const r=await fetch(rankedSongUrl(rankedSessionId),{headers:{'X-User-Id':CZS.uid()}}),d=await r.json()
-        if(d.error||!rankedActive)return
-        await startGame(d)
-      },0)
+      const sid=rankedSessionId
+      setTimeout(()=>{if(rankedActive&&sid===rankedSessionId)fetchRankedRound(sid)},0)
       return
     }else{
       setFeedback('poddałeś się','wrong')
@@ -3446,45 +3438,28 @@
   function fmtTimer(s){return Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60}
   function startRankedTimer(){
     const meta=RANKED_META[rankedMode]
-    rankedActive=true;rankedScore=0
-    rankedScoreVal.textContent='0'
+    rankedActive=true
+    rankedScoreVal.textContent=rankedScore
     rankedModeLbl.textContent=meta.short
-    rankedTimerEl.classList.remove('warn')
     rankedBar.classList.add('show')
-    if(meta.kind==='survival'){startSurvivalSongTimer()}
-    else{
-      rankedSecondsLeft=meta.durationS
-      rankedTimerEl.textContent=fmtTimer(rankedSecondsLeft)
-      clearInterval(rankedTimer)
-      rankedTimer=setInterval(()=>{
-        rankedSecondsLeft--
-        rankedTimerEl.textContent=fmtTimer(rankedSecondsLeft)
-        if(rankedSecondsLeft<=10)rankedTimerEl.classList.add('warn')
-        if(rankedSecondsLeft<=0){clearInterval(rankedTimer);endRankedRound()}
-      },1000)
-    }
-  }
-  // Survival: a fresh per-song countdown; hitting zero ends the run.
-  function startSurvivalSongTimer(){
-    if(!rankedActive)return
     clearInterval(rankedTimer)
-    rankedSecondsLeft=RANKED_META.survival.perSongS
-    rankedTimerEl.textContent=fmtTimer(rankedSecondsLeft)
-    rankedTimerEl.classList.remove('warn')
-    rankedTimer=setInterval(()=>{
-      rankedSecondsLeft--
+    const tick=()=>{
+      if(!rankedActive)return
+      rankedSecondsLeft=Math.max(0,Math.ceil((rankedDeadline-Date.now()-rankedOffset)/1000))
       rankedTimerEl.textContent=fmtTimer(rankedSecondsLeft)
-      if(rankedSecondsLeft<=5)rankedTimerEl.classList.add('warn')
-      if(rankedSecondsLeft<=0){clearInterval(rankedTimer);endRankedRound()}
-    },1000)
+      rankedTimerEl.classList.toggle('warn',rankedSecondsLeft<=(meta.kind==='survival'?5:10))
+      if(rankedSecondsLeft<=0&&!guessPending)endRankedRound()
+    }
+    rankedTimer=setInterval(tick,200);tick()
   }
-  function stopRankedTimer(){clearInterval(rankedTimer);rankedActive=false;rankedBar.classList.remove('show')}
+  function stopRankedTimer(){clearInterval(rankedTimer);rankedActive=false;rankedLoadSeq++;rankedBar.classList.remove('show')}
   let rankedChallenge=null,rankedChallengeInfo=null
   const reNameRow=document.getElementById('re-name-row'),reAcctRow=document.getElementById('re-acct-row'),reMsg=document.getElementById('re-msg')
   const reChBtn=document.getElementById('re-ch-btn'),reChLink=document.getElementById('re-ch-link'),reChUrl=document.getElementById('re-ch-url'),reVs=document.getElementById('re-vs')
   const rePlayAgain=document.getElementById('re-play-again')
   function guestName(){return reNameInput.value.trim()||localStorage.getItem('czs_last_username')||''}
   async function endRankedRound(){
+    if(!rankedActive)return
     rankedActive=false;clearInterval(rankedTimer);rankedBar.classList.remove('show')
     recordGameResult('giveup',revealCount)
     const meta=RANKED_META[rankedMode]
@@ -3643,11 +3618,25 @@
   // Ranked reuses the endless endpoint with the session; audio mode adds &audio=1
   // so the server restricts the pool to songs with a Deezer preview.
   function rankedSongUrl(id){return '/api/game/endless?sessionId='+encodeURIComponent(id)+(gameType==='audio'?'&audio=1':'')}
+  async function fetchRankedRound(sid){
+    const seq=++rankedLoadSeq
+    const r=await CZS.api("GET",rankedSongUrl(sid))
+    if(seq!==rankedLoadSeq||sid!==rankedSessionId||activeMode!=="ranked")return
+    if(!r.ok){
+      if(r.status===400&&rankedActive){endRankedRound();return}
+      showError(r.data?.error||"Nie udało się załadować rundy — spróbuj ponownie.");return
+    }
+    const d=r.data
+    rankedRoundId=d.roundId;rankedDeadline=d.deadline;rankedOffset=d.serverNow-Date.now();rankedScore=d.score||0
+    await startGame(d)
+    if(seq===rankedLoadSeq&&sid===rankedSessionId)startRankedTimer()
+  }
   async function loadRanked(mode){
     if(mode&&RANKED_META[mode])rankedMode=mode
     setActiveMode('ranked')
     stopRankedTimer()
-    rankedSessionId=null
+    rankedSessionId=null;rankedRoundId=null;rankedScore=0
+    const seq=rankedLoadSeq
     showState('loading');setFeedback('')
     // Start server-side session first, then fetch first song
     let sid=null
@@ -3660,11 +3649,9 @@
       else if(sd.error){showError(sd.error);return}
     }catch(e){showError('Błąd serwera. Spróbuj ponownie.');return}
     if(!sid){showError('Błąd serwera. Spróbuj ponownie.');return}
-    const r=await fetch(rankedSongUrl(sid),{headers:{'X-User-Id':CZS.uid()}}),d=await r.json()
-    if(d.error){showError(d.error);return}
+    if(seq!==rankedLoadSeq||activeMode!=='ranked')return
     rankedSessionId=sid
-    await startGame(d)
-    startRankedTimer()
+    await fetchRankedRound(sid)
   }
   giveupBtn.addEventListener('click',async()=>{
     if(solved||guessPending)return
@@ -3672,7 +3659,7 @@
       guessPending=true
       const sid=rankedSessionId
       try {
-        const r=await CZS.api('POST','/api/ranked/skip',{sessionId:sid})
+        const r=await CZS.api('POST','/api/ranked/skip',{sessionId:sid,roundId:rankedRoundId,actionId:crypto.randomUUID()})
         if(!rankedActive||sid!==rankedSessionId)return
         if(r.data?.expired){endRankedRound();return}
         if(!r.ok){setFeedback(r.data?.error||'Nie udało się pominąć — spróbuj ponownie','wrong');return}
@@ -3705,7 +3692,7 @@
   })
   document.getElementById('err-retry-btn').addEventListener('click',()=>{
     if(activeMode==='daily')loadDaily()
-    else if(activeMode==='ranked')loadRanked()
+    else if(activeMode==='ranked'){if(rankedSessionId)fetchRankedRound(rankedSessionId);else loadRanked()}
     else gameType==='audio'?loadAudioEndless():loadEndless()
   })
   showState('splash')

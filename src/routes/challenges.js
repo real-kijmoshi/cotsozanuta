@@ -4,7 +4,7 @@
 const express = require("express");
 const crypto = require("crypto");
 const { db, s } = require("../../utils/social");
-const { rankedSessions, runIsOver } = require("../rankedSessions");
+const { rankedSessions, runIsOver, saveSession } = require("../rankedSessions");
 const { resolveDisplayName, playerKey } = require("../auth");
 const { ownsSession } = require("../rankedLifecycle");
 const achievements = require("../achievements");
@@ -56,8 +56,10 @@ router.post("/", socialWriteLimiter, (req, res) => {
         db.transaction(() => {
             s.insertChallenge.run(code, session.mode, session.gameType || "tekst", JSON.stringify(session.issued), who.userId, who.name, session.score, now);
             s.insertChResult.run(code, key, who.userId, who.name, session.score, now);
+            saveSession({ ...session, createdChallenge: code, accountId: who.userId || session.accountId });
         })();
         session.createdChallenge = code;
+        if (who.userId) session.accountId = who.userId;
         res.json({ code });
     } catch (e) {
         console.error("[challenges] create:", e.message);
@@ -80,7 +82,7 @@ router.post("/:code/result", socialWriteLimiter, (req, res) => {
     if (!session || !session.challenge || session.challenge.code !== code) return res.status(400).json({ error: "Nieprawidłowa sesja" });
     if (!ownsSession(session, req)) return res.status(403).json({ error: "Not your session" });
     if (!runIsOver(session)) return res.status(400).json({ error: "Gra jeszcze trwa" });
-    if (session.submitted) return res.json({ ...standings(code, req), alreadySubmitted: true });
+    if (session.submitted) return res.json({ ...standings(code, req), score: session.score, beatCreator: session.score > ch.creator_score, alreadySubmitted: true });
 
     const who = resolveDisplayName(req, req.body?.name);
     if (who.error) return res.status(who.taken ? 409 : 400).json({ error: who.error });
@@ -90,7 +92,11 @@ router.post("/:code/result", socialWriteLimiter, (req, res) => {
     // Mark submitted only after the database write succeeds.
     let inserted;
     try {
-        inserted = s.insertChResult.run(code, key, who.userId, who.name, session.score, Date.now()).changes > 0;
+        inserted = db.transaction(() => {
+            const changed = s.insertChResult.run(code, key, who.userId, who.name, session.score, Date.now()).changes > 0;
+            saveSession({ ...session, submitted: true, accountId: who.userId || session.accountId });
+            return changed;
+        })();
     } catch (e) {
         console.error("[challenges] result:", e.message);
         return res.status(500).json({ error: "Nie udało się zapisać wyniku — spróbuj ponownie" });

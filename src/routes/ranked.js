@@ -13,6 +13,7 @@ const {
     rankedModeConfig,
     rankedTimeExpired,
     isAtCapacity,
+    saveSession, songResponse,
 } = require("../rankedSessions");
 const { rankedSongLimiter, rankedStartLimiter, rankedCorrectLimiter } = require("../rateLimiters");
 
@@ -42,7 +43,7 @@ router.get("/song", rankedSongLimiter, async (req, res) => {
         const payload = await issueRankedSong(session);
         if (!payload) return res.status(session.finished ? 400 : 503).json({ error: session.finished ? "Session expired" : "Song unavailable" });
         res.setHeader("Cache-Control", "no-store");
-        res.json(payload);
+        res.json(songResponse(session, payload));
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: "Failed to fetch ranked song" });
@@ -66,10 +67,12 @@ router.post("/start", rankedStartLimiter, (req, res) => {
     const cfg  = rankedModeConfig(mode);
     const sessionId = crypto.randomBytes(32).toString("hex");
     const now = Date.now();
-    rankedSessions.set(sessionId, {
+    const session = {
+        id: sessionId,
         mode,
         gameType,
-        startedAt:  now,
+        createdAt: now,
+        startedAt: null,
         lastActivity: now,
         issuedAt:   null,
         score:      0,
@@ -81,7 +84,9 @@ router.post("/start", rankedStartLimiter, (req, res) => {
         challenge,                // { code, idx } for challenge runs
         accountId:  req.user ? req.user.id : null,
         guestUid: req.uid,
-    });
+    };
+    saveSession(session);
+    rankedSessions.set(sessionId, session);
     // Log ranked game play (all sub-modes log as "ranked" — keeps analytics stable).
     const rankedUid = req.uid;
     db.logGamePlay("ranked", rankedUid, null, getCountry(req));
@@ -95,6 +100,11 @@ router.post("/start", rankedStartLimiter, (req, res) => {
 // echo it back. Wrong guesses per song are capped to stop brute-forcing the
 // catalogue by submitting every id.
 const MAX_WRONG_GUESSES = 8;
+function actionResponse(session, req, res, response) {
+    session.lastAction = { id: req.body.actionId, response };
+    saveSession(session);
+    return res.json(response);
+}
 
 router.post("/correct", rankedCorrectLimiter, (req, res) => {
     const { sessionId } = req.body || {};
@@ -103,9 +113,10 @@ router.post("/correct", rankedCorrectLimiter, (req, res) => {
 
     const session = rankedSessions.get(String(sessionId));
     if (!session)          return res.status(404).json({ error: "Session not found" });
-    if (session.finished)  return res.status(400).json({ error: "Session already finished" });
-
     if (!ownsSession(session, req)) return res.status(403).json({ error: "Not your session" });
+    if (session.lastAction && session.lastAction.id === req.body?.actionId) return res.json(session.lastAction.response);
+    if (session.finished) return res.status(400).json({ error: "Session already finished", expired: true, score: session.score });
+    if (req.body?.roundId !== session.roundId || typeof req.body?.actionId !== "string" || req.body.actionId.length > 100) return res.status(409).json({ error: "Stale round — reload the current song" });
     const cfg = rankedModeConfig(session.mode);
     if (rankedTimeExpired(session)) {
         // Survival: a late guess ends the run outright.
@@ -128,10 +139,10 @@ router.post("/correct", rankedCorrectLimiter, (req, res) => {
         if (cfg.kind === "survival") {
             session.finished = true;
             consumePending(session);
-            return res.json({ correct: false, attemptsLeft: 0, score: session.score });
+            return actionResponse(session, req, res, { correct: false, attemptsLeft: 0, score: session.score });
         }
         if (attemptsLeft === 0) consumePending(session);
-        return res.json({ correct: false, attemptsLeft, score: session.score });
+        return actionResponse(session, req, res, { correct: false, attemptsLeft, score: session.score });
     }
 
     if (session.score >= cfg.maxScore)
@@ -139,7 +150,7 @@ router.post("/correct", rankedCorrectLimiter, (req, res) => {
 
     consumePending(session);
     session.score++;
-    res.json({ correct: true, score: session.score });
+    actionResponse(session, req, res, { correct: true, score: session.score });
 });
 
 // Explicit sprint skip; retrying the song GET never advances the run.
@@ -147,6 +158,8 @@ router.post("/skip", rankedCorrectLimiter, (req, res) => {
     const session = rankedSessions.get(String(req.body?.sessionId || ""));
     if (!session) return res.status(404).json({ error: "Session not found" });
     if (!ownsSession(session, req)) return res.status(403).json({ error: "Not your session" });
+    if (session.lastAction && session.lastAction.id === req.body?.actionId) return res.json(session.lastAction.response);
+    if (req.body?.roundId !== session.roundId || typeof req.body?.actionId !== "string" || req.body.actionId.length > 100) return res.status(409).json({ error: "Stale round — reload the current song" });
     if (session.finished || rankedTimeExpired(session)) {
         session.finished = true;
         return res.status(400).json({ error: "Session expired", expired: true, score: session.score });
@@ -155,7 +168,7 @@ router.post("/skip", rankedCorrectLimiter, (req, res) => {
     if (session.pendingId == null) return res.json({ ok: true, score: session.score });
     if (rankedModeConfig(session.mode).kind === "survival") session.finished = true;
     consumePending(session);
-    res.json({ ok: true, score: session.score, finished: session.finished });
+    actionResponse(session, req, res, { ok: true, score: session.score, finished: session.finished });
 });
 
 module.exports = router;

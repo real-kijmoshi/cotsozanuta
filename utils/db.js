@@ -5,7 +5,13 @@ const path = require("path");
 const DB_DIR  = path.join(__dirname, "../db");
 if (!fs.existsSync(DB_DIR)) fs.mkdirSync(DB_DIR, { recursive: true });
 
-const db = new Database(path.join(DB_DIR, "app.db"));
+const defaultPath = path.join(DB_DIR, "app.db");
+const databasePath = process.env.CZS_DB_PATH || defaultPath;
+if (process.env.NODE_ENV === "test" && (!process.env.CZS_DB_PATH || path.resolve(databasePath) === path.resolve(defaultPath))) {
+  throw new Error("Tests require an isolated CZS_DB_PATH");
+}
+if (databasePath !== ":memory:") fs.mkdirSync(path.dirname(path.resolve(databasePath)), { recursive: true });
+const db = new Database(databasePath);
 
 // WAL gives better read/write concurrency and crash safety
 db.pragma("journal_mode = WAL");

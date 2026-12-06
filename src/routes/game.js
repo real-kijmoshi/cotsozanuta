@@ -5,7 +5,7 @@ const db = require("../../utils/db");
 const state = require("../state");
 const { pickSong, autoPickDaily } = require("../songPicker");
 const { getCountry } = require("../geo");
-const { rankedSessions, rankedTimeExpired } = require("../rankedSessions");
+const { rankedSessions, rankedTimeExpired, songResponse } = require("../rankedSessions");
 const { issueRankedSong } = require("../rankedIssue");
 const { ownsSession } = require("../rankedLifecycle");
 const { rankedSongLimiter } = require("../rateLimiters");
@@ -36,7 +36,7 @@ router.get("/endless", rankedSongLimiter, async (req, res) => {
             const payload = await issueRankedSong(rankedSession);
             if (!payload) return res.status(rankedSession.finished ? 400 : 503).json({ error: rankedSession.finished ? "Session expired" : "Song unavailable" });
             res.setHeader("Cache-Control", "no-store");
-            return res.json(payload);
+            return res.json(songResponse(rankedSession, payload));
         }
         const albumsParam = String(req.query.albums || '').trim();
         const picked = await pickSong(state.otsochodziId, { albumsParam, requireAudio: wantAudio });

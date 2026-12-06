@@ -1,4 +1,5 @@
 // Pure ranked transitions. All callers share one in-flight issuance per run.
+const crypto = require("node:crypto");
 function ownsSession(session, req) {
     if (session.accountId != null) return req.user?.id === session.accountId;
     return !!session.guestUid && req.uid === session.guestUid;
@@ -20,6 +21,8 @@ async function issueOnce(session, prepare, expired) {
         session.pendingId = next.id;
         session.pendingPayload = next.payload;
         session.issuedAt = Date.now();
+        if (session.startedAt == null) session.startedAt = session.issuedAt;
+        session.roundId = crypto.randomUUID();
         session.lastActivity = session.issuedAt;
         session.wrongGuesses = 0;
         session.usedSongs.add(next.id);

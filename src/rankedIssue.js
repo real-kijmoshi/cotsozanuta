@@ -8,7 +8,7 @@ const { s } = require("../utils/social");
 const state = require("./state");
 const { pickSong } = require("./songPicker");
 const { issueOnce } = require("./rankedLifecycle");
-const { rankedTimeExpired } = require("./rankedSessions");
+const { rankedTimeExpired, saveSession } = require("./rankedSessions");
 
 const MAX_CHALLENGE_SONGS = 400;
 
@@ -36,7 +36,7 @@ async function nextChallengeSong(session, requireAudio, attempt = 0) {
 
 // Prepare the full response before committing the pending song and its clock.
 async function issueRankedSong(session) {
-    return issueOnce(session, async () => {
+    const payload = await issueOnce(session, async () => {
         const requireAudio = session.gameType === "audio";
         const picked = session.challenge
             ? await nextChallengeSong(session, requireAudio)
@@ -55,6 +55,8 @@ async function issueRankedSong(session) {
         }
         return { id: song.id, payload };
     }, rankedTimeExpired);
+    saveSession(session);
+    return payload;
 }
 
 module.exports = { issueRankedSong };
