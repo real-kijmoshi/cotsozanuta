@@ -16,10 +16,10 @@ async function nextChallengeSong(session, requireAudio, attempt = 0) {
     const ch = s.challenge.get(session.challenge.code);
     if (!ch) return null;
     const songs = JSON.parse(ch.songs);
-    while (session.challenge.idx < songs.length) {
-        const id = songs[session.challenge.idx++];
+    if (session.challenge.idx < songs.length) {
+        const id = songs[session.challenge.idx];
         const info = await genius.getSongById(id);
-        if (!info?.lyrics || (requireAudio && !info.deezerId)) continue;
+        if (!info?.lyrics || (requireAudio && !info.deezerId)) return null;
         return { song: { id }, moreSongInfo: info };
     }
     if (songs.length >= MAX_CHALLENGE_SONGS) return null;
@@ -27,15 +27,15 @@ async function nextChallengeSong(session, requireAudio, attempt = 0) {
     if (!picked) return null;
     // Someone else may have extended the list while we were picking — use theirs.
     const fresh = JSON.parse(s.challenge.get(ch.code).songs);
-    if (fresh.length > songs.length && attempt < 3) return nextChallengeSong(session, requireAudio, attempt + 1);
+    if (fresh.length > songs.length) return attempt < 8 ? nextChallengeSong(session, requireAudio, attempt + 1) : null;
     fresh.push(picked.song.id);
     s.setChSongs.run(JSON.stringify(fresh), ch.code);
-    session.challenge.idx = fresh.length;
     return picked;
 }
 
 // Prepare the full response before committing the pending song and its clock.
 async function issueRankedSong(session) {
+    const initialRound = session.roundId;
     const payload = await issueOnce(session, async () => {
         const requireAudio = session.gameType === "audio";
         const picked = session.challenge
@@ -55,6 +55,10 @@ async function issueRankedSong(session) {
         }
         return { id: song.id, payload };
     }, rankedTimeExpired);
+    if (payload && session.challenge && session.roundId !== initialRound && session.challenge.advancedRound !== session.roundId) {
+        session.challenge.idx++;
+        session.challenge.advancedRound = session.roundId;
+    }
     saveSession(session);
     return payload;
 }

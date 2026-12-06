@@ -64,7 +64,7 @@ router.get("/", leaderboardGetLimiter, (req, res) => {
 const submitScore = sdb.transaction(({ name, userId, uid, score, mode, gameType, session }) => {
     const date = today();
     s.insertRun.run(userId, name, mode, gameType, score, seasonOf(date), Date.now());
-    const row = userId ? s.lbByAccount.get(mode, gameType, userId) : s.lbByGuestName.get(mode, gameType, name.toLowerCase());
+    const row = userId ? s.lbByAccount.get(mode, gameType, userId) : s.lbByGuestDevice.get(mode, gameType, uid);
     let best = score;
     if (!row) s.lbInsert.run(name, score, date, uid, mode, gameType, userId);
     else if (score > row.score) s.lbUpdate.run(score, date, name, row.id);

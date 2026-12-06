@@ -60,7 +60,7 @@ function consumeState(req, res, state) {
         if (!p || p.expires < Date.now() || p.guest !== req.uid || (p.mode === "link" && (!req.user || p.account !== req.user.id))) return null;
         const a = Buffer.from(String(p.state || "")), b = Buffer.from(String(state || ""));
         if (!a.length || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
-        return { next: safeNext(p.next), mode: p.mode === "link" ? "link" : "login" };
+        return { next: safeNext(p.next), mode: p.mode === "link" ? "link" : "login", account: p.account };
     } catch { return null; }
 }
 

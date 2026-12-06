@@ -51,13 +51,29 @@ router.post("/join", socialWriteLimiter, requireUser, (req, res) => {
     res.json({ code: l.code, achievements: achievements.check(req.user.id, { league: true }) });
 });
 
-// Leaving as the owner deletes the league for everyone.
+// Leaving a populated league transfers ownership to the longest-standing other member.
 router.post("/:code/leave", socialWriteLimiter, requireUser, (req, res) => {
     const l = s.leagueByCode.get(normCode(req.params.code));
     if (!l) return res.status(404).json({ error: "Nie ma takiej ligi" });
-    if (l.owner_id === req.user.id) s.leagueDelete.run(l.id);
-    else s.leaveLeague.run(l.id, req.user.id);
-    res.json({ ok: true, deleted: l.owner_id === req.user.id });
+    if (!s.isMember.get(l.id, req.user.id)) return res.status(403).json({ error: "Nie należysz do ligi" });
+    const result = db.transaction(() => {
+        if (l.owner_id !== req.user.id) { s.leaveLeague.run(l.id, req.user.id); return { deleted: false }; }
+        const successor = s.leagueSuccessor.get(l.id, req.user.id);
+        if (!successor) { s.leagueDelete.run(l.id); return { deleted: true }; }
+        s.leagueTransfer.run(successor.user_id, l.id, req.user.id);
+        s.leaveLeague.run(l.id, req.user.id);
+        return { deleted: false, transferred: true };
+    })();
+    res.json({ ok: true, ...result });
+});
+
+router.post("/:code/transfer", socialWriteLimiter, requireUser, (req, res) => {
+    const l = s.leagueByCode.get(normCode(req.params.code));
+    if (!l || l.owner_id !== req.user.id) return res.status(403).json({ error: "Tylko właściciel może przekazać ligę" });
+    const target = s.userByNameLc.get(String(req.body?.username || "").trim().toLowerCase());
+    if (!target || target.id === req.user.id || !s.isMember.get(l.id, target.id)) return res.status(400).json({ error: "Wybierz innego członka ligi" });
+    s.leagueTransfer.run(target.id, l.id, req.user.id);
+    res.json({ ok: true });
 });
 
 router.get("/:code", socialLimiter, (req, res) => {

@@ -2427,9 +2427,9 @@
     </div>
     <div id="controls">
       <div class="input-row">
-        <input id="song-input" type="text" placeholder="nazwa piosenki&#8230;" autocomplete="off" spellcheck="false">
+        <input id="song-input" aria-label="Nazwa piosenki" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-list" type="text" placeholder="nazwa piosenki&#8230;" autocomplete="off" spellcheck="false">
         <button id="reveal-btn">+1 słowo</button>
-        <ul id="ac-list"></ul>
+        <ul id="ac-list" role="listbox"></ul>
       </div>
       <div id="feedback"></div>
       <div id="bottom-actions">
@@ -3309,6 +3309,7 @@
     songs.forEach(song=>{
           const li=document.createElement('li')
           li.dataset.id=song.id
+          li.id='song-option-'+song.id;li.setAttribute('role','option');li.setAttribute('aria-selected','false')
           const img=document.createElement('img')
           img.className='ac-cover'
           img.src=song.cover||''
@@ -3329,15 +3330,17 @@
           if(song.artists&&song.artists.length)info.appendChild(artistEl)
           li.appendChild(img)
           li.appendChild(info)
-          li.addEventListener('mousedown',e=>{e.preventDefault();selectSong(song.id,song.title)})
+          li.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault()})
+          li.addEventListener('click',()=>selectSong(song.id,song.title))
           acList.appendChild(li)
         })
         acList.classList.add('show')
   }
+  new MutationObserver(()=>{input.setAttribute('aria-expanded',String(acList.classList.contains('show')));if(!acList.classList.contains('show'))input.removeAttribute('aria-activedescendant')}).observe(acList,{attributes:true,attributeFilter:['class']});
   input.addEventListener('keydown',e=>{
     const items=acList.querySelectorAll('li')
-    if(e.key==='ArrowDown'){e.preventDefault();acFocused=Math.min(acFocused+1,items.length-1);items.forEach((el,i)=>el.classList.toggle('focused',i===acFocused))}
-    else if(e.key==='ArrowUp'){e.preventDefault();acFocused=Math.max(acFocused-1,-1);items.forEach((el,i)=>el.classList.toggle('focused',i===acFocused))}
+    if(e.key==='ArrowDown'){e.preventDefault();acFocused=Math.min(acFocused+1,items.length-1);items.forEach((el,i)=>{el.classList.toggle('focused',i===acFocused);el.setAttribute('aria-selected',String(i===acFocused))});if(items[acFocused]){input.setAttribute('aria-activedescendant',items[acFocused].id);items[acFocused].scrollIntoView({block:'nearest'})}else input.removeAttribute('aria-activedescendant')}
+    else if(e.key==='ArrowUp'){e.preventDefault();acFocused=Math.max(acFocused-1,-1);items.forEach((el,i)=>{el.classList.toggle('focused',i===acFocused);el.setAttribute('aria-selected',String(i===acFocused))});if(items[acFocused]){input.setAttribute('aria-activedescendant',items[acFocused].id);items[acFocused].scrollIntoView({block:'nearest'})}else input.removeAttribute('aria-activedescendant')}
     else if(e.key==='Enter'){e.preventDefault();const t=acFocused>=0?items[acFocused]:items[0];if(t)selectSong(t.dataset.id,t.textContent)}
     else if(e.key==='Escape'){acList.classList.remove('show');acList.innerHTML='';input.blur()}
   })
@@ -3368,7 +3371,7 @@
       }catch(e){console.warn('[ranked] guess POST failed',e)}
       finally{guessPending=false}
       if(!rankedActive||solved||sid!==rankedSessionId||round!==rankedRoundId)return
-      if(!d){wrongGuess('błąd serwera \u2014 spróbuj ponownie');return}
+      if(!d){setFeedback('błąd połączenia — ponów rundę','wrong');return}
       if(d.expired){endRankedRound();return}
       if(typeof d.score==='number'){rankedScore=d.score;rankedScoreVal.textContent=rankedScore}
       if(d.correct){endGame('correct');return}

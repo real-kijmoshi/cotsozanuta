@@ -156,8 +156,9 @@
     const count = d.memberCount ?? d.members.length;
     let html = '<div class="card accent anim"><div class="lg-head"><div><div class="lg-title">' + esc(d.name) + '</div>'
       + '<div class="lg-meta">' + count + ' ' + (count === 1 ? 'członek' : 'członków') + ' &middot; kod: ' + d.code + '</div></div>';
-    if (d.isMember) html += '<button class="btn danger" id="leave-btn">' + (d.isOwner ? 'usuń ligę' : 'opuść') + '</button>';
+    if (d.isMember) html += '<button class="btn danger" id="leave-btn">' + 'opuść' + '</button>';
     html += '</div>';
+    if (d.isOwner && d.members.length>1) html += '<div class="row"><label for="transfer-to">Przekaż właściciela</label><select class="input" id="transfer-to">'+d.members.filter(m=>!m.me).map(m=>'<option>'+esc(m.username)+'</option>').join('')+'</select><button class="btn" id="transfer-btn">przekaż</button></div>';
     if (d.isMember) html += '<div class="invite"><input readonly value="' + url + '" id="invite-url"><button id="invite-copy">zaproś</button></div>';
     else html += '<div class="row" style="margin-bottom:16px"><button class="btn primary big" id="join-this">dołącz do ligi &#8594;</button></div>';
     if (d.isMember) html += '<div class="tabs"><button data-p="week" class="' + (period === 'week' ? 'active' : '') + '">7 dni</button><button data-p="month" class="' + (period === 'month' ? 'active' : '') + '">miesiąc</button></div>'
@@ -176,11 +177,17 @@
       if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) { navigator.share({ title: 'Cotsozanuta — liga', text: shareText, url }).catch(() => {}); return; }
       try { await navigator.clipboard.writeText(url); CZS.toast('link zaproszenia skopiowany'); } catch (e) { $('invite-url').select(); }
     });
+    const transfer = $('transfer-btn');
+    if (transfer) transfer.addEventListener('click', async () => {
+      if (!confirm('Przekazać właściciela wybranemu członkowi?')) return;
+      const r=await CZS.api('POST','/api/leagues/'+d.code+'/transfer',{username:$('transfer-to').value});
+      if(r.ok){CZS.toast('przekazano ligę');init()}else CZS.toast(r.data.error||'Nie udało się przekazać ligi');
+    });
     const leave = $('leave-btn');
     if (leave) leave.addEventListener('click', async () => {
-      if (leave.dataset.confirm !== '1') { leave.dataset.confirm = '1'; leave.textContent = 'na pewno?'; setTimeout(() => { leave.dataset.confirm = ''; leave.textContent = d.isOwner ? 'usuń ligę' : 'opuść'; }, 3000); return; }
+      if (leave.dataset.confirm !== '1') { leave.dataset.confirm = '1'; leave.textContent = 'na pewno?'; setTimeout(() => { leave.dataset.confirm = ''; leave.textContent = 'opuść'; }, 3000); return; }
       const r = await CZS.api('POST', '/api/leagues/' + d.code + '/leave');
-      if (r.ok) { CZS.toast(r.data.deleted ? 'liga usunięta' : 'opuściłeś ligę'); history.replaceState(null, '', '/ligi'); current = null; init(); }
+      if (r.ok) { CZS.toast(r.data.deleted ? 'pusta liga usunięta' : r.data.transferred ? 'opuszczono ligę i przekazano właściciela' : 'opuściłeś ligę'); history.replaceState(null, '', '/ligi'); current = null; init(); }
     });
     const jt = $('join-this');
     if (jt) jt.addEventListener('click', () => joinCode(d.code));

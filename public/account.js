@@ -129,14 +129,15 @@
   });
 
   async function logout() {
-    await api('POST', '/api/auth/logout');
+    const r=await api('POST', '/api/auth/logout');
+    if(!r.ok){toast(r.data.error||'Nie udało się wylogować');return;}
     setMe(null);
     toast('wylogowano');
   }
   CZS.logout = logout;
 
   // ── Auth modal ──────────────────────────────────────────
-  let overlay = null, panel = null, tab = 'login', pendingResolve = null;
+  let overlay = null, panel = null, tab = 'login', pendingResolve = null, previousFocus = null;
   function buildAuth() {
     overlay = document.createElement('div');
     overlay.id = 'auth-overlay';
@@ -144,6 +145,7 @@
     panel.id = 'auth-panel';
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-labelledby', 'auth-title');
     panel.innerHTML =
       '<div class="auth-head"><span class="auth-title" id="auth-title">Twoje <span>konto</span></span>'
       + '<button class="auth-close" type="button" aria-label="Zamknij">&#10005;</button></div>'
@@ -170,6 +172,15 @@
     panel.querySelector('.auth-close').addEventListener('click', closeAuth);
     panel.querySelectorAll('.auth-tabs button').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
     panel.querySelector('form').addEventListener('submit', submit);
+    panel.querySelector('#auth-err').setAttribute('role','alert');
+    panel.addEventListener('keydown', e => {
+      if (e.key==='Escape') { e.preventDefault(); closeAuth(); return; }
+      if(e.key!=='Tab')return;
+      const items=[...panel.querySelectorAll('button:not([disabled]),a[href],input:not([disabled])')].filter(el=>el.getClientRects().length);
+      if(!items.length)return;
+      if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items.at(-1).focus()}
+      else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus()}
+    });
     const userIn = panel.querySelector('#auth-user');
     let t = null;
     userIn.addEventListener('input', () => {
@@ -206,6 +217,7 @@
   }
   function openAuth(t, reason) {
     if (!panel) buildAuth();
+    previousFocus=document.activeElement;
     setTab(t || 'login');
     panel.querySelector('#auth-oauth').style.display = CZS.providers.discord ? '' : 'none';
     panel.querySelector('#auth-discord').href = '/api/auth/discord?next=' + encodeURIComponent(location.pathname + location.search);
@@ -221,6 +233,8 @@
     if (!panel) return;
     panel.classList.remove('open');
     overlay.classList.remove('show');
+    if(previousFocus?.isConnected)previousFocus.focus();
+    previousFocus=null;
     if (pendingResolve) { pendingResolve(CZS.me); pendingResolve = null; }
   }
   async function submit(e) {

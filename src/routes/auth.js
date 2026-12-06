@@ -74,6 +74,7 @@ router.get("/discord/callback", loginLimiter, async (req, res) => {
         const d = await discord.fetchUser(req, req.query.code);
         const owner = s.userByDiscord.get(d.id);
         if (req.user) {
+            if (st.mode !== "link" || st.account !== req.user.id) return back("discord-error");
             // Logged in already → connect this Discord account to it.
             if (owner && owner.id !== req.user.id) return back("discord-taken");
             s.setDiscord.run(d.id, d.name, req.user.id);
@@ -208,6 +209,10 @@ router.post("/delete", loginLimiter, auth.requireUser, async (req, res) => {
     db.transaction(() => {
         db.prepare("UPDATE leaderboard SET account_id = NULL, user_id = NULL WHERE account_id = ?").run(req.user.id);
         db.prepare("UPDATE game_results SET account_id = NULL WHERE account_id = ?").run(req.user.id);
+        for (const l of s.leaguesOwned.all(req.user.id)) {
+            const successor = s.leagueSuccessor.get(l.id, req.user.id);
+            if (successor) s.leagueTransfer.run(successor.user_id, l.id, req.user.id);
+        }
         s.deleteUser.run(req.user.id);
     })();
     auth.destroySession(req, res);

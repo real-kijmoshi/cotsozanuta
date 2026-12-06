@@ -36,24 +36,7 @@ router.get("/:date", publicGetLimiter, (req, res) => {
     }
 });
 
-router.post("/:date", statsLimiter, (req, res) => {
-    const { date } = req.params;
-    const { wordsRevealed, outcome } = req.body;
-    if (!date || typeof wordsRevealed !== "number" || !["correct","giveup"].includes(outcome)) {
-        return res.status(400).json({ error: "Invalid payload" });
-    }
-    // Validate date is a real ISO date and not in the future
-    if (!validDay(date) || date > dayKey()) {
-        return res.status(400).json({ error: "Invalid date" });
-    }
-    const w = Math.max(1, Math.min(Math.floor(wordsRevealed), 500));
-    try {
-        db.addStat(date, outcome, w);
-        res.json({ ok: true });
-    } catch (e) {
-        console.error("[stats] POST:", e.message);
-        res.status(500).json({ error: "Failed to write stats" });
-    }
-});
+// Old clients may call this endpoint; never trust a client-reported public result.
+router.post("/:date", statsLimiter, (_req, res) => res.status(410).json({ error: "Daily statistics are recorded by the game server" }));
 
 module.exports = router;

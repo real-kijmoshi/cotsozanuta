@@ -168,45 +168,14 @@ const DEFAULT_GAME_TYPE = "tekst";
 
 // ── One-time migration from legacy JSON files ────────────────
 (function migrate() {
+  if (process.env.NODE_ENV === 'test' || process.env.CZS_DB_PATH) return;
   const legacyPaths = {
     daily:       path.join(DB_DIR, "daily.json"),
     leaderboard: path.join(DB_DIR, "leaderboard.json"),
     stats:       path.join(DB_DIR, "daily-stats.json"),
   };
 
-  // Deduplicate leaderboard: keep only the highest score for each name (case-insensitive) per mode + game_type
-  try {
-    const countRows = db.prepare("SELECT COUNT(*) AS n FROM leaderboard").get().n;
-    if (countRows > 0) {
-      const duplicates = db.prepare(`
-        SELECT mode, game_type, name, COUNT(*) as cnt
-        FROM leaderboard
-        GROUP BY mode, game_type, LOWER(name)
-        HAVING cnt > 1
-      `).all();
-      if (duplicates.length > 0) {
-        console.log(`[DB] Found ${duplicates.length} leaderboard duplicates. Cleansing...`);
-        db.transaction(() => {
-          for (const dup of duplicates) {
-            const rows = db.prepare(`
-              SELECT id, score
-              FROM leaderboard
-              WHERE mode = ? AND game_type = ? AND LOWER(name) = ?
-              ORDER BY score DESC, date DESC
-            `).all(dup.mode, dup.game_type, dup.name.toLowerCase());
-
-            const keepId = rows[0].id;
-            const deleteStmt = db.prepare("DELETE FROM leaderboard WHERE mode = ? AND game_type = ? AND LOWER(name) = ? AND id != ?");
-            deleteStmt.run(dup.mode, dup.game_type, dup.name.toLowerCase(), keepId);
-          }
-        })();
-        console.log("[DB] Leaderboard deduplicated successfully");
-      }
-    }
-  } catch (e) {
-    console.error("[DB] Leaderboard deduplication failed:", e.message);
-  }
-
+  // Preserve all historical leaderboard rows; never deduplicate by display name at boot.
   if (db.prepare("SELECT COUNT(*) AS n FROM daily").get().n === 0 &&
       fs.existsSync(legacyPaths.daily)) {
     try {

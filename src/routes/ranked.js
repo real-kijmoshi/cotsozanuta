@@ -101,7 +101,9 @@ router.post("/start", rankedStartLimiter, (req, res) => {
 // catalogue by submitting every id.
 const MAX_WRONG_GUESSES = 8;
 function actionResponse(session, req, res, response) {
-    session.lastAction = { id: req.body.actionId, response };
+    session.actions ||= [];
+    session.actions.push({ id: req.body.actionId, roundId: req.body.roundId, response });
+    if (session.actions.length > 32) session.actions.shift();
     saveSession(session);
     return res.json(response);
 }
@@ -114,7 +116,8 @@ router.post("/correct", rankedCorrectLimiter, (req, res) => {
     const session = rankedSessions.get(String(sessionId));
     if (!session)          return res.status(404).json({ error: "Session not found" });
     if (!ownsSession(session, req)) return res.status(403).json({ error: "Not your session" });
-    if (session.lastAction && session.lastAction.id === req.body?.actionId) return res.json(session.lastAction.response);
+    const previous = session.actions?.find(a => a.id === req.body?.actionId && a.roundId === req.body?.roundId);
+    if (previous) return res.json(previous.response);
     if (session.finished) return res.status(400).json({ error: "Session already finished", expired: true, score: session.score });
     if (req.body?.roundId !== session.roundId || typeof req.body?.actionId !== "string" || req.body.actionId.length > 100) return res.status(409).json({ error: "Stale round — reload the current song" });
     const cfg = rankedModeConfig(session.mode);
@@ -124,7 +127,7 @@ router.post("/correct", rankedCorrectLimiter, (req, res) => {
         return res.status(400).json({ error: "Session expired", expired: true, score: session.score });
     }
 
-    const guessInt = parseInt(guess, 10);
+    const guessInt = Number(guess);
     if (!Number.isInteger(guessInt) || guessInt <= 0)
         return res.status(400).json({ error: "Invalid songId" });
 
@@ -145,11 +148,14 @@ router.post("/correct", rankedCorrectLimiter, (req, res) => {
         return actionResponse(session, req, res, { correct: false, attemptsLeft, score: session.score });
     }
 
-    if (session.score >= cfg.maxScore)
-        return res.status(400).json({ error: "Score ceiling reached" });
+    if (session.score >= cfg.maxScore) {
+        session.finished = true;
+        return actionResponse(session, req, res, { expired: true, score: session.score });
+    }
 
     consumePending(session);
     session.score++;
+    if (session.score >= cfg.maxScore) session.finished = true;
     actionResponse(session, req, res, { correct: true, score: session.score });
 });
 
@@ -158,7 +164,8 @@ router.post("/skip", rankedCorrectLimiter, (req, res) => {
     const session = rankedSessions.get(String(req.body?.sessionId || ""));
     if (!session) return res.status(404).json({ error: "Session not found" });
     if (!ownsSession(session, req)) return res.status(403).json({ error: "Not your session" });
-    if (session.lastAction && session.lastAction.id === req.body?.actionId) return res.json(session.lastAction.response);
+    const previous = session.actions?.find(a => a.id === req.body?.actionId && a.roundId === req.body?.roundId);
+    if (previous) return res.json(previous.response);
     if (req.body?.roundId !== session.roundId || typeof req.body?.actionId !== "string" || req.body.actionId.length > 100) return res.status(409).json({ error: "Stale round — reload the current song" });
     if (session.finished || rankedTimeExpired(session)) {
         session.finished = true;

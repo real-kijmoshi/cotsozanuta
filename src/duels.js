@@ -238,6 +238,7 @@ function endRound(room, winnerIdx) {
 }
 
 function finish(room, { forfeitBy = -1, error = null }) {
+    if (room.status === "done") return;
     clearTimer(room);
     room.round = null;
     room.next = null;
