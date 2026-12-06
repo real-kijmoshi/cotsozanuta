@@ -35,3 +35,23 @@ test("two isolated browser contexts join the same private duel",async({browser,b
         await expect(p.locator("#guess")).toBeVisible();await expect(q.locator("#guess")).toBeVisible();
     } finally {await a.close();await b.close()}
 });
+
+test("Daily Audio unlock waits for server and recovers from failed request",async({page})=>{
+    await page.goto("/");
+    await page.locator('#type-switch button[data-type="audio"]').click();
+    await page.locator('.mode-card[data-mode="daily"]').click();
+    const reveal=page.locator("#reveal-btn"),audio=page.locator("#audio-player");
+    await expect(reveal).toBeVisible();
+    await expect(audio).toHaveAttribute("src",/step=0$/);
+    let fail=true;
+    await page.route("**/api/daily/reveal",async route=>{
+        if(fail){fail=false;return route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"fixture error"})})}
+        return route.continue();
+    });
+    await reveal.click();
+    await expect(audio).toHaveAttribute("src",/step=0$/);
+    await expect(reveal).toBeEnabled();
+    await reveal.click();
+    await expect(audio).toHaveAttribute("src",/step=1$/);
+    await expect(reveal).toContainText("1");
+});

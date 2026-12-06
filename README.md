@@ -267,3 +267,7 @@ Active toasts are fetched from `/api/toasts` on page load. Multiple toasts are s
 ## Caching
 
 Song metadata and lyrics are cached to disk under `db/cache/` to minimise Genius API requests. The cache is populated on startup and updated on first fetch of each song. Audio snippets are cached under `db/cache/audio/`.
+
+## Beta 2.0.2 — deployment prerequisites
+
+Competitive audio is clipped on the server. Install FFmpeg with libmp3lame (`sudo apt-get install ffmpeg` on Debian/Ubuntu) and verify `ffmpeg -version` before rollout. Set `FFMPEG_PATH` if the binary is not in PATH. Test the actual Deezer preview origin, authorization and playback on staging. No raw CDN fallback is provided if clipping fails. Keep a single Node process; live duels use additive `active_duel_rooms` SQLite checkpoints. Reconnect both clients within 60 seconds after restart, or the match is cancelled without a result. Back up SQLite consistently, rehearse restore, and refresh old PWA tabs before updating. See RELEASE_CHECKLIST.md.

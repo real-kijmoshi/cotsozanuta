@@ -138,7 +138,7 @@ router.post("/:code/ready", dailyActionLimiter, action((room, idx, req) => duels
 router.post("/:code/guess", dailyActionLimiter, action((room, idx, req) => {
     const id = Number(req.body?.guessId);
     if (!Number.isInteger(id) || id <= 0) return { error: "Invalid guess" };
-    if (req.body?.roundNo != null && req.body.roundNo !== room.roundNo) return { error: "Stale round" };
+    if (req.body?.roundNo !== room.roundNo) return { error: "Stale round" };
     // The opponent sees the missed title — take it from our catalogue, never from the client.
     const title = genius.getSongCacheEntry(id)?.title || "";
     return duels.guess(room, idx, id, title);

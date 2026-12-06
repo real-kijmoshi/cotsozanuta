@@ -121,6 +121,47 @@ test("isolated HTTP production-route regression matrix", async t=>{
         assert.equal(restored.status,"countdown");
         detachA();detachB();
     });
+    await t.test("full audio duel, checkpoint recovery and durable result retry",async()=>{
+        f.duels.CFG.countdownMs=20;f.duels.CFG.betweenMs=20;
+        const created=await a.post("/api/duels",{type:"audio"});assert.equal(created.status,200);
+        const {code,token}=created.data;
+        const joined=await b.post("/api/duels/"+code+"/join",{});assert.equal(joined.status,200);
+        const prefix="/api/duels/"+code;
+        const fake=()=>({write(){},end(){}});
+        let room=f.duels.rooms.get(code);
+        f.duels.attachStream(room,0,fake());f.duels.attachStream(room,1,fake());
+        await a.post(prefix+"/ready",{token});await b.post(prefix+"/ready",{token:joined.data.token});
+        async function waitRound(n){for(let i=0;i<100;i++){if(room.status==="round"&&room.roundNo===n)return;await new Promise(r=>setTimeout(r,10))}assert.fail("Round did not start "+n)}
+        await waitRound(1);
+        const snapshot=f.duels.snapshot(room,0);assert.match(snapshot.round.deezer,/^\/api\/duels\//);
+        assert.equal((await a.get(snapshot.round.deezer.replace("step=0","step=6"))).status,403);
+        const c=browser();await c.get("/api/auth/me");assert.equal((await c.get(snapshot.round.deezer)).status,403);
+        const audio=await fetch(url+snapshot.round.deezer,{headers:{cookie:[...a.jar].map(([k,v])=>k+"="+v).join("; "),Range:"bytes=0-1"}});
+        assert.equal(audio.status,206);assert.equal((await audio.arrayBuffer()).byteLength,2);
+        const correct=async n=>a.post(prefix+"/guess",{token,roundNo:n,guessId:100+n});
+        assert.equal((await correct(1)).data.correct,true);
+        await waitRound(2);
+        const matchId=room.matchId;
+        f.duels.suspendAll();f.duels.restoreRooms();room=f.duels.rooms.get(code);
+        assert.equal(room.matchId,matchId);assert.equal(room.players[0].score,1);assert.equal(room.roundNo,2);
+        assert.equal((await correct(2)).status,400);
+        f.duels.attachStream(room,0,fake());f.duels.attachStream(room,1,fake());
+        assert.equal((await correct(2)).data.correct,true);
+        await waitRound(3);
+        // Force result insert failure after the durable completion intent is saved.
+        f.db.raw.exec("CREATE TRIGGER fixture_fail_duel BEFORE INSERT ON duels BEGIN SELECT RAISE(ABORT,'fixture failure'); END");
+        try{
+            assert.equal((await correct(3)).data.correct,true);
+            assert.equal(room.result.saving,true);assert.ok(room.pendingCompletion);
+            assert.equal(f.db.raw.prepare("SELECT count(*) n FROM duels WHERE match_id=?").get(matchId).n,0);
+        }finally{f.db.raw.exec("DROP TRIGGER fixture_fail_duel")}
+        f.duels.suspendAll();f.duels.restoreRooms();room=f.duels.rooms.get(code);
+        assert.equal(room.result.saving,false);assert.equal(room.result.winner,0);
+        assert.equal(room.players[0].score,3);assert.equal(room.pendingCompletion,null);
+        assert.equal(f.db.raw.prepare("SELECT count(*) n FROM duels WHERE match_id=?").get(matchId).n,1);
+        f.duels.suspendAll();f.duels.restoreRooms();room=f.duels.rooms.get(code);
+        assert.equal(f.db.raw.prepare("SELECT count(*) n FROM duels WHERE match_id=?").get(matchId).n,1);
+    });
     await t.test("Discord mock callback accepts issued state and rejects forged state",async()=>{
         const c=browser(); await c.get("/api/auth/me");
         const begin=await c.get("/api/auth/discord?next=/");
