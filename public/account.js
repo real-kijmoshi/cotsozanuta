@@ -240,6 +240,60 @@
     celebrate(r.data.achievements);
   }
   CZS.openAuth = openAuth;
+
+  // ── Mobile: app-style bottom tab bar + keyboard awareness ──
+  const TABS = [
+    { href: '/', label: 'graj', match: (p) => p === '/' || p.startsWith('/c/'),
+      icon: '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/>' },
+    { href: '/ranking', label: 'ranking', match: (p) => p.startsWith('/ranking'),
+      icon: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>' },
+    { href: '/pojedynek', label: '1 vs 1', match: (p) => p.startsWith('/pojedynek') || p.startsWith('/d/'),
+      icon: '<path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 6.5L13 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2"/>' },
+    { href: '/ligi', label: 'ligi', match: (p) => p.startsWith('/ligi'),
+      icon: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.6c2.8.2 5 2 5 4.9"/>' },
+    { href: null, label: 'ty', match: (p) => p.startsWith('/u/'),
+      icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>' },
+  ];
+  function buildTabbar() {
+    if (document.getElementById('tabbar')) return;
+    const nav = document.createElement('div'); // not <nav>: page CSS styles every nav as a top bar
+    nav.id = 'tabbar';
+    nav.setAttribute('role', 'navigation');
+    nav.setAttribute('aria-label', 'Nawigacja');
+    const path = location.pathname;
+    nav.innerHTML = TABS.map((t, i) => '<a class="tb' + (t.match(path) ? ' active' : '') + '" data-i="' + i + '" href="' + (t.href || '#') + '">'
+      + '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + t.icon + '</svg>'
+      + '<span>' + t.label + '</span></a>').join('');
+    document.body.appendChild(nav);
+    document.body.classList.add('has-tabbar');
+    const me = nav.querySelector('[data-i="4"]');
+    me.addEventListener('click', (e) => {
+      if (CZS.me) return; // href already points at the profile
+      e.preventDefault();
+      openAuth('login');
+    });
+    const syncMe = () => { me.href = CZS.me ? CZS.profileUrl(CZS.me.username) : '#'; me.querySelector('span').textContent = CZS.me ? 'profil' : 'zaloguj'; };
+    syncMe();
+    CZS.onAuth(syncMe);
+  }
+  // Soft keyboard: expose its height as --kb (iOS keeps fixed bars behind it) and flag body.kb-open.
+  function watchKeyboard() {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const upd = () => {
+      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      document.documentElement.style.setProperty('--kb', kb + 'px');
+      document.documentElement.style.setProperty('--vvh', vv.height + 'px');
+      document.body.classList.toggle('kb-open', kb > 120 || (vv.height < window.screen.height * 0.6 && document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)));
+    };
+    vv.addEventListener('resize', upd);
+    vv.addEventListener('scroll', upd);
+    upd();
+  }
+  // Light haptics where supported (Android); silently a no-op elsewhere.
+  CZS.buzz = (pattern) => { try { if (navigator.vibrate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) navigator.vibrate(pattern); } catch (e) { /* ignore */ } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { buildTabbar(); watchKeyboard(); });
+  else { buildTabbar(); watchKeyboard(); }
   // Resolves with the user once logged in (opens the modal when needed).
   CZS.requireLogin = (reason) => CZS.me ? Promise.resolve(CZS.me) : openAuth('register', reason);
 

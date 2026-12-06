@@ -2,7 +2,13 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cotsozanuta">
   <title>1 vs 1 – Cotsozanuta</title>
   <meta name="description" content="Pojedynek na żywo: ta sama piosenka Otsochodzi dla dwóch graczy, kto pierwszy zgadnie, ten bierze rundę.">
   <meta name="robots" content="noindex, follow">
@@ -12,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/theme.css?v=1">
-  <link rel="stylesheet" href="/account.css?v=2">
+  <link rel="stylesheet" href="/account.css?v=3">
   <style>
     main{max-width:640px;display:flex;flex-direction:column}
     .view{display:none}
@@ -107,6 +113,16 @@
       .rules{gap:10px}
       .slot b{font-size:1.25rem}
       .pip{width:16px}
+    }
+    @media(max-width:720px){
+      body.in-match footer{display:none}
+      body.in-match main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+      body.in-match .guess{position:fixed;z-index:60;left:10px;right:10px;bottom:calc(var(--kb,0px) + 10px + env(safe-area-inset-bottom));box-shadow:0 -18px 28px 18px rgba(6,4,4,0.94)}
+      body.in-match .guess .input{padding:16px 14px;border-left:3px solid var(--red);background:rgba(10,6,6,0.98)}
+      body.in-match .feed{position:fixed;z-index:59;left:10px;right:10px;bottom:calc(var(--kb,0px) + 70px + env(safe-area-inset-bottom));margin:0;pointer-events:none}
+      .ac{max-height:min(240px,calc(var(--vvh,100vh) - 170px))}
+      .ac button{padding:13px 12px}
+      body.in-match.kb-open nav{display:none}
     }
   </style>
 </head>
@@ -217,7 +233,7 @@
 
 <audio id="audio" preload="auto"></audio>
 <script src="/utils.js"></script>
-<script src="/account.js?v=2"></script>
+<script src="/account.js?v=3"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -304,6 +320,8 @@
   function render(s) {
     const prevStatus = lastStatus;
     st = s; lastStatus = s.status;
+    document.body.classList.toggle('in-match', s.status === 'round');
+    if (prevStatus === 'round' && s.status !== 'round' && s.last) CZS.buzz(s.last.winner === s.you ? [12, 40, 24] : 60);
     if (s.status === 'lobby') return renderLobby(s);
     show('v-match');
     renderScore(s);
@@ -483,6 +501,7 @@
 
   function onMiss(m) {
     if (!st) return;
+    if (m.p === st.you) CZS.buzz(35);
     const who = m.p === st.you ? 'ty' : esc(st.players[m.p] ? st.players[m.p].name : 'rywal');
     $('feed').innerHTML = who + ': <span class="x">' + esc(m.title || '?') + ' &#10007;</span>';
     clearTimeout(feedTimer);

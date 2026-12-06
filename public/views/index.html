@@ -2,7 +2,13 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cotsozanuta">
   <title>Cotsozanuta – Zgadnij piosenkę Otsochodzi | Quiz z tekstów piosenek</title>
   <meta name="description" content="Zgadnij piosenkę Otsochodzi po jednym słowie z tekstu! Codzienne wyzwanie, tryb bez końca i ranking. Sprawdź, czy znasz dyskografię Otsochodzi – Luty, BLOK, Ból i inne hity.">
   <meta name="keywords" content="Otsochodzi, zgadnij piosenkę, quiz Otsochodzi, teksty piosenek Otsochodzi, gra muzyczna, Otsochodzi piosenki, Luty, BLOK, Ból, quiz muzyczny, polska muzyka, rap quiz, wordle muzyczne, cotsozanuta, zgadywanka piosenki, Otsochodzi quiz, otsochodzi tekst">
@@ -60,7 +66,7 @@
   }
   </script>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Share+Tech+Mono&family=Barlow+Condensed:ital,wght@0,400;0,700;0,900;1,900&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/account.css?v=2">
+  <link rel="stylesheet" href="/account.css?v=3">
   <style>
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
     html{font-size:16px;scroll-behavior:smooth}
@@ -1998,6 +2004,45 @@
       .re-acct-row,.re-challenge,.re-vs{padding-left:16px;padding-right:16px}
       .ci-score,.ci-meta{padding-left:16px;padding-right:16px}
     }
+    /* ─── MOBILE APP LAYER ─────────────────────────────────── */
+    @media(max-width:720px){
+      /* mode cards → compact tappable rows */
+      #mode-cards{grid-template-columns:1fr;gap:8px;margin-top:18px}
+      .mode-card,.mode-card:nth-child(3){
+        grid-column:auto;display:grid;grid-template-columns:40px 1fr auto;grid-template-areas:"ic nm ar" "ic ds ar";
+        align-items:center;column-gap:14px;row-gap:3px;padding:14px 16px;min-height:66px;
+        border-top:1px solid rgba(255,255,255,0.06);border-left:2px solid var(--mc-color,var(--red));
+      }
+      .mc-icon{grid-area:ic;margin:0;display:flex;align-items:center;justify-content:center;width:40px;height:40px;
+        background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06)}
+      .mc-name{grid-area:nm;margin:0;font-size:1.15rem;line-height:1}
+      .mc-desc{grid-area:ds;font-size:.6rem;line-height:1.4}
+      .mc-desc br{display:none}
+      .mc-arrow{grid-area:ar;margin:0;font-size:0;opacity:.7}
+      .mc-arrow::after{content:'\2192';font-size:1rem}
+      #duel-card{max-width:none}
+
+      /* mode bar: icon + tiny label */
+      .mode-bar-btn{flex-direction:column;gap:4px;padding:9px 4px 8px;font-size:.5rem;letter-spacing:.14em}
+      .mode-bar-btn svg{width:18px;height:16px}
+
+      /* in game: no footer, sticky answer bar during a live round */
+      body.in-game footer{display:none}
+      body.in-game main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+      body.in-game .input-row:has(#song-input:not(:disabled)){
+        position:fixed;z-index:60;left:10px;right:10px;width:auto;
+        bottom:calc(var(--kb,0px) + 10px + env(safe-area-inset-bottom));
+        box-shadow:0 -18px 28px 18px rgba(6,4,4,0.94);
+        transition:none;
+      }
+      body.in-game .input-row:has(#song-input:not(:disabled)) #song-input{padding:16px 14px}
+      body.in-game .input-row:has(#song-input:not(:disabled)) #reveal-btn{padding:16px 14px;min-width:84px}
+      #ac-list{max-height:min(280px,calc(var(--vvh,100vh) - 170px))}
+      #ac-list li{padding:11px 14px;min-height:52px}
+      /* keyboard up → give the lyric the space */
+      body.in-game.kb-open #type-switch,body.in-game.kb-open #mode-bar,body.in-game.kb-open #date-bar{display:none}
+      body.in-game.kb-open main{padding-top:14px}
+    }
   </style>
 </head>
 <body>
@@ -2490,7 +2535,7 @@
 
 
 <script src="/utils.js"></script>
-<script src="/account.js?v=2"></script>
+<script src="/account.js?v=3"></script>
 <script>
   let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=new Date(),acFocused=-1,activeMode='endless',revealCount=0,songTitle=null,hintsUnlocked=false,gameStartTime=0
   let songCover=null,songArtists=[],songFeatured=[],lyricWords=null
@@ -2643,6 +2688,7 @@
     splash.style.display=s==='splash'?'':'none'
     loading.classList.toggle('show',s==='loading')
     game.classList.toggle('show',s==='game')
+    document.body.classList.toggle('in-game',s==='game')
     dailyUnavailable.classList.toggle('show',s==='daily-unavailable')
     errorScreen.classList.toggle('show',s==='error')
     if(s==='splash'){renderStats();if(typeof renderAccountCard==='function')renderAccountCard()}
@@ -3031,7 +3077,7 @@
     if(outcome==='correct'){
       setFeedback('trafiłeś ✓','correct')
       answerReveal.innerHTML=buildRevealCard('zgadłeś ✓')
-      if(fresh)launchConfetti()
+      if(fresh)(window.CZS&&CZS.buzz&&CZS.buzz([12,40,24])),launchConfetti()
     }else{
       setFeedback('poddałeś się','wrong')
       answerReveal.innerHTML=buildRevealCard('to była')
@@ -3297,6 +3343,7 @@
   input.addEventListener('focus',()=>{if(acList.children.length)acList.classList.add('show')})
   function selectSong(id,title){input.value=title;acList.classList.remove('show');acList.innerHTML='';acFocused=-1;checkGuess(id)}
   function wrongGuess(msg,noExtend){
+    if(window.CZS&&CZS.buzz)CZS.buzz(35)
     setFeedback(msg||'nie to \u2014 spróbuj ponownie','wrong')
     input.value='';input.classList.add('shake')
     setTimeout(()=>input.classList.remove('shake'),280)
@@ -3354,7 +3401,7 @@
     if(activeMode!=='ranked'){hintsUnlocked=true;document.getElementById('hint-tags').classList.remove('hidden');document.getElementById('hint-lock').textContent='';document.getElementById('hint-lock').classList.remove('ready')}
     if(type==='correct'){
       setFeedback('trafiłeś ✓','correct')
-      launchConfetti()
+      (window.CZS&&CZS.buzz&&CZS.buzz([12,40,24])),launchConfetti()
       if(activeMode==='ranked'){
         // Score was already updated from the server's verdict in checkGuess.
         recordGameResult('correct',revealCount)
@@ -3523,7 +3570,7 @@
     v.textContent=r.data.beatCreator?'wygrana! 🏆':tie?'remis':'tym razem przegrana'
     reVs.after(v)
     if(r.data.alreadySubmitted||r.data.counted===false)reMsg.textContent='liczy się tylko pierwsze podejście do wyzwania'
-    if(r.data.beatCreator)launchConfetti()
+    if(r.data.beatCreator)(window.CZS&&CZS.buzz&&CZS.buzz([12,40,24])),launchConfetti()
     CZS.celebrate(r.data.achievements)
   }
   reSubmitBtn.addEventListener('click',()=>{
@@ -3589,6 +3636,8 @@
   }
   document.getElementById('ci-cancel').addEventListener('click',()=>{challengeIntro.classList.remove('show');rankedChallengeInfo=null})
   ;(function(){const m=location.pathname.match(/^\/c\/([a-z0-9]{4,16})\/?$/);if(m)openChallengeIntro(m[1])})()
+  // PWA shortcuts / deep links: /?mode=daily|endless|ranked
+  ;(function(){const m=new URLSearchParams(location.search).get('mode');if(m==='daily'||m==='endless'||m==='ranked'){history.replaceState(null,'',location.pathname);setTimeout(()=>startMode(m),0)}})()
   // Ranked reuses the endless endpoint with the session; audio mode adds &audio=1
   // so the server restricts the pool to songs with a Deezer preview.
   function rankedSongUrl(id){return '/api/game/endless?sessionId='+encodeURIComponent(id)+(gameType==='audio'?'&audio=1':'')}

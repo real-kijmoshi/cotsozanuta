@@ -1,0 +1,21 @@
+{
+  "name": "Cotsozanuta – zgadnij piosenkę Otsochodzi",
+  "short_name": "Cotsozanuta",
+  "description": "Zgadnij piosenkę Otsochodzi po tekście albo dźwięku. Dzienna zagadka, ranking, pojedynki 1 vs 1.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#060404",
+  "theme_color": "#060404",
+  "lang": "pl",
+  "icons": [
+    { "src": "/images/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/images/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/images/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Piosenka dnia", "url": "/?mode=daily", "icons": [{ "src": "/images/icon-192.png", "sizes": "192x192" }] },
+    { "name": "1 vs 1", "url": "/pojedynek", "icons": [{ "src": "/images/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

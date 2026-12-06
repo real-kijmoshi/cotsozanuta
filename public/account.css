@@ -132,3 +132,40 @@ a.plink:hover{color:var(--red);border-bottom-color:var(--red)}
   .acct-btn.login span,.acct-name{display:none}
   .auth-perks{grid-template-columns:1fr}
 }
+
+/* ── Mobile: bottom tab bar, tap feedback, no iOS input zoom ── */
+#tabbar{display:none}
+@media(max-width:720px){
+  #tabbar{
+    display:flex;position:fixed;left:0;right:0;bottom:0;z-index:600;
+    padding:0 4px env(safe-area-inset-bottom);
+    background:rgba(6,4,4,0.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-top:1px solid rgba(227,28,18,0.22);
+    transition:transform .22s cubic-bezier(.2,.8,.2,1);
+  }
+  #tabbar::before{content:'';position:absolute;top:-1px;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(227,28,18,0.55) 30%,rgba(227,28,18,0.55) 70%,transparent)}
+  #tabbar .tb{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;
+    color:rgba(242,233,228,0.42);text-decoration:none;-webkit-tap-highlight-color:transparent;position:relative;
+    font-family:var(--mono);font-size:.5rem;letter-spacing:.14em;text-transform:uppercase;transition:color .15s;
+  }
+  #tabbar .tb svg{transition:transform .18s cubic-bezier(.2,1.4,.4,1)}
+  #tabbar .tb:active svg{transform:scale(.86)}
+  #tabbar .tb.active{color:var(--text)}
+  #tabbar .tb.active svg{color:var(--red);filter:drop-shadow(0 0 8px rgba(227,28,18,0.55))}
+  #tabbar .tb.active::before{content:'';position:absolute;top:0;left:28%;right:28%;height:2px;background:var(--red);box-shadow:0 0 10px var(--red)}
+  body.has-tabbar{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+  body.in-game #tabbar,body.kb-open #tabbar{transform:translateY(110%)}
+  body.in-game.has-tabbar,body.kb-open.has-tabbar{padding-bottom:0}
+  /* the tab bar covers page navigation → keep the top bar to logo + account */
+  body.has-tabbar nav .nav-links .nav-link{display:none}
+  #ach-stack{bottom:calc(70px + env(safe-area-inset-bottom))}
+  .czs-toast{bottom:calc(70px + env(safe-area-inset-bottom))}
+  body.in-game #ach-stack,body.in-game .czs-toast{bottom:calc(96px + var(--kb,0px) + env(safe-area-inset-bottom))}
+  /* iOS zooms into inputs under 16px */
+  input[type=text],input[type=password],input[type=search],input:not([type]),textarea,select{font-size:16px !important}
+}
+@media(hover:none){
+  .btn:active,.sa-link:active,.acct-btn:active,.mode-card:active,#duel-card:active,.auth-discord:active,.auth-submit:active{transform:scale(.97);transition-duration:.06s}
+}
+html{-webkit-tap-highlight-color:transparent}
