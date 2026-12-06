@@ -1,3 +1,19 @@
+# beta-2.0.1 — current test evidence
+
+Code head: `964195584f5c945e91eaba8f6ece147fb0caf90f`. Node 22 on GitHub Actions Ubuntu 24.04. Commands: npm ci, npm audit --omit=dev --audit-level=high, npm test, npm run test:integration, npm run test:e2e. Playwright Chromium desktop, Chromium mobile and WebKit iPhone 13 emulation. No production credentials or data used; Express and better-sqlite3 fixture with mocked Genius/Deezer/Discord.
+
+- [Run 47686125936](https://github.com/real-kijmoshi/cotsozanuta/actions/runs/47686125936): 19/19 unit, 5/5 HTTP (includes parent test), Playwright 9 passed, 1 failed, 2 intentionally skipped (duplicate desktop-only audits). Failure: WebKit 404 horizontal overflow 17 px, including footer links and decorative background. Discography passed after its earlier failure. Axe audit detected homepage ARIA and contrast on several pages. Production dependency audit failed with 9 vulnerabilities.
+- [Run 47686419881](https://github.com/real-kijmoshi/cotsozanuta/actions/runs/47686419881): npm lock-refresh job succeeded and reported zero vulnerabilities. Candidate lock reviewed and committed, manifest dependencies unchanged. 404 layout/ARIA/contrast fixes in this code revision.
+- [Run 47686549842](https://github.com/real-kijmoshi/cotsozanuta/actions/runs/47686549842): final code head. Clean npm ci, dependency audit, unit tests and HTTP integration steps confirmed successful. Browser step is not yet confirmed at time of this entry; refer to job results for exact status.
+
+Coverage: unit suites exercise ranked lifecycle, calendar/security, Daily persistence, signed identity and SQLite ranked state. HTTP tests cover identity, repeated Ranked/Survival actions, Daily, import, competitive telemetry, league ownership/privacy, duel authorization and mocked OAuth. Browser checks cover Daily text flow, all public view widths and two isolated contexts entering a duel. They are smoke/regression tests, not complete per-mode and full-match acceptance.
+
+Axe measures selected fixture views; navigation timings are local CI measurements, not public-site Core Web Vitals. No physical iPhone, real OAuth/music provider, production reverse proxy, real data migration/restore or high-load multiplayer test was run.
+
+---
+
+## Historical beta-2.0.0 report (superseded where noted above)
+
 # Cotsozanuta 2.0 — test evidence
 
 Date: 2026-12-06. Code under test: eb0614acadb4007145ffbe8ba9405f95d36ea474. **14 executed, 14 passed, 0 failed, 0 skipped in the local run.** This does not imply 100% application coverage.

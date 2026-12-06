@@ -1,3 +1,15 @@
+# beta-2.0.1 — rendered UX audit update
+
+Preserved black/red music-first visual language and native HTML/CSS/JS. Page CSS/JS extracted without replacing frontend framework. Daily is primary, Endless/Ranked/1v1 remain distinct; personal ranking available. Autocomplete has accessible labels/options, keyboard controls, pointer handling; auth modal has focus management; reduced-motion support and offline/reconnect feedback improved.
+
+Browser smoke tests on Chromium desktop/mobile and WebKit iPhone 13 exercise Daily text game, route viewport widths and two-player lobby/ready. First WebKit run identified discography overflow (4 px); responsive fix passed subsequent run. Later run identified 404 overflow (17 px), specifically footer and decorative background; responsive wrapping and decoration bounds implemented, retest tracked in CI.
+
+Axe baseline from run 47686125936: homepage 1 critical aria-required-children node + 19 serious contrast nodes; ranking 4 contrast, leagues 1, duels 3, terms 12, privacy 11; discography zero violations. Replaced invalid tablist groups and improved text contrast, pending final audit comparison. Axe test is a report, not a zero-violations gate. Physical Safari keyboard/audio, VoiceOver, every modal state and every game mode remain unverified. Navigation timings from fixture pages do not certify live-site performance.
+
+---
+
+## Historical beta-2.0.0 report (superseded where noted above)
+
 # Cotsozanuta 2.0 — UX / accessibility audit
 
 Scope: **static source review of all 12 HTML views plus shared account/theme CSS and JS**, not a rendered mobile/desktop audit. No browser, screenshots, Lighthouse, axe or real Safari were available. Do not interpret source observations as visual test passes. Preserve existing black/red visual language, typography, music-first tone and HTML/CSS/JS stack.

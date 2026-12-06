@@ -1,3 +1,27 @@
+# beta-2.0.1 — current release gate
+
+**Beta/staging only. Production NO-GO pending remaining verification.** Code: `964195584f5c945e91eaba8f6ece147fb0caf90f`. Previous beta-2.0.0 checklist retained below for audit history.
+
+- [x] New branch created without merging or changing main/beta-2.0.0.
+- [x] Signed guest identity and isolated imported history.
+- [x] Persist Ranked sessions and transactional result receipts; server round IDs/deadlines; retry protections.
+- [x] League transfer/succession, personal ranking, SSE identity checks, one-use OAuth state.
+- [x] Extract page scripts/styles, remove executable inline scripts, improve responsive UI and accessible controls.
+- [x] Real isolated Express/better-sqlite3 integration, 19 unit + 5 HTTP tests pass.
+- [x] Remediate vulnerable dependency lock; clean npm ci and npm audit gate pass on final code.
+- [ ] Confirm latest Playwright run and resolve remaining axe findings; physical Safari keyboard/audio/VoiceOver.
+- [ ] Full all-mode E2E, full 1v1 matches, disconnect/restart/failure stress, real provider callbacks and deployed proxy/security checks.
+- [ ] Decide durable live-duel state strategy; test crash/fault recovery; retain single process for Ranked store.
+- [ ] Verify older-client rollout, admin auth storage/session lifecycle and all account-change flows.
+- [ ] Rehearse database backup/restore and additive schema migration on sanitized copy; no production migration without approval.
+- [ ] Deployment approval after evidence and staging acceptance; no main merge yet.
+
+CI: https://github.com/real-kijmoshi/cotsozanuta/actions/runs/47686549842
+
+---
+
+## Historical beta-2.0.0 report (superseded where noted above)
+
 # Cotsozanuta 2.0 — release gate
 
 **Decision: NO-GO.** Scope: beta-2.0.0 at eb0614acadb4007145ffbe8ba9405f95d36ea474 plus audit docs. Do not promote solely because 14 targeted tests passed.

@@ -1,3 +1,28 @@
+# Cotsozanuta beta-2.0.1 — remediation audit update
+
+Date: 2026-12-06. Baseline: `988302948f0e307897e4eb55e250916f69dd120d` (beta-2.0.0). Code reviewed: `964195584f5c945e91eaba8f6ece147fb0caf90f`. Decision: beta testing only; production promotion remains gated.
+
+| Original findings | Implemented remediation | Evidence / remaining risk |
+|---|---|---|
+| R-01–R-05, R-07 | Server-issued round IDs and deadlines; retry-stable issuance; SQLite-backed Ranked sessions and transaction receipts; ownership and bounded action replay cache. | Unit persistence/reopen and HTTP regression PASS. Single Node writer; 24-hour session retention; live duel rooms remain in RAM. |
+| R-06 | Challenge cursor and retry fixes. | No full concurrent challenge stress or restart test. |
+| A-01–A-03 | Signed guest cookie, no trust in X-User-Id, identity-scoped adoption of new guest records, imported history isolated, OAuth state signed, expiring, single-use and bound to identity. | HTTP guest/forged OAuth/import cases PASS; real provider and all account-switch paths not verified. Legacy unsigned guest records preserved, not silently promoted to verified. |
+| A-04 | Account/league deletion ownership protections. | Full password/session revocation matrix remains. |
+| S-01–S-03 | Exact-origin CSRF checks retained; executable inline JS and handlers removed; script CSP tightened; SSE uses same-origin authenticated identity instead of token URL; JWT algorithm restricted. | HTTP duel identity PASS. Inline styles retained; admin legacy auth storage/header and deployed proxy policy require review. |
+| S-04, D-01–D-04 | Server-owned Daily/Ranked stats; ignore untrusted competitive telemetry; Warsaw calendar; atomic Daily transaction; imported historical rows kept separate; guard already-played puzzle. | Unit and HTTP PASS for tested cases; production clock crossing and backfill not verified. |
+| L-01–L-02 | Membership-gated standings; explicit transfer and automatic succession on leave/delete; no populated league cascade. | HTTP PASS; production-data migration rehearsal remains. |
+| M-01, O-01 | Unique completed duel match IDs; round checks; improved reconnect; graceful stream shutdown. | HTTP authorization and isolated browser lobby/ready tested. Durable active rooms and fault-injected recovery still open. |
+| P-01, U-01–U-04 | Versioned PWA cache, network-first JS/CSS, offline fallback; primary Daily CTA; accessible autocomplete/modal improvements; personal ranking. | Browser checks and axe evidence in TEST_REPORT. Physical iOS keyboard/audio and exhaustive modal/game matrix remain. |
+| O-02–O-03 | Separate view HTML/CSS/JS; shared helpers retained; isolated fixture DB path, additive schema; no framework replacement. | Frontend page scripts not fully split into feature modules. PostgreSQL migration deliberately not performed. |
+| New security finding | CI npm audit on old lock found 9 vulnerable packages (1 critical, 7 high, 1 moderate). Updated npm-resolved lock with no forced major upgrades; corrected stale root entries; gate clean npm ci before tests. | Lock-refresh job reported zero vulnerabilities; fresh CI audit step also passed. |
+| New UX findings | Mobile WebKit overflow reproduced on discography and 404; responsive fixes, ARIA groups and contrast improvement. | Discography fix verified in later browser run. 404 correction and contrast retest tracked in final CI. |
+
+No changes to main, beta-2.0.0 or production databases. No direct production deployment command executed. External CI/deploy configuration outside this repository was not inspected. Existing historic rows are preserved by the changes; compatibility with already-cached clients requires coordinated service-worker refresh because Ranked now requires round/action IDs, old Daily stats POST returns 410 and competitive client telemetry is ignored. All tests use disposable fixtures.
+
+---
+
+## Historical beta-2.0.0 report (superseded where noted above)
+
 # Cotsozanuta 2.0 — production-readiness audit
 
 Date: 2026-12-06. Branch: beta-2.0.0. Baseline: b107d9ef9778b19089ce1ee82de9f4b4240f1fae. Remediation head: eb0614acadb4007145ffbe8ba9405f95d36ea474 (before documentation). Decision: **NO-GO**. This is a source-based audit with targeted executable tests, not a penetration-test certificate or a release sign-off.
