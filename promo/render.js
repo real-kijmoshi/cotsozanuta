@@ -1,5 +1,5 @@
 // Renders promo/reklama.html to a silent 1080×1920 MP4, frame by frame.
-//   node promo/render.js [bpm=71.777] [fps=30] [--audio=plik.mp4 --from=20.132]
+//   node promo/render.js [bpm=71.777] [fps=30] [--audio=plik.mp4 --from=16.788]
 //   (71.777 = „Nic nie mija” 143,55 BPM liczone co drugi bit; --audio dokleja dźwięk od podanej sekundy)
 //   node promo/render.js 90 30 --stills   → only one still per scene (promo/out/still-*.png)
 // Needs Playwright (Chromium) and ffmpeg.
