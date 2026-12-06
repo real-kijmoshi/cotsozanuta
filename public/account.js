@@ -53,6 +53,9 @@
   const listeners = [];
   const CZS = {
     me: null,
+    account: null,           // { hasPassword, discord: {name}|null } for the logged-in user
+    providers: { discord: false },
+    discordIcon: '<svg width="18" height="14" viewBox="0 0 127.14 96.36" fill="currentColor" aria-hidden="true"><path d="M107.7 8.07A105.15 105.15 0 0 0 81.47 0a72.06 72.06 0 0 0-3.36 6.83 97.68 97.68 0 0 0-29.11 0A72.37 72.37 0 0 0 45.64 0a105.89 105.89 0 0 0-26.25 8.09C2.79 32.65-1.71 56.6.54 80.21a105.73 105.73 0 0 0 32.17 16.15 77.7 77.7 0 0 0 6.89-11.11 68.42 68.42 0 0 1-10.85-5.18c.91-.66 1.8-1.34 2.66-2a75.57 75.57 0 0 0 64.32 0c.87.71 1.76 1.39 2.66 2a68.68 68.68 0 0 1-10.87 5.19 77 77 0 0 0 6.89 11.1 105.25 105.25 0 0 0 32.19-16.14c2.64-27.38-4.51-51.11-18.9-72.15ZM42.45 65.69C36.18 65.69 31 60 31 53s5-12.74 11.43-12.74S54 46 53.89 53s-5.05 12.69-11.44 12.69Zm42.24 0C78.41 65.69 73.25 60 73.25 53s5-12.74 11.44-12.74S96.23 46 96.12 53s-5.04 12.69-11.43 12.69Z"/></svg>',
     uid, api, esc: escH,
     profileUrl: (name) => '/u/' + encodeURIComponent(name),
     onAuth(fn) { listeners.push(fn); },
@@ -153,6 +156,8 @@
       + '<div class="auth-perk"><b>wyzwania</b> — ta sama runda dla ziomka</div>'
       + '<div class="auth-perk"><b>osiągnięcia</b> i profil z serią</div>'
       + '</div>'
+      + '<div id="auth-oauth" style="display:none"><a class="auth-discord" id="auth-discord" href="/api/auth/discord">' + CZS.discordIcon + '<span>kontynuuj z Discordem</span></a>'
+      + '<div class="auth-or"><span>albo nick i hasło</span></div></div>'
       + '<div class="auth-field"><label for="auth-user">nick</label><input id="auth-user" name="username" autocomplete="username" maxlength="20" spellcheck="false" autocapitalize="off"><div class="auth-hint" id="auth-user-hint"></div></div>'
       + '<div class="auth-field"><label for="auth-pass">hasło</label><input id="auth-pass" name="password" type="password" maxlength="128"><div class="auth-hint" id="auth-pass-hint"></div></div>'
       + '<div class="auth-err" id="auth-err"></div>'
@@ -202,6 +207,8 @@
   function openAuth(t, reason) {
     if (!panel) buildAuth();
     setTab(t || 'login');
+    panel.querySelector('#auth-oauth').style.display = CZS.providers.discord ? '' : 'none';
+    panel.querySelector('#auth-discord').href = '/api/auth/discord?next=' + encodeURIComponent(location.pathname + location.search);
     const r = panel.querySelector('#auth-reason');
     r.style.display = reason ? '' : 'none';
     r.textContent = reason || '';
@@ -236,7 +243,29 @@
   // Resolves with the user once logged in (opens the modal when needed).
   CZS.requireLogin = (reason) => CZS.me ? Promise.resolve(CZS.me) : openAuth('register', reason);
 
-  CZS.ready = api('GET', '/api/auth/me').then(r => { setMe(r.ok ? r.data.user : null); return CZS.me; });
+  // Refresh session state (also used after linking / unlinking Discord or setting a password).
+  CZS.refreshMe = () => api('GET', '/api/auth/me').then(r => {
+    if (r.ok) { CZS.account = r.data.account || null; CZS.providers = r.data.providers || { discord: false }; }
+    setMe(r.ok ? r.data.user : null);
+    return CZS.me;
+  });
+
+  // Back from Discord: #auth=<result> tells us what happened.
+  const authResult = (location.hash.match(/^#auth=([a-z-]+)$/) || [])[1];
+  if (authResult) history.replaceState(null, '', location.pathname + location.search);
+
+  CZS.ready = CZS.refreshMe().then(async (me) => {
+    if (!authResult) return me;
+    if ((authResult === 'discord-login' || authResult === 'discord-new') && me) {
+      const r = await api('POST', '/api/auth/import', { history: localDailyHistory() });
+      toast(authResult === 'discord-new' ? 'konto założone przez Discorda — witaj, ' + me.username + '!' : 'zalogowano jako ' + me.username);
+      if (r.ok) celebrate(r.data.achievements);
+      listeners.forEach(fn => { try { fn(CZS.me); } catch (e) { /* ignore */ } }); // history may have changed
+    } else if (authResult === 'discord-linked') toast('Discord połączony z kontem');
+    else if (authResult === 'discord-taken') toast('To konto Discord jest już połączone z innym kontem', 4500);
+    else if (authResult === 'discord-error') toast('Nie udało się zalogować przez Discorda — spróbuj ponownie', 4500);
+    return me;
+  });
 
   window.CZS = CZS;
 })();

@@ -1,6 +1,7 @@
 // ── /api/auth — register, login, logout, me, account management ──
 const express = require("express");
 const auth = require("../auth");
+const discord = require("../discord");
 const achievements = require("../achievements");
 const { db, s, today } = require("../../utils/social");
 const { loginLimiter, registerLimiter, socialLimiter } = require("../rateLimiters");
@@ -40,10 +41,85 @@ const linkDevice = db.transaction((user, uid, history) => {
 function publicUser(u) {
     return { id: u.id, username: u.username, createdAt: u.createdAt ?? u.created_at };
 }
+const hasPassword = (row) => !!row && String(row.pass_hash || "").startsWith("scrypt$");
 
 router.get("/me", (req, res) => {
     res.setHeader("Cache-Control", "no-store");
-    res.json({ user: req.user ? publicUser(req.user) : null });
+    let account = null;
+    if (req.user) {
+        const info = s.userAuthInfo.get(req.user.id);
+        account = { hasPassword: hasPassword(info), discord: info && info.discord_id ? { name: info.discord_name || "" } : null };
+    }
+    res.json({ user: req.user ? publicUser(req.user) : null, account, providers: { discord: discord.enabled() } });
+});
+
+// ── Discord ──────────────────────────────────────────────────────
+// GET /discord?next=/path&mode=login|link → Discord consent → /discord/callback
+// → back to `next` with #auth=discord-login | discord-new | discord-linked | discord-error…
+router.get("/discord", loginLimiter, (req, res) => {
+    if (!discord.enabled()) return res.status(404).send("Discord login is not configured");
+    res.redirect(302, discord.begin(req, res, { next: req.query.next, mode: req.query.mode }));
+});
+
+router.get("/discord/callback", loginLimiter, async (req, res) => {
+    if (!discord.enabled()) return res.status(404).send("Discord login is not configured");
+    const st = discord.consumeState(req, res, req.query.state);
+    const back = (code) => res.redirect(302, (st ? st.next : "/") + "#auth=" + code);
+    if (!st) return back("discord-error");
+    if (req.query.error) return back("discord-cancel"); // user pressed "cancel" on Discord
+    if (!req.query.code) return back("discord-error");
+    try {
+        const d = await discord.fetchUser(req, req.query.code);
+        const owner = s.userByDiscord.get(d.id);
+        if (req.user) {
+            // Logged in already → connect this Discord account to it.
+            if (owner && owner.id !== req.user.id) return back("discord-taken");
+            s.setDiscord.run(d.id, d.name, req.user.id);
+            return back("discord-linked");
+        }
+        if (st.mode === "link") return back("discord-error"); // session expired mid-link
+        if (owner) {
+            s.setDiscord.run(d.id, d.name, owner.id); // keep the display name fresh
+            auth.createSession(res, owner.id);
+            return back("discord-login");
+        }
+        const now = Date.now();
+        let id = null;
+        for (let i = 0; i < 3 && !id; i++) {
+            const name = discord.pickUsername(d.name, d.username);
+            try { id = Number(s.insertUser.run(name, name.toLowerCase(), "", now, now).lastInsertRowid); }
+            catch (e) { if (!String(e.message).includes("UNIQUE")) throw e; }
+        }
+        if (!id) return back("discord-error");
+        s.setDiscord.run(d.id, d.name, id);
+        auth.createSession(res, id);
+        back("discord-new");
+    } catch (e) {
+        console.error("[auth] discord callback:", e.message);
+        back("discord-error");
+    }
+});
+
+router.post("/discord/unlink", loginLimiter, auth.requireUser, (req, res) => {
+    const info = s.userAuthInfo.get(req.user.id);
+    if (!hasPassword(info)) return res.status(400).json({ error: "Najpierw ustaw hasło — inaczej nie będzie jak się zalogować" });
+    s.setDiscord.run(null, null, req.user.id);
+    res.json({ ok: true });
+});
+
+// After a redirect login (Discord) the page posts the browser's guest history here.
+router.post("/import", socialLimiter, auth.requireUser, (req, res) => {
+    try {
+        linkDevice(req.user, req.uid, req.body?.history);
+        const unlocked = [
+            ...achievements.check(req.user.id, { welcome: true }),
+            ...achievements.check(req.user.id, { daily: {} }),
+        ];
+        res.json({ ok: true, achievements: unlocked });
+    } catch (e) {
+        console.error("[auth] import:", e.message);
+        res.status(500).json({ error: "Nie udało się przenieść historii" });
+    }
 });
 
 router.post("/register", registerLimiter, async (req, res) => {
@@ -106,7 +182,8 @@ router.post("/password", loginLimiter, auth.requireUser, async (req, res) => {
     const pw = auth.validatePassword(req.body?.newPassword);
     if (pw.error) return res.status(400).json({ error: pw.error });
     const row = s.userByNameLc.get(req.user.username.toLowerCase());
-    if (!row || !(await auth.verifyPassword(String(req.body?.oldPassword || "").slice(0, 128), row.pass_hash)))
+    // Discord-only accounts set their first password without an old one.
+    if (!row || (hasPassword(row) && !(await auth.verifyPassword(String(req.body?.oldPassword || "").slice(0, 128), row.pass_hash))))
         return res.status(401).json({ error: "Obecne hasło jest nieprawidłowe" });
     s.setPass.run(await auth.hashPassword(pw.value), req.user.id);
     auth.revokeOtherSessions(req, req.user.id);
@@ -117,8 +194,14 @@ router.post("/password", loginLimiter, auth.requireUser, async (req, res) => {
 // (anonymised to the nick only); everything personal cascades away.
 router.post("/delete", loginLimiter, auth.requireUser, async (req, res) => {
     const row = s.userByNameLc.get(req.user.username.toLowerCase());
-    if (!row || !(await auth.verifyPassword(String(req.body?.password || "").slice(0, 128), row.pass_hash)))
-        return res.status(401).json({ error: "Nieprawidłowe hasło" });
+    if (!row) return res.status(401).json({ error: "Nieprawidłowe hasło" });
+    if (hasPassword(row)) {
+        if (!(await auth.verifyPassword(String(req.body?.password || "").slice(0, 128), row.pass_hash)))
+            return res.status(401).json({ error: "Nieprawidłowe hasło" });
+    } else if (String(req.body?.confirm || "").trim().toLowerCase() !== row.username.toLowerCase()) {
+        // No password (Discord account): confirm by typing the nick.
+        return res.status(401).json({ error: "Wpisz swój nick, żeby potwierdzić" });
+    }
     db.transaction(() => {
         db.prepare("UPDATE leaderboard SET account_id = NULL, user_id = NULL WHERE account_id = ?").run(req.user.id);
         db.prepare("UPDATE game_results SET account_id = NULL WHERE account_id = ?").run(req.user.id);

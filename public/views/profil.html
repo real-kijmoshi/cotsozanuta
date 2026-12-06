@@ -59,6 +59,11 @@
       .p-avatar{width:64px;height:64px;font-size:2.3rem}
       .p-actions{margin-left:0;width:100%}
     }
+      .dc-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+    .dc-logo{color:#8b95ff;display:flex}
+    .dc-info{flex:1;min-width:180px}
+    .dc-act{display:flex;gap:8px}
+    .dc-row .msg:empty{display:none}
   </style>
 </head>
 <body>
@@ -130,9 +135,15 @@
     <div class="section anim" id="settings-section" style="display:none">
       <div class="section-label">ustawienia konta</div>
       <div class="section-divider"></div>
+      <div class="card dc-row" id="discord-card" style="display:none">
+        <span class="dc-logo" id="dc-logo"></span>
+        <div class="dc-info"><h4 style="margin:0">Discord</h4><div class="ach-d" id="dc-status"></div></div>
+        <div class="dc-act"><a class="btn" id="dc-link" href="#">połącz</a><button class="btn" type="button" id="dc-unlink">odłącz</button></div>
+        <div class="msg" id="dc-msg" style="flex-basis:100%;margin:0"></div>
+      </div>
       <div class="settings">
         <form class="card" id="pw-form">
-          <h4>Zmień hasło</h4>
+          <h4 id="pw-title">Zmień hasło</h4>
           <input class="input" type="password" id="pw-old" placeholder="obecne hasło" autocomplete="current-password">
           <input class="input" type="password" id="pw-new" placeholder="nowe hasło (min. 6 znaków)" autocomplete="new-password">
           <button class="btn primary" type="submit">zapisz hasło</button>
@@ -272,19 +283,45 @@
   }
   CZS.onAuth(() => load());
 
+  // Login methods: Discord link state, "set password" for Discord-only accounts.
+  function applyAccountSettings() {
+    const a = CZS.account;
+    if (!a) return;
+    const card = $('discord-card');
+    card.style.display = CZS.providers.discord || a.discord ? '' : 'none';
+    $('dc-logo').innerHTML = CZS.discordIcon;
+    $('dc-status').textContent = a.discord ? 'połączono' + (a.discord.name ? ' jako ' + a.discord.name : '') + ' — możesz logować się jednym kliknięciem' : 'połącz, żeby logować się bez hasła';
+    $('dc-link').style.display = a.discord ? 'none' : '';
+    $('dc-link').href = '/api/auth/discord?mode=link&next=' + encodeURIComponent(location.pathname);
+    $('dc-unlink').style.display = a.discord ? '' : 'none';
+    $('pw-title').textContent = a.hasPassword ? 'Zmień hasło' : 'Ustaw hasło';
+    $('pw-old').style.display = a.hasPassword ? '' : 'none';
+    $('del-pw').type = a.hasPassword ? 'password' : 'text';
+    $('del-pw').placeholder = a.hasPassword ? 'potwierdź hasłem' : 'wpisz swój nick, żeby potwierdzić';
+  }
+  CZS.ready.then(applyAccountSettings);
+  CZS.onAuth(applyAccountSettings);
+  $('dc-unlink').addEventListener('click', async () => {
+    const r = await CZS.api('POST', '/api/auth/discord/unlink');
+    $('dc-msg').className = 'msg ' + (r.ok ? 'ok' : 'err');
+    $('dc-msg').textContent = r.ok ? 'Discord odłączony' : (r.data.error || 'błąd');
+    if (r.ok) CZS.refreshMe();
+  });
+
   $('pw-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const msg = $('pw-msg');
     const r = await CZS.api('POST', '/api/auth/password', { oldPassword: $('pw-old').value, newPassword: $('pw-new').value });
     msg.className = 'msg ' + (r.ok ? 'ok' : 'err');
-    msg.textContent = r.ok ? 'hasło zmienione — inne urządzenia zostały wylogowane' : (r.data.error || 'błąd');
-    if (r.ok) { $('pw-old').value = ''; $('pw-new').value = ''; }
+    msg.textContent = r.ok ? (CZS.account && !CZS.account.hasPassword ? 'hasło ustawione — możesz też logować się nickiem' : 'hasło zmienione — inne urządzenia zostały wylogowane') : (r.data.error || 'błąd');
+    if (r.ok) { $('pw-old').value = ''; $('pw-new').value = ''; CZS.refreshMe(); }
   });
   $('del-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = e.submitter, msg = $('del-msg');
     if (btn.dataset.confirm !== '1') { btn.dataset.confirm = '1'; btn.textContent = 'na pewno? kliknij ponownie'; return; }
-    const r = await CZS.api('POST', '/api/auth/delete', { password: $('del-pw').value });
+    const v = $('del-pw').value;
+    const r = await CZS.api('POST', '/api/auth/delete', { password: v, confirm: v });
     if (!r.ok) { msg.className = 'msg err'; msg.textContent = r.data.error || 'błąd'; btn.dataset.confirm = ''; btn.textContent = 'usuń konto na zawsze'; return; }
     location.href = '/';
   });

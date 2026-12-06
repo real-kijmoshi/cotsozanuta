@@ -62,7 +62,18 @@ ADMIN_PASSWORD=your_admin_password_here
 ADMIN_JWT_SECRET=optional_jwt_secret  # defaults to ADMIN_PASSWORD
 ADMIN_JWT_EXPIRES=12h                  # token lifetime
 PORT=3000                              # optional, defaults to 3000
+
+# Optional: "Continue with Discord" login (button appears only when both are set)
+DISCORD_CLIENT_ID=
+DISCORD_CLIENT_SECRET=
+DISCORD_REDIRECT_URI=https://your.domain/api/auth/discord/callback  # optional, defaults to this host
 ```
+
+**Discord login setup:** create an application at <https://discord.com/developers/applications>,
+copy its Client ID and Client Secret (OAuth2 tab) into `.env`, and add
+`https://<your domain>/api/auth/discord/callback` under OAuth2 → Redirects. Only the `identify`
+scope is requested. New players get an account named after their Discord name; existing players
+can connect Discord from their profile settings.
 
 ### Run
 
@@ -118,6 +129,8 @@ The server warms up (fetches song metadata, caches audio) then starts on `http:/
 | `POST` | `/register` · `/login` | `{ username, password, history? }` — sets the `czs_sess` HttpOnly cookie and links the device. |
 | `POST` | `/logout` · `/password` · `/delete` | Session end, password change (revokes other sessions), account deletion. |
 | `GET` | `/available?username=` | Nick availability. |
+| `GET` | `/discord?next=&mode=login\|link` → `/discord/callback` | Discord OAuth2; returns to `next` with `#auth=discord-login\|new\|linked\|taken\|error`. |
+| `POST` | `/discord/unlink` · `/import` | Disconnect Discord (needs a password set) / merge this browser's guest history after a redirect login. |
 
 ### Daily (`/api/daily`)
 
@@ -201,6 +214,7 @@ src/
   rankedSessions.js         # Ranked session store and cleanup
   rankedIssue.js            # Song issuing for ranked runs (incl. frozen challenge sequences)
   auth.js                   # Password hashing, sessions, user middleware, display names
+  discord.js                # Discord OAuth2 helpers (state cookie, token exchange, nick picking)
   achievements.js           # Achievement definitions and unlock checks
   duels.js                  # Live 1v1 match engine (rooms, rounds, timers, SSE push)
   rateLimiters.js           # Per-route rate limiters

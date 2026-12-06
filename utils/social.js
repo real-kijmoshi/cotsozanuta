@@ -147,6 +147,15 @@ db.exec(`
   }
 })();
 
+// Discord login: linked Discord account (id + display name). pass_hash is ''
+// for accounts created through Discord until the player sets a password.
+(function addDiscordColumns() {
+  const cols = db.prepare("PRAGMA table_info(users)").all();
+  if (!cols.some(c => c.name === "discord_id")) db.exec("ALTER TABLE users ADD COLUMN discord_id TEXT;");
+  if (!cols.some(c => c.name === "discord_name")) db.exec("ALTER TABLE users ADD COLUMN discord_name TEXT;");
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_discord ON users(discord_id) WHERE discord_id IS NOT NULL;");
+})();
+
 const today = () => new Date().toISOString().slice(0, 10);
 const seasonOf = (d = today()) => d.slice(0, 7);
 // Daily points (leagues): 1 word → 10 pts … 10+ words → 1 pt; give-up → 0.
@@ -158,6 +167,9 @@ const s = {
   userByNameLc:    db.prepare("SELECT id, username, pass_hash, created_at FROM users WHERE username_lc = ?"),
   insertUser:      db.prepare("INSERT INTO users (username, username_lc, pass_hash, created_at, last_seen) VALUES (?, ?, ?, ?, ?)"),
   setPass:         db.prepare("UPDATE users SET pass_hash = ? WHERE id = ?"),
+  userAuthInfo:    db.prepare("SELECT pass_hash, discord_id, discord_name FROM users WHERE id = ?"),
+  userByDiscord:   db.prepare("SELECT id, username, created_at FROM users WHERE discord_id = ?"),
+  setDiscord:      db.prepare("UPDATE users SET discord_id = ?, discord_name = ? WHERE id = ?"),
   touchUser:       db.prepare("UPDATE users SET last_seen = ? WHERE id = ?"),
   deleteUser:      db.prepare("DELETE FROM users WHERE id = ?"),
   linkDevice:      db.prepare("INSERT OR IGNORE INTO user_devices (user_id, uid) VALUES (?, ?)"),

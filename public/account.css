@@ -80,6 +80,15 @@ a.plink:hover{color:var(--red);border-bottom-color:var(--red)}
 .auth-hint.ok{color:var(--ok)}
 .auth-hint.bad{color:#ff6b5e}
 .auth-err{font-family:var(--mono);font-size:.64rem;letter-spacing:.06em;color:#ff6b5e;min-height:14px}
+.auth-discord{
+  display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:11px 14px;text-decoration:none;
+  background:rgba(88,101,242,0.12);border:1px solid rgba(88,101,242,0.55);color:var(--text);
+  font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;transition:background .15s,border-color .15s;
+}
+.auth-discord svg{color:#8b95ff;flex-shrink:0}
+.auth-discord:hover{background:rgba(88,101,242,0.22);border-color:rgba(88,101,242,0.9)}
+.auth-or{display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-family:var(--mono);font-size:.52rem;letter-spacing:.16em;text-transform:uppercase;color:var(--sub2)}
+.auth-or::before,.auth-or::after{content:'';flex:1;height:1px;background:rgba(255,255,255,0.08)}
 .auth-submit{
   font-family:var(--display);font-size:1rem;letter-spacing:.12em;text-transform:uppercase;
   background:var(--red);border:none;padding:12px 20px;color:#fff;cursor:pointer;transition:opacity .12s;
