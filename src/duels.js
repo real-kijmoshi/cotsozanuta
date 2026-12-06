@@ -158,10 +158,11 @@ function restoreRooms() {
     for (const room of store.restore(Date.now()-CFG.idleTtlMs,CFG.maxRooms)) {
         if (rooms.has(room.code) || !room.players.length) continue;
         rooms.set(room.code,room);
+        if(room.pendingCompletion)persistCompletion(room);
         if (!["countdown","round","between"].includes(room.status)) continue;
         room.recovering=true;
         room.recoveryTimer=setTimeout(()=>{
-            if (!room.recovering || !rooms.has(room.code)) return;
+            if (!room.recovering || rooms.get(room.code)!==room) return;
             room.recovering=false;
             finish(room,{error:"Nie udało się wznowić pojedynku po restarcie"});
         },60000);
@@ -222,10 +223,10 @@ function startMatch(room) {
 }
 
 async function startRound(room) {
-    if (!rooms.has(room.code) || room.status === "done") return;
+    if (rooms.get(room.code)!==room || room.status === "done") return;
     const pick = room.next ? await room.next : null;
     room.next = null;
-    if (!rooms.has(room.code) || room.status === "done") return;
+    if (rooms.get(room.code)!==room || room.status === "done") return;
     if (!pick) return finish(room, { error: "Nie udało się wylosować piosenki" });
     room.used.add(pick.songId);
     room.roundNo++;
@@ -287,24 +288,35 @@ function finish(room, { forfeitBy = -1, error = null }) {
     if (forfeitBy >= 0) winner = forfeitBy === 0 ? 1 : 0;
     else winner = !b || a.score === b.score ? -1 : a.score > b.score ? 0 : 1;
     room.result = { winner, forfeit: forfeitBy >= 0, error };
-    // Store real matches only (both players, at least one round or a forfeit mid-match).
     if (a && b && !error && (room.roundNo > 0 || forfeitBy >= 0)) {
-        try {
-            raw.transaction(()=>{
-                s.insertDuel.run(room.code, room.type, a.userId, a.name, a.score, b.userId, b.name, b.score,
-                    winner + 1, forfeitBy >= 0 ? 1 : 0, room.roundNo, Date.now(), room.matchId);
-                store.save(room);
-            })();
-            if (winner >= 0) {
-                const w = room.players[winner], l = room.players[1 - winner];
-                if (w.userId) {
-                    const unlocked = achievements.check(w.userId, { duel: { clean: w.score >= CFG.target && l.score === 0 } });
-                    if (unlocked.length) for (const res of w.streams) send(res, "achievements", unlocked);
-                }
-            }
-        } catch (e) { console.error("[duels] save:", e.message); room.result.error="Nie udało się zapisać wyniku"; }
+        room.pendingCompletion={winner,forfeitBy,finishedAt:Date.now()};
+        room.result.saving=true;
+        store.save(room); // persist retryable intent before trying the result insert
+        persistCompletion(room);
     }
     push(room);
+}
+
+function persistCompletion(room){
+    const receipt=room.pendingCompletion;
+    if(!receipt)return true;
+    const [a,b]=room.players;
+    try{
+        const inserted=raw.transaction(()=>{
+            const inserted=s.insertDuel.run(room.code,room.type,a.userId,a.name,a.score,b.userId,b.name,b.score,
+                receipt.winner+1,receipt.forfeitBy>=0?1:0,room.roundNo,receipt.finishedAt,room.matchId);
+            room.pendingCompletion=null;room.result.saving=false;
+            store.save(room);
+            return inserted.changes;
+        })();
+        if(inserted&&receipt.winner>=0){
+            try{
+                const w=room.players[receipt.winner],l=room.players[1-receipt.winner];
+                if(w.userId){const unlocked=achievements.check(w.userId,{duel:{clean:w.score>=CFG.target&&l.score===0}});if(unlocked.length)for(const res of w.streams)send(res,"achievements",unlocked)}
+            }catch(e){console.error("[duels] achievements",e.message)}
+        }
+        return true;
+    }catch(e){room.pendingCompletion=receipt;room.result.saving=true;console.error("[duels] result retry",e.message);return false}
 }
 
 // ── player actions ───────────────────────────────────────────────
@@ -332,6 +344,7 @@ function guess(room, idx, guessId, guessTitle) {
 
 function rematch(room, idx) {
     if (room.status !== "done") return { error: "Mecz trwa" };
+    if (room.pendingCompletion) return { error: "Trwa zapisywanie wyniku" };
     if (room.players.length < 2 || room.players.some(p => p.gone)) return { error: "Przeciwnik wyszedł" };
     room.players[idx].rematch = true;
     if (room.players.every(p => p.rematch)) {
@@ -344,7 +357,8 @@ function rematch(room, idx) {
 function leave(room, idx) {
     const p = room.players[idx];
     if (!p) return;
-    if (["countdown", "round", "between"].includes(room.status)) finish(room, { forfeitBy: idx });
+    if(room.recovering)finish(room,{error:"Pojedynek przerwany podczas wznawiania"});
+    else if (["countdown", "round", "between"].includes(room.status)) finish(room, { forfeitBy: idx });
     markGone(room, idx);
 }
 
@@ -359,7 +373,7 @@ function markGone(room, idx) {
         p.gone = true;
         p.rematch = false;
     }
-    if (!room.players.some(q => !q.gone)) return destroy(room);
+    if (!room.players.some(q => !q.gone) && !room.pendingCompletion) return destroy(room);
     // Leaving after the match ends the room for good once nobody can rematch.
     push(room);
     for (const res of p.streams) { try { res.end(); } catch { /* ignore */ } }
@@ -380,11 +394,11 @@ function attachStream(room, idx, res) {
     push(room);
     return () => {
         p.streams.delete(res);
-        if (p.streams.size || !rooms.has(room.code) || p.gone || room.recovering) return;
+        if (p.streams.size || rooms.get(room.code)!==room || p.gone || room.recovering) return;
         push(room); // opponent sees "rozłączony"
         p.dcTimer = setTimeout(() => {
             p.dcTimer = null;
-            if (p.streams.size || !rooms.has(room.code)) return;
+            if (p.streams.size || rooms.get(room.code)!==room) return;
             const i = room.players.indexOf(p);
             if (i < 0) return;
             if (["countdown", "round", "between"].includes(room.status)) finish(room, { forfeitBy: i });
@@ -421,6 +435,7 @@ function stats() {
 setInterval(() => {
     const now = Date.now();
     for (const room of rooms.values()) {
+        if(room.pendingCompletion){if(persistCompletion(room))push(room);else continue;}
         const idle = now - room.lastActivity;
         if ((room.status === "lobby" && now - room.createdAt > CFG.lobbyTtlMs && room.players.length < 2)
             || idle > CFG.idleTtlMs) { destroy(room); continue; }

@@ -69,7 +69,7 @@ test("isolated HTTP production-route regression matrix", async t=>{
         assert.equal((await b.get(audio.data.deezer.replace("step=0","step=6"))).status,403);
         async function clipDuration(browser,path){
             const r=await fetch(url+path,{headers:{cookie:[...browser.jar].map(([k,v])=>k+"="+v).join("; "),Range:"bytes=0-999999"}});
-            assert.equal(r.status,200);assert.equal(r.headers.get("content-type"),"audio/mpeg");assert.match(r.headers.get("cache-control"),/no-store/);
+            assert.equal(r.status,206);assert.match(r.headers.get("content-range"),/^bytes 0-/);assert.equal(r.headers.get("content-type"),"audio/mpeg");assert.match(r.headers.get("cache-control"),/no-store/);
             const bytes=Buffer.from(await r.arrayBuffer());
             const decoded=spawnSync("ffmpeg",["-hide_banner","-loglevel","error","-i","pipe:0","-f","s16le","-ac","1","-ar","8000","pipe:1"],{input:bytes,maxBuffer:1024*1024});
             assert.equal(decoded.status,0,decoded.stderr.toString());

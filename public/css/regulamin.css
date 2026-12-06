@@ -6,7 +6,7 @@
       --text:#f2e9e4;
       --sub:#b8ada7;
       --sub2:#b8ada7;
-      --red:#e31c12;
+      --red:#ff6659;
       --red-glow:rgba(227,28,18,0.4);
       --mono:'Share Tech Mono',monospace;
       --display:'Anton',sans-serif;
@@ -95,7 +95,7 @@
     }
     ul li::before{
       content:'—';position:absolute;left:0;
-      color:rgba(227,28,18,0.55);font-family:var(--mono);font-size:.85rem;
+      color:#ff776c;font-family:var(--mono);font-size:.85rem;
     }
     .note{
       border-left:2px solid rgba(227,28,18,0.4);
@@ -123,6 +123,6 @@
       font-family:var(--mono);font-size:.5rem;letter-spacing:.14em;text-transform:uppercase;
       color:var(--sub2);text-decoration:none;transition:color .12s;
     }
-    .ft-links a:hover{color:rgba(227,28,18,0.6)}
-    .ft-links a.active{color:rgba(227,28,18,0.7)}
+    .ft-links a:hover{color:#ff776c}
+    .ft-links a.active{color:#ff776c}
   

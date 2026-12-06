@@ -10,6 +10,7 @@ test("fixture accessibility and navigation performance audit",async({page},info)
         const violations=axe.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,nodes:v.nodes.map(n=>n.target)}));
         results.push({path,violations,nav});
         console.log("AUDIT "+JSON.stringify({path,violations:violations.map(v=>[v.id,v.impact,v.nodes.length]),nav}));
+        if(violations.length)console.log("AUDIT_SELECTORS "+JSON.stringify({path,violations}));
     }
     await info.attach("fixture-audit.json",{body:JSON.stringify(results,null,2),contentType:"application/json"});
     // Audit is evidence, not a claim that all WCAG issues are closed.

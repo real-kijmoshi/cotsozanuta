@@ -66,6 +66,7 @@
       if (stream.readyState !== EventSource.CLOSED) return;
       const r = await CZS.api('GET', '/api/duels/' + code);
       if(es!==stream||code!==roomCode)return;
+      if(r.status===0||r.status>=500){setTimeout(()=>{if(es===stream&&code===roomCode)connect()},2000);return;}
       if (!r.ok || !r.data.token) return roomGone(); // room closed, or we're no longer in it
       token = r.data.token;
       setTimeout(connect, 1000);
@@ -254,7 +255,8 @@
       + '<div class="stage-sub">' + note + '</div>' + (s.last && !res.forfeit ? songHtml(s.last.song) : '');
     const oppGone = !s.players[1 - s.you] || s.players[1 - s.you].gone;
     let btns = '';
-    if (!oppGone) {
+    if(res.saving)btns+='<button class="btn big" disabled>zapisywanie wyniku…</button>';
+    else if (!oppGone) {
       btns += me.rematch
         ? '<button class="btn big" disabled>czekam na rewanż…</button>'
         : '<button class="btn primary big" id="rematch-btn">' + (opp.rematch ? 'rywal chce rewanżu — graj' : 'rewanż') + '</button>';

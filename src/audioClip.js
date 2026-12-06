@@ -5,6 +5,9 @@ const {spawn}=require("node:child_process");
 const STEPS=Object.freeze([1000,2000,3500,6000,10000,16000,24000]);
 const MAX_INPUT=2*1024*1024, MAX_OUTPUT=1024*1024;
 let active=0;
+const cache=new Map(),pending=new Map();let cacheBytes=0;
+const CACHE_LIMIT=24*1024*1024,CACHE_TTL=5*60_000;
+const {createHash}=require("node:crypto");
 function sourceUrl(source,req) {
     if(process.env.NODE_ENV==="test" && /^\/fixture-audio\.wav\?id=\d+$/.test(source))
         return "http://127.0.0.1:"+req.socket.localPort+source;
@@ -25,21 +28,52 @@ async function encode(input,ms) {
         child.stdin.end(input);
     });
 }
-async function sendClip(req,res,source,ms) {
-    res.setHeader("Cache-Control","private, no-store");
-    if(!source || !Number.isInteger(ms) || ms<1000 || ms>30000)return res.status(404).json({error:"Audio unavailable"});
-    if(active>=6){res.setHeader("Retry-After","1");return res.status(503).json({error:"Audio busy — retry"})}
+function sendBytes(req,res,output){
+    res.setHeader("Content-Type","audio/mpeg");
+    res.setHeader("Accept-Ranges","bytes");
+    const range=req.headers.range;
+    if(!range)return res.send(output);
+    const m=/^bytes=(\d*)-(\d*)$/.exec(range);
+    let start,end;
+    if(m&&(m[1]||m[2])){
+        if(!m[1]){const n=Number(m[2]);start=Math.max(0,output.length-n);end=output.length-1}
+        else {start=Number(m[1]);end=m[2]?Math.min(Number(m[2]),output.length-1):output.length-1}
+    }
+    if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start<0||start>=output.length||end<start){
+        res.setHeader("Content-Range","bytes */"+output.length);return res.status(416).end();
+    }
+    res.setHeader("Content-Range","bytes "+start+"-"+end+"/"+output.length);
+    return res.status(206).send(output.subarray(start,end+1));
+}
+async function clipBytes(url,ms){
+    const key=createHash("sha256").update(url+"|"+ms).digest("hex");
+    const previous=cache.get(key);
+    if(previous){
+        cache.delete(key);
+        if(previous.expires>Date.now()){cache.set(key,previous);return previous.bytes}
+        cacheBytes-=previous.bytes.length;
+    }
+    if(pending.has(key))return pending.get(key);
+    if(active>=6)throw new Error("Audio capacity");
     active++;
-    try{
-        const url=sourceUrl(source,req);
+    const task=(async()=>{
         const response=await axios.get(url,{responseType:"arraybuffer",timeout:7000,maxRedirects:0,maxContentLength:MAX_INPUT,maxBodyLength:MAX_INPUT,proxy:false});
         const input=Buffer.from(response.data);
         if(input.length>MAX_INPUT)throw new Error("Audio too large");
         const output=await encode(input,ms);
-        res.setHeader("Content-Type","audio/mpeg");
-        res.setHeader("Accept-Ranges","none");
-        return res.send(output);
-    }catch(e){console.error("[audio clip]",e.code||e.name);return res.status(503).json({error:"Audio unavailable — retry"})}
-    finally{active--}
+        while(cacheBytes+output.length>CACHE_LIMIT&&cache.size){const k=cache.keys().next().value;cacheBytes-=cache.get(k).bytes.length;cache.delete(k)}
+        cache.set(key,{bytes:output,expires:Date.now()+CACHE_TTL});cacheBytes+=output.length;
+        return output;
+    })();
+    pending.set(key,task);
+    try{return await task}finally{active--;pending.delete(key)}
+}
+async function sendClip(req,res,source,ms) {
+    res.setHeader("Cache-Control","private, no-store");
+    if(!source || !Number.isInteger(ms) || ms<1000 || ms>30000)return res.status(404).json({error:"Audio unavailable"});
+    try{
+        const output=await clipBytes(sourceUrl(source,req),ms);
+        return sendBytes(req,res,output);
+    }catch(e){console.error("[audio clip]",e.code||e.name);res.setHeader("Retry-After","1");return res.status(503).json({error:"Audio unavailable — retry"})}
 }
 module.exports={STEPS,sendClip,sourceUrl,encode};
