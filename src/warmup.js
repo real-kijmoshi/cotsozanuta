@@ -17,8 +17,9 @@ async function runWarmup(onProgress) {
     emit({ phase: "init", current: 1, total: 1, message: `Znaleziono ${allSongs.length} piosenek` });
 
     // ── Phase 2: warm daily lyrics ──────────────────────────────
-    const today    = new Date().toISOString().split("T")[0];
-    const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
+    const { dayKey, shiftDay } = require("../public/calendar");
+    const today = dayKey();
+    const tomorrow = shiftDay(today, 1);
     const dailyEntries = db.getDaily().filter(e => e.date === today || e.date === tomorrow);
 
     emit({ phase: "lyrics", current: 0, total: dailyEntries.length, message: "Ładowanie tekstów dziennych..." });

@@ -2311,16 +2311,16 @@
     <div class="hero-eq" id="hero-eq" aria-hidden="true"></div>
     <div class="hero-live" id="hero-live"></div>
     <div id="mode-cards">
-      <button class="mode-card" data-mode="endless">
-        <span class="mc-icon"><svg width="28" height="18" viewBox="0 0 28 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 9 C5 2,9 2,14 9 S23 16,26 9"/></svg></span>
-        <span class="mc-name">Bez końca</span>
-        <span class="mc-desc">Losowe piosenki,<br>graj ile chcesz</span>
-        <span class="mc-arrow">zagraj &#8594;</span>
-      </button>
       <button class="mode-card" data-mode="daily">
         <span class="mc-icon"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2" y="4" width="18" height="16" rx="1"/><line x1="2" y1="9" x2="20" y2="9"/><line x1="7" y1="2" x2="7" y2="6"/><line x1="15" y1="2" x2="15" y2="6"/><line x1="6" y1="13" x2="8" y2="13"/><line x1="6" y1="16" x2="8" y2="16"/><line x1="10.5" y1="13" x2="12.5" y2="13"/><line x1="15" y1="13" x2="17" y2="13"/></svg></span>
         <span class="mc-name">Dzienny</span>
         <span class="mc-desc">Jedna piosenka dziennie,<br>ta sama dla wszystkich</span>
+        <span class="mc-arrow">zagraj w dzisiejszą &#8594;</span>
+      </button>
+      <button class="mode-card" data-mode="endless">
+        <span class="mc-icon"><svg width="28" height="18" viewBox="0 0 28 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 9 C5 2,9 2,14 9 S23 16,26 9"/></svg></span>
+        <span class="mc-name">Bez końca</span>
+        <span class="mc-desc">Losowe piosenki,<br>graj ile chcesz</span>
         <span class="mc-arrow">zagraj &#8594;</span>
       </button>
       <button class="mode-card" data-mode="ranked">
@@ -2535,9 +2535,10 @@
 
 
 <script src="/utils.js"></script>
+<script src="/calendar.js"></script>
 <script src="/account.js?v=3"></script>
 <script>
-  let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=new Date(),acFocused=-1,activeMode='endless',revealCount=0,songTitle=null,hintsUnlocked=false,gameStartTime=0
+  let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.dayKey(),acFocused=-1,activeMode='endless',revealCount=0,songTitle=null,hintsUnlocked=false,gameStartTime=0
   let songCover=null,songArtists=[],songFeatured=[],lyricWords=null
   let settings={wordsPerReveal:1,startMode:'random',albumMode:'all',selectedAlbums:[]}
   try{const s=JSON.parse(localStorage.getItem('settings'));if(s){settings.wordsPerReveal=s.wordsPerReveal||1;settings.startMode=s.startMode||'random';settings.albumMode=s.albumMode||'all';settings.selectedAlbums=Array.isArray(s.selectedAlbums)?s.selectedAlbums:[]}}catch(e){console.warn('[settings] load failed',e)}
@@ -2681,8 +2682,8 @@
     })
   })
 
-  function fmtISO(d){return d.toISOString().split('T')[0]}
-  function fmtLabel(d){return d.toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:'numeric'})}
+  function fmtISO(d){return typeof d==='string'?d:CZSCalendar.dayKey(d)}
+  function fmtLabel(d){return new Date(d+'T12:00:00Z').toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}
   function isHeader(w){return /^\[/.test(w)}
   function showState(s){
     splash.style.display=s==='splash'?'':'none'
@@ -3188,7 +3189,7 @@
   function startMode(mode){
     stopAudio()
     setActiveMode(mode)
-    if(mode==='daily'){stopRankedTimer();dateBar.classList.add('show');dateLabel.textContent=fmtLabel(dailyDate);loadDaily()}
+    if(mode==='daily'){dailyDate=CZSCalendar.dayKey();stopRankedTimer();dateBar.classList.add('show');dateLabel.textContent=fmtLabel(dailyDate);loadDaily()}
     else if(mode==='ranked'){stopRankedTimer();dateBar.classList.remove('show');openRankedSelect()}
     else{stopRankedTimer();dateBar.classList.remove('show');gameType==='audio'?loadAudioEndless():loadEndless()}
   }
@@ -3233,10 +3234,10 @@
   document.querySelectorAll('#type-switch button').forEach(btn=>{
     btn.addEventListener('click',()=>setGameType(btn.dataset.type))
   })
-  document.getElementById('prev-day').addEventListener('click',()=>{dailyDate.setDate(dailyDate.getDate()-1);dateLabel.textContent=fmtLabel(dailyDate);loadDaily()})
-  document.getElementById('du-prev-day-btn').addEventListener('click',()=>{dailyDate.setDate(dailyDate.getDate()-1);dateLabel.textContent=fmtLabel(dailyDate);loadDaily()})
+  document.getElementById('prev-day').addEventListener('click',()=>{dailyDate=CZSCalendar.shiftDay(dailyDate,-1);dateLabel.textContent=fmtLabel(dailyDate);loadDaily()})
+  document.getElementById('du-prev-day-btn').addEventListener('click',()=>{dailyDate=CZSCalendar.shiftDay(dailyDate,-1);dateLabel.textContent=fmtLabel(dailyDate);loadDaily()})
   document.getElementById('du-endless-btn').addEventListener('click',()=>startMode('endless'))
-  document.getElementById('next-day').addEventListener('click',()=>{if(fmtISO(dailyDate)<fmtISO(new Date())){dailyDate.setDate(dailyDate.getDate()+1);dateLabel.textContent=fmtLabel(dailyDate);loadDaily()}})
+  document.getElementById('next-day').addEventListener('click',()=>{if(fmtISO(dailyDate)<fmtISO(new Date())){dailyDate=CZSCalendar.shiftDay(dailyDate,1);dateLabel.textContent=fmtLabel(dailyDate);loadDaily()}})
   const HINT_WORDS_NEEDED=5
   function updateHintLock(){
     const lock=document.getElementById('hint-lock')
@@ -3731,13 +3732,8 @@
   document.getElementById('qs-close').addEventListener('click',closeQs)
   qsOverlay.addEventListener('click',closeQs)
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&qsPanel.classList.contains('open'))closeQs()})
-  document.getElementById('qs-play-btn').addEventListener('click',()=>{closeQs();startMode('endless')})
-  // Show quickstart on first visit
-  if(!localStorage.getItem('qs-seen')){
-    localStorage.setItem('qs-seen','1')
-    // let the intro land first; skip if the player already jumped into a mode
-    setTimeout(()=>{if(splash.style.display!=='none')openQs()},2600)
-  }
+  document.getElementById('qs-play-btn').addEventListener('click',()=>{closeQs();startMode('daily')})
+  // Quickstart is available on demand; never interrupt the first game.
 
   // ─── SPLASH LEADERBOARD ───────────────────────────────────
   let splashLbMode='sprint60'
@@ -3874,14 +3870,14 @@
       if(names.length>=3)fill(names)
     }).catch(()=>{})
   })()
-  // live line: today's guesses + countdown to the next daily (UTC midnight, same as the server)
-  var _heroLiveAt=0,_heroCount=null,_cdTimer=0 // var: renderAccountCard may call heroLive() before this line runs
+  // live line: today's guesses + countdown to Warsaw midnight
+  var _heroLiveAt=0,_heroCount=null,_cdTimer=0,_dailyMidnight=0 // var: renderAccountCard may call heroLive() before this line runs
   function heroLive(){
     const el=document.getElementById('hero-live')
     if(!el)return
     const draw=()=>{
       if(splash.style.display==='none'){clearInterval(_cdTimer);_cdTimer=0;return}
-      const now=new Date(),next=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1)
+      const now=new Date();if(_dailyMidnight<=now.getTime())_dailyMidnight=CZSCalendar.nextMidnight(now);const next=_dailyMidnight
       const t=Math.max(0,Math.floor((next-now.getTime())/1000))
       const cd=String(Math.floor(t/3600)).padStart(2,'0')+':'+String(Math.floor(t%3600/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')
       const c=_heroCount
@@ -3895,7 +3891,7 @@
     draw()
     if(Date.now()-_heroLiveAt<60000)return
     _heroLiveAt=Date.now()
-    fetch('/api/daily-stats/'+new Date().toISOString().slice(0,10)).then(r=>r.ok?r.json():null).then(d=>{
+    fetch('/api/daily-stats/'+CZSCalendar.dayKey()).then(r=>r.ok?r.json():null).then(d=>{
       if(d){_heroCount={correct:d.correctCount||0,total:d.total||0};draw()}
     }).catch(()=>{})
   }
@@ -4022,7 +4018,7 @@
     // Local stats (client-side)
     if(activeMode==='ranked')return
     const category=currentIsAudio?'audio':'lyrics'
-    const st=getStats(category),today=fmtISO(new Date()),yesterday=fmtISO(new Date(Date.now()-86400000))
+    const st=getStats(category),today=fmtISO(new Date()),yesterday=CZSCalendar.shiftDay(today,-1)
     st.gamesPlayed++
     if(outcome==='correct'){
       st.gamesWon++
@@ -4126,9 +4122,9 @@
   function calcDailyStreaks(h){
     const correct=new Set(Object.entries(h).filter(([,v])=>v==='correct').map(([k])=>k))
     let cur=0
-    const sd=new Date()
-    if(!correct.has(fmtISO(sd)))sd.setDate(sd.getDate()-1)
-    while(correct.has(fmtISO(sd))){cur++;sd.setDate(sd.getDate()-1)}
+    let sd=CZSCalendar.dayKey()
+    if(!correct.has(sd))sd=CZSCalendar.shiftDay(sd,-1)
+    while(correct.has(sd)){cur++;sd=CZSCalendar.shiftDay(sd,-1)}
     const sorted=[...correct].sort()
     let best=0,run=0
     for(let i=0;i<sorted.length;i++){

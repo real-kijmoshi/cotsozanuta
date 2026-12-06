@@ -2,6 +2,7 @@
 // Points come from on-time daily plays (tekst + audio): 1 word → 10 pts …
 // 10+ words → 1 pt. Standings: today's results, rolling 7 days, this month.
 const express = require("express");
+const { shiftDay } = require("../../public/calendar");
 const crypto = require("crypto");
 const { db, s, today } = require("../../utils/social");
 const { requireUser } = require("../auth");
@@ -21,7 +22,7 @@ function newCode() {
     throw new Error("could not allocate league code");
 }
 const normCode = (c) => String(c || "").trim().toUpperCase().slice(0, 12);
-const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+const daysAgo = (n) => shiftDay(today(), -n);
 
 router.get("/", requireUser, (req, res) => {
     res.setHeader("Cache-Control", "private, no-cache");
@@ -62,6 +63,10 @@ router.post("/:code/leave", socialWriteLimiter, requireUser, (req, res) => {
 router.get("/:code", socialLimiter, (req, res) => {
     const l = s.leagueByCode.get(normCode(req.params.code));
     if (!l) return res.status(404).json({ error: "Nie ma ligi o takim kodzie" });
+    res.setHeader("Cache-Control", "private, no-store");
+    if (!req.user || !s.isMember.get(l.id, req.user.id)) {
+        return res.json({ name: l.name, code: l.code, memberCount: l.members, isMember: false, isOwner: false, members: [] });
+    }
     const t = today();
     const weekStart = daysAgo(6);
     const monthStart = t.slice(0, 8) + "01";
@@ -81,7 +86,7 @@ router.get("/:code", socialLimiter, (req, res) => {
     })).sort((a, b) => b.week - a.week || b.month - a.month || a.username.localeCompare(b.username));
     res.setHeader("Cache-Control", "private, no-cache");
     res.json({
-        name: l.name, code: l.code, createdAt: l.created_at,
+        name: l.name, code: l.code, createdAt: l.created_at, memberCount: l.members,
         isMember: !!req.user && members.some(m => m.me),
         isOwner: !!req.user && l.owner_id === req.user.id,
         members,

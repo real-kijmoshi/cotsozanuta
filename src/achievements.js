@@ -3,7 +3,7 @@
 // events that can unlock something (daily finished, ranked run, league join,
 // challenge result) and returns the newly unlocked definitions so the client
 // can celebrate them.
-const { s } = require("../utils/social");
+const { s, today } = require("../utils/social");
 
 const DEFS = [
     { code: "welcome",     icon: "🎤", name: "Na bit",            desc: "Załóż konto" },
@@ -44,7 +44,7 @@ function streaksFromDates(dates) {
     let cur = 0;
     if (dates.length) {
         const last = Date.parse(dates[dates.length - 1] + "T00:00:00Z");
-        const todayT = Date.parse(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
+        const todayT = Date.parse(today() + "T00:00:00Z");
         if (todayT - last <= 86400000) cur = run;
     }
     return { cur, best };
@@ -66,7 +66,7 @@ function check(userId, ctx = {}) {
     const codes = [];
     try {
         if (ctx.daily) {
-            const agg = s.userDailyAgg.get(userId);
+            const agg = s.verifiedDailyAgg.get(userId);
             if (agg.wins >= 1) codes.push("first_win");
             if (agg.wins >= 10) codes.push("wins_10");
             if (agg.wins >= 50) codes.push("wins_50");
@@ -74,7 +74,7 @@ function check(userId, ctx = {}) {
             if (agg.bestRevealed === 0) codes.push("one_word");
             if (agg.audioOneShot > 0) codes.push("audio_ear");
             if (agg.fastestMs != null && agg.fastestMs < 15000) codes.push("speed");
-            const { best } = streaksFromDates(s.userWinDates.all(userId).map(r => r.date));
+            const { best } = streaksFromDates(s.verifiedWinDates.all(userId).map(r => r.date));
             if (best >= 3) codes.push("streak_3");
             if (best >= 7) codes.push("streak_7");
             if (best >= 30) codes.push("streak_30");

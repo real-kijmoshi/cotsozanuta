@@ -1,4 +1,5 @@
 const express = require("express");
+const { dayKey, validDay } = require("../../public/calendar");
 const db = require("../../utils/db");
 const { statsLimiter, publicGetLimiter } = require("../rateLimiters");
 
@@ -8,7 +9,7 @@ router.get("/:date", publicGetLimiter, (req, res) => {
     const { date } = req.params;
     try {
         // Past days never change — cache for an hour; today keeps moving (home-screen counter).
-        const isToday = date === new Date().toISOString().slice(0, 10);
+        const isToday = date === dayKey();
         res.setHeader("Cache-Control", isToday ? "public, max-age=30" : "public, max-age=3600, stale-while-revalidate=86400");
         const day = db.getStatsByDate(date);
         const all = [...day.correct, ...day.giveup];
@@ -42,7 +43,7 @@ router.post("/:date", statsLimiter, (req, res) => {
         return res.status(400).json({ error: "Invalid payload" });
     }
     // Validate date is a real ISO date and not in the future
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || new Date(date) > new Date()) {
+    if (!validDay(date) || date > dayKey()) {
         return res.status(400).json({ error: "Invalid date" });
     }
     const w = Math.max(1, Math.min(Math.floor(wordsRevealed), 500));

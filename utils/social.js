@@ -156,7 +156,7 @@ db.exec(`
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_discord ON users(discord_id) WHERE discord_id IS NOT NULL;");
 })();
 
-const today = () => new Date().toISOString().slice(0, 10);
+const { dayKey: today } = require("../public/calendar");
 const seasonOf = (d = today()) => d.slice(0, 7);
 // Daily points (leagues): 1 word → 10 pts … 10+ words → 1 pt; give-up → 0.
 const POINTS_SQL = "MAX(1, 10 - dp.revealed)";
@@ -204,6 +204,13 @@ const s = {
                                       MIN(CASE WHEN on_time = 1 THEN finished_at - started_at END) AS fastestMs,
                                       SUM(CASE WHEN game_type = 'audio' AND revealed = 0 THEN 1 ELSE 0 END) AS audioOneShot
                                FROM daily_plays WHERE user_id = ? AND outcome = 'correct'`),
+
+  // Achievements use only server-played (not imported) history.
+  verifiedWinDates: db.prepare("SELECT DISTINCT date FROM daily_plays WHERE user_id = ? AND outcome = 'correct' AND imported = 0 ORDER BY date"),
+  verifiedDailyAgg: db.prepare(`SELECT COUNT(*) AS wins, MIN(revealed) AS bestRevealed,
+                                      MIN(CASE WHEN on_time = 1 THEN finished_at - started_at END) AS fastestMs,
+                                      SUM(CASE WHEN game_type = 'audio' AND revealed = 0 THEN 1 ELSE 0 END) AS audioOneShot
+                               FROM daily_plays WHERE user_id = ? AND outcome = 'correct' AND imported = 0`),
 
   // ranked
   lbTop:           db.prepare(`SELECT l.name, l.score, l.date, l.account_id IS NOT NULL AS verified

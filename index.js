@@ -27,6 +27,7 @@ const leaguesRouter     = require("./src/routes/leagues");
 const usersRouter       = require("./src/routes/users");
 const duelsRouter       = require("./src/routes/duels");
 const { attachUser }    = require("./src/auth");
+const { allowsWrite } = require("./src/middleware/csrf");
 
 function createApp() {
   const app = express();
@@ -64,15 +65,10 @@ function createApp() {
   // ── CSRF: validate Origin/Referer on state-changing requests ──
   app.use((req, res, next) => {
     if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
-    const origin = req.headers.origin || req.headers.referer;
-    if (origin) {
-      try {
-        const u = new URL(origin);
-        const host = req.headers.host || '';
-        if (u.host !== host && !host.endsWith('.' + u.host) && !u.host.endsWith('.' + host)) {
-          return res.status(403).json({ error: 'CSRF rejected' });
-        }
-      } catch { /* malformed origin — allow */ }
+    if (!allowsWrite({ origin: req.headers.origin, referer: req.headers.referer,
+      fetchSite: req.headers['sec-fetch-site'], protocol: req.protocol, host: req.headers.host,
+      publicOrigin: process.env.PUBLIC_ORIGIN })) {
+      return res.status(403).json({ error: 'CSRF rejected' });
     }
     next();
   });

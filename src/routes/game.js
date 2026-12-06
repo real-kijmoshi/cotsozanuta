@@ -1,4 +1,5 @@
 const express = require("express");
+const { dayKey, validDay } = require("../../public/calendar");
 const genius = require("../../utils/genius");
 const db = require("../../utils/db");
 const state = require("../state");
@@ -126,8 +127,8 @@ router.post("/result", gameResultLimiter, (req, res) => {
 router.get("/daily/:date", publicGetLimiter, async (req, res) => {
     const { date } = req.params;
     try {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: "Invalid date format" });
-        const today = new Date().toISOString().split("T")[0];
+        if (!validDay(date)) return res.status(400).json({ error: "Invalid date format" });
+        const today = dayKey();
         if (date > today) return res.status(400).json({ error: "Date cannot be in the future" });
         let dailyData = db.getDailyByDate(date);
         if (!dailyData && date === today && state.otsochodziId) dailyData = await autoPickDaily(state.otsochodziId, date, db);

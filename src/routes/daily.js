@@ -10,6 +10,7 @@
 //   GET  /leaderboard?date=&type=&limit=    → daily ranking (accounts only)
 //   GET  /history                           → own plays (calendar), login required
 const express = require("express");
+const { validDay } = require("../../public/calendar");
 const genius = require("../../utils/genius");
 const base = require("../../utils/db");
 const { s, today } = require("../../utils/social");
@@ -29,7 +30,7 @@ const isHeader = (w) => /^\[/.test(w);
 const normType = (t) => (t === "audio" ? "audio" : "tekst");
 
 async function resolveDaily(date) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ""))) return { status: 400, error: "Invalid date format" };
+    if (!validDay(date)) return { status: 400, error: "Invalid date format" };
     const t = today();
     if (date > t) return { status: 400, error: "Date cannot be in the future" };
     let entry = base.getDailyByDate(date);

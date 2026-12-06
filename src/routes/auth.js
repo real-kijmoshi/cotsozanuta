@@ -1,5 +1,6 @@
 // ── /api/auth — register, login, logout, me, account management ──
 const express = require("express");
+const { validDay } = require("../../public/calendar");
 const auth = require("../auth");
 const discord = require("../discord");
 const achievements = require("../achievements");
@@ -28,7 +29,7 @@ const linkDevice = db.transaction((user, uid, history) => {
     if (Array.isArray(history)) {
         const t = today();
         for (const h of history.slice(0, 3000)) {
-            if (!h || typeof h.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(h.date) || h.date > t) continue;
+            if (!h || !validDay(h.date) || h.date > t) continue;
             if (h.outcome !== "correct" && h.outcome !== "giveup") continue;
             const gt = h.type === "audio" ? "audio" : "tekst";
             const rev = Math.max(0, Math.min(500, parseInt(h.revealCount, 10) || 0));

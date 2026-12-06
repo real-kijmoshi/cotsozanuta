@@ -153,14 +153,17 @@
     el = el || $('league');
     standingsCache = d;
     const url = location.origin + '/ligi/' + d.code;
+    const count = d.memberCount ?? d.members.length;
     let html = '<div class="card accent anim"><div class="lg-head"><div><div class="lg-title">' + esc(d.name) + '</div>'
-      + '<div class="lg-meta">' + d.members.length + ' ' + (d.members.length === 1 ? 'członek' : 'członków') + ' &middot; kod: ' + d.code + '</div></div>';
+      + '<div class="lg-meta">' + count + ' ' + (count === 1 ? 'członek' : 'członków') + ' &middot; kod: ' + d.code + '</div></div>';
     if (d.isMember) html += '<button class="btn danger" id="leave-btn">' + (d.isOwner ? 'usuń ligę' : 'opuść') + '</button>';
     html += '</div>';
     if (d.isMember) html += '<div class="invite"><input readonly value="' + url + '" id="invite-url"><button id="invite-copy">zaproś</button></div>';
     else html += '<div class="row" style="margin-bottom:16px"><button class="btn primary big" id="join-this">dołącz do ligi &#8594;</button></div>';
-    html += '<div class="tabs"><button data-p="week" class="' + (period === 'week' ? 'active' : '') + '">7 dni</button><button data-p="month" class="' + (period === 'month' ? 'active' : '') + '">miesiąc</button></div>'
-      + '<div id="standings">' + renderStandings(d) + '</div>' + RULES + '</div>';
+    if (d.isMember) html += '<div class="tabs"><button data-p="week" class="' + (period === 'week' ? 'active' : '') + '">7 dni</button><button data-p="month" class="' + (period === 'month' ? 'active' : '') + '">miesiąc</button></div>'
+      + '<div id="standings">' + renderStandings(d) + '</div>';
+    else html += '<p>Wyniki są dostępne po dołączeniu do ligi.</p>';
+    html += RULES + '</div>';
     el.innerHTML = html;
     el.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
       period = b.dataset.p;
