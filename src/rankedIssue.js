@@ -7,6 +7,8 @@ const genius = require("../utils/genius");
 const { s } = require("../utils/social");
 const state = require("./state");
 const { pickSong } = require("./songPicker");
+const { issueOnce } = require("./rankedLifecycle");
+const { rankedTimeExpired } = require("./rankedSessions");
 
 const MAX_CHALLENGE_SONGS = 400;
 
@@ -32,19 +34,27 @@ async function nextChallengeSong(session, requireAudio, attempt = 0) {
     return picked;
 }
 
-// Picks, registers as pending, and returns { song, moreSongInfo } (or null).
+// Prepare the full response before committing the pending song and its clock.
 async function issueRankedSong(session) {
-    const requireAudio = session.gameType === "audio";
-    const picked = session.challenge
-        ? await nextChallengeSong(session, requireAudio)
-        : await pickSong(state.otsochodziId, { usedSongs: session.usedSongs, requireAudio });
-    if (!picked) return null;
-    session.pendingId = picked.song.id;
-    session.issuedAt = Date.now();
-    session.lastActivity = session.issuedAt;
-    session.wrongGuesses = 0;
-    if (session.issued.length < MAX_CHALLENGE_SONGS) session.issued.push(picked.song.id);
-    return picked;
+    return issueOnce(session, async () => {
+        const requireAudio = session.gameType === "audio";
+        const picked = session.challenge
+            ? await nextChallengeSong(session, requireAudio)
+            : await pickSong(state.otsochodziId, { usedSongs: session.usedSongs, requireAudio });
+        if (!picked) return null;
+        const { song, moreSongInfo } = picked;
+        let payload;
+        if (requireAudio) {
+            const deezer = await genius.resolveDeezerPreview(moreSongInfo.deezerId);
+            if (!deezer) return null;
+            payload = { deezer };
+        } else {
+            const words = await genius.getWordArray(song.id);
+            if (!words?.length) return null;
+            payload = { wordCount: words.length, words };
+        }
+        return { id: song.id, payload };
+    }, rankedTimeExpired);
 }
 
 module.exports = { issueRankedSong };

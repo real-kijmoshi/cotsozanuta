@@ -6,6 +6,7 @@ const { pickSong, autoPickDaily } = require("../songPicker");
 const { getCountry } = require("../geo");
 const { rankedSessions, rankedTimeExpired } = require("../rankedSessions");
 const { issueRankedSong } = require("../rankedIssue");
+const { ownsSession } = require("../rankedLifecycle");
 const { rankedSongLimiter } = require("../rateLimiters");
 const { gameResultLimiter } = require("../rateLimiters");
 const { publicGetLimiter } = require("../rateLimiters");
@@ -18,6 +19,7 @@ router.get("/endless", rankedSongLimiter, async (req, res) => {
     const { sessionId } = req.query;
     const rankedSession = sessionId ? rankedSessions.get(String(sessionId)) : null;
     if (sessionId && !rankedSession) return res.status(404).json({ error: "Session not found" });
+    if (rankedSession && !ownsSession(rankedSession, req)) return res.status(403).json({ error: "Not your session" });
     if (rankedSession && (rankedSession.finished || rankedTimeExpired(rankedSession))) {
         rankedSession.finished = true;
         return res.status(400).json({ error: "Session expired" });
@@ -29,10 +31,14 @@ router.get("/endless", rankedSongLimiter, async (req, res) => {
     const wantAudio = rankedSession ? rankedSession.gameType === 'audio' : req.query.audio === '1';
 
     try {
-        const albumsParam = !rankedSession ? String(req.query.albums || '').trim() : '';
-        const picked = rankedSession
-            ? await issueRankedSong(rankedSession)
-            : await pickSong(state.otsochodziId, { albumsParam, requireAudio: wantAudio });
+        if (rankedSession) {
+            const payload = await issueRankedSong(rankedSession);
+            if (!payload) return res.status(rankedSession.finished ? 400 : 503).json({ error: rankedSession.finished ? "Session expired" : "Song unavailable" });
+            res.setHeader("Cache-Control", "no-store");
+            return res.json(payload);
+        }
+        const albumsParam = String(req.query.albums || '').trim();
+        const picked = await pickSong(state.otsochodziId, { albumsParam, requireAudio: wantAudio });
         if (!picked) return res.status(wantAudio ? 404 : 500).json({ error: wantAudio ? "Brak piosenek z audio" : "Could not find a song with lyrics" });
         const { song, moreSongInfo } = picked;
 

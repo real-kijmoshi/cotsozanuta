@@ -2950,7 +2950,7 @@
       url+='?albums='+encodeURIComponent(settings.selectedAlbums.join(','))
     }
     let r,d
-    try{r=await fetch(url,{headers:{'X-User-Id':userId||''}});d=await r.json()}
+    try{r=await fetch(url,{headers:{'X-User-Id':CZS.uid()}});d=await r.json()}
     catch(e){showError('Błąd serwera. Spróbuj ponownie.');return}
     if(!r.ok||d.error){showError(d.error||'Brak piosenek z audio. Spróbuj ponownie.');return}
     await startGame(d)
@@ -3361,7 +3361,7 @@
       guessPending=true
       let d=null
       try{
-        const r=await fetch('/api/ranked/correct',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId:rankedSessionId,guessId:id})})
+        const r=await fetch('/api/ranked/correct',{method:'POST',headers:{'Content-Type':'application/json','X-User-Id':CZS.uid()},body:JSON.stringify({sessionId:rankedSessionId,guessId:id})})
         d=await r.json()
       }catch(e){console.warn('[ranked] guess POST failed',e)}
       finally{guessPending=false}
@@ -3411,7 +3411,7 @@
         if(RANKED_META[rankedMode].kind==='survival')clearInterval(rankedTimer)
         setTimeout(async()=>{
           if(!rankedActive)return
-          const r=await fetch(rankedSongUrl(rankedSessionId),{headers:{'X-User-Id':userId||''}}),d=await r.json()
+          const r=await fetch(rankedSongUrl(rankedSessionId),{headers:{'X-User-Id':CZS.uid()}}),d=await r.json()
           if(d.error||!rankedActive)return
           await startGame(d)
           if(RANKED_META[rankedMode].kind==='survival')startSurvivalSongTimer()
@@ -3427,7 +3427,7 @@
       recordGameResult('giveup',revealCount)
       setTimeout(async()=>{
         if(!rankedActive)return
-        const r=await fetch(rankedSongUrl(rankedSessionId),{headers:{'X-User-Id':userId||''}}),d=await r.json()
+        const r=await fetch(rankedSongUrl(rankedSessionId),{headers:{'X-User-Id':CZS.uid()}}),d=await r.json()
         if(d.error||!rankedActive)return
         await startGame(d)
       },0)
@@ -3653,24 +3653,31 @@
     try{
       const body={mode:rankedMode,gameType:gameType==='audio'?'audio':'tekst'}
       if(rankedChallenge)body.challenge=rankedChallenge
-      const sr=await fetch('/api/ranked/start',{method:'POST',headers:{'Content-Type':'application/json','X-User-Id':userId||''},body:JSON.stringify(body)})
+      const sr=await fetch('/api/ranked/start',{method:'POST',headers:{'Content-Type':'application/json','X-User-Id':CZS.uid()},body:JSON.stringify(body)})
       const sd=await sr.json()
       if(sd.sessionId)sid=sd.sessionId
       else if(sd.error){showError(sd.error);return}
     }catch(e){showError('Błąd serwera. Spróbuj ponownie.');return}
     if(!sid){showError('Błąd serwera. Spróbuj ponownie.');return}
-    const r=await fetch(rankedSongUrl(sid),{headers:{'X-User-Id':userId||''}}),d=await r.json()
+    const r=await fetch(rankedSongUrl(sid),{headers:{'X-User-Id':CZS.uid()}}),d=await r.json()
     if(d.error){showError(d.error);return}
     rankedSessionId=sid
     await startGame(d)
     startRankedTimer()
   }
-  giveupBtn.addEventListener('click',()=>{
-    if(solved)return
+  giveupBtn.addEventListener('click',async()=>{
+    if(solved||guessPending)return
     if(activeMode==='ranked'){
-      // Survival has no "skip" — bailing out ends the run.
-      if(RANKED_META[rankedMode].kind==='survival'){endRankedRound();return}
-      endGame('skip');return
+      guessPending=true
+      const sid=rankedSessionId
+      try {
+        const r=await CZS.api('POST','/api/ranked/skip',{sessionId:sid})
+        if(!rankedActive||sid!==rankedSessionId)return
+        if(r.data?.expired){endRankedRound();return}
+        if(!r.ok){setFeedback(r.data?.error||'Nie udało się pominąć — spróbuj ponownie','wrong');return}
+        if(RANKED_META[rankedMode].kind==='survival'){endRankedRound();return}
+        endGame('skip');return
+      } finally { guessPending=false }
     }
     if(activeMode==='daily'){dailyGiveUp();return}
     endGame('giveup')
@@ -4009,7 +4016,7 @@
     // Server-side recording (fire-and-forget)
     fetch('/api/game/result',{
       method:'POST',
-      headers:{'Content-Type':'application/json','X-User-Id':userId||''},
+      headers:{'Content-Type':'application/json','X-User-Id':CZS.uid()},
       body:JSON.stringify({mode,rankedMode:activeMode==='ranked'?rankedMode:null,outcome,wordsRevealed:revealCount,durationMs})
     }).catch(e=>console.warn('[game] result POST failed',e))
     // Local stats (client-side)

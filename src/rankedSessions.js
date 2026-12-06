@@ -15,7 +15,7 @@ const RANKED_MODES = {
 };
 const DEFAULT_RANKED_MODE = "sprint60";
 
-function rankedModeConfig(mode) { return RANKED_MODES[mode] || RANKED_MODES[DEFAULT_RANKED_MODE]; }
+function rankedModeConfig(mode) { return Object.hasOwn(RANKED_MODES, mode) ? RANKED_MODES[mode] : RANKED_MODES[DEFAULT_RANKED_MODE]; }
 
 // sessionId → session object.
 const rankedSessions = new Map();

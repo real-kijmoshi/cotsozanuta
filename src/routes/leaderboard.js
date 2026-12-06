@@ -3,6 +3,7 @@ const db = require("../../utils/db");
 const { db: sdb, s, today, seasonOf } = require("../../utils/social");
 const { rankedSessions, runIsOver } = require("../rankedSessions");
 const { resolveDisplayName } = require("../auth");
+const { ownsSession } = require("../rankedLifecycle");
 const achievements = require("../achievements");
 const { leaderboardLimiter, leaderboardGetLimiter } = require("../rateLimiters");
 
@@ -79,10 +80,11 @@ router.post("/", leaderboardLimiter, (req, res) => {
 
     const session = rankedSessions.get(String(sessionId));
     if (!session) return res.status(404).json({ error: "Session not found" });
+    if (!ownsSession(session, req)) return res.status(403).json({ error: "Not your session" });
     if (session.challenge) return res.status(400).json({ error: "Wyniki wyzwań nie trafiają do rankingu" });
     if (!runIsOver(session)) return res.status(400).json({ error: "Game not finished yet" });
     // Single-use token: prevent re-submitting the same session
-    if (session.submitted) return res.status(400).json({ error: "Score already submitted" });
+    if (session.submitted) return session.receipt ? res.json(session.receipt) : res.status(409).json({ error: "Score already submitted" });
 
     const who = resolveDisplayName(req, req.body.name);
     if (who.error) return res.status(who.taken ? 409 : 400).json({ error: who.error });
@@ -94,10 +96,14 @@ router.post("/", leaderboardLimiter, (req, res) => {
         const { rank, best } = submitScore({
             name: who.name, userId: who.userId, uid: req.uid, score: session.score, mode: session.mode, gameType,
         });
-        const unlocked = who.userId ? achievements.check(who.userId, { ranked: { mode: session.mode, score: session.score } }) : [];
-        res.json({ rank, best, name: who.name, mode: session.mode, gameType, score: session.score, achievements: unlocked });
+        session.receipt = { rank, best, name: who.name, mode: session.mode, gameType, score: session.score, achievements: [] };
+        if (who.userId) session.accountId = who.userId;
+        try {
+            if (who.userId) session.receipt.achievements = achievements.check(who.userId, { ranked: { mode: session.mode, score: session.score } });
+        } catch (e) { console.error("[leaderboard] achievements:", e.message); }
+        return res.json(session.receipt);
     } catch (e) {
-        session.submitted = false;
+        if (!session.receipt) session.submitted = false;
         console.error("[leaderboard] submit:", e.message);
         res.status(500).json({ error: "Failed to save score" });
     }

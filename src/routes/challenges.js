@@ -6,6 +6,7 @@ const crypto = require("crypto");
 const { s } = require("../../utils/social");
 const { rankedSessions, runIsOver } = require("../rankedSessions");
 const { resolveDisplayName, playerKey } = require("../auth");
+const { ownsSession } = require("../rankedLifecycle");
 const achievements = require("../achievements");
 const { socialLimiter, socialWriteLimiter } = require("../rateLimiters");
 
@@ -39,6 +40,7 @@ function standings(code, req) {
 router.post("/", socialWriteLimiter, (req, res) => {
     const session = rankedSessions.get(String(req.body?.sessionId || ""));
     if (!session) return res.status(404).json({ error: "Sesja wygasła — zagraj ponownie" });
+    if (!ownsSession(session, req)) return res.status(403).json({ error: "Not your session" });
     if (!runIsOver(session)) return res.status(400).json({ error: "Gra jeszcze trwa" });
     if (!session.issued.length) return res.status(400).json({ error: "Brak piosenek w tej rundzie" });
     if (session.createdChallenge) return res.json({ code: session.createdChallenge });
@@ -74,6 +76,7 @@ router.post("/:code/result", socialWriteLimiter, (req, res) => {
     if (!ch) return res.status(404).json({ error: "Wyzwanie nie istnieje" });
     const session = rankedSessions.get(String(req.body?.sessionId || ""));
     if (!session || !session.challenge || session.challenge.code !== code) return res.status(400).json({ error: "Nieprawidłowa sesja" });
+    if (!ownsSession(session, req)) return res.status(403).json({ error: "Not your session" });
     if (!runIsOver(session)) return res.status(400).json({ error: "Gra jeszcze trwa" });
     if (session.submitted) return res.json({ ...standings(code, req), alreadySubmitted: true });
 
