@@ -78,15 +78,16 @@
     if (!Array.isArray(list) || !list.length) return;
     let stack = document.getElementById('ach-stack');
     if (!stack) { stack = document.createElement('div'); stack.id = 'ach-stack'; document.body.appendChild(stack); }
-    list.forEach((a, i) => setTimeout(() => {
-      const el = document.createElement('div');
-      el.className = 'ach-toast';
-      el.innerHTML = '<div class="ach-ico">' + escH(a.icon || '🏆') + '</div><div><div class="ach-lbl">osiągnięcie odblokowane</div>'
-        + '<div class="ach-name">' + escH(a.name) + '</div><div class="ach-desc">' + escH(a.desc || '') + '</div></div>';
-      stack.appendChild(el);
-      requestAnimationFrame(() => el.classList.add('show'));
-      setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 450); }, 5200);
-    }, i * 900));
+    // Several unlocks at once → one quiet toast, not a pile of cards.
+    const el = document.createElement('div');
+    el.className = 'ach-toast';
+    el.title = list.map(a => a.name + (a.desc ? ' — ' + a.desc : '')).join('\n');
+    el.innerHTML = '<div class="ach-ico">' + escH(list[0].icon || '🏆') + '</div><div>'
+      + '<div class="ach-lbl">' + (list.length > 1 ? list.length + ' nowe osiągnięcia' : 'nowe osiągnięcie') + '</div>'
+      + '<div class="ach-name">' + list.map(a => escH(a.name)).join(' · ') + '</div></div>';
+    stack.appendChild(el);
+    setTimeout(() => requestAnimationFrame(() => el.classList.add('show')), 600);
+    setTimeout(() => { el.classList.remove('show'); setTimeout(() => el.remove(), 400); }, 5000);
   }
   CZS.toast = toast;
   CZS.celebrate = celebrate;
