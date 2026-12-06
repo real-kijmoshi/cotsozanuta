@@ -2,6 +2,7 @@
 const { PORT, isProd, PUBLIC_DIR, VIEWS_DIR } = require("./src/config");
 const crypto = require("crypto");
 const path = require("path");
+const fs = require("fs");
 const express = require("express");
 const helmet = require("helmet");
 const compression = require("compression");
@@ -31,6 +32,11 @@ const { allowsWrite } = require("./src/middleware/csrf");
 
 function createApp() {
   const app = express();
+  // Only non-executable JSON-LD and the standalone maintenance template remain inline.
+  const inlineHashes = ["index.html", "scheduled-maintenance.html"].flatMap(file => {
+    const source = fs.readFileSync(path.join(VIEWS_DIR, file), "utf8");
+    return [...source.matchAll(/<script(?: type="application\/ld\+json")?>([\s\S]*?)<\/script>/g)].map(m => "'sha256-" + crypto.createHash("sha256").update(m[1]).digest("base64") + "'");
+  });
   app.set('trust proxy', 1);
 
   // ── Request ID ────────────────────────────────────────────
@@ -45,7 +51,8 @@ function createApp() {
     contentSecurityPolicy: {
       directives: {
         defaultSrc:    ["'self'"],
-        scriptSrc:     ["'self'", "'unsafe-inline'"],  // static HTML pages use inline <script>
+        scriptSrc:     ["'self'", ...inlineHashes],
+        scriptSrcAttr: ["'none'"],
         styleSrc:      ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc:       ["'self'", "https://fonts.gstatic.com"],
         imgSrc:        ["'self'", "data:", "https:"],

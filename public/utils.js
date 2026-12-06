@@ -14,3 +14,12 @@ function debounce(fn, wait) {
     t = setTimeout(() => fn.apply(this, args), wait);
   };
 }
+
+// Shared delegated behavior replaces executable HTML event attributes.
+document.addEventListener("error", event => {
+  if (event.target?.matches?.("img[data-hide-on-error]")) event.target.style.display = "none";
+}, true);
+document.addEventListener("click", event => {
+  const button = event.target?.closest?.("[data-remove-parent]");
+  if (button) button.parentElement?.remove();
+});

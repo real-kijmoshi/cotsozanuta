@@ -1,0 +1,53 @@
+.p-head{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+    .p-avatar{
+      width:84px;height:84px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+      background:var(--red);color:#fff;font-family:var(--display);font-size:3rem;line-height:1;
+      box-shadow:0 0 40px rgba(227,28,18,0.35);clip-path:polygon(0 0,100% 0,100% 82%,82% 100%,0 100%);
+    }
+    .p-actions{margin-left:auto;display:flex;gap:8px}
+    .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .dcard h3{font-family:var(--display);font-size:1.3rem;letter-spacing:.1em;text-transform:uppercase;font-weight:normal;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+    .dcard h3 small{font-family:var(--mono);font-size:.54rem;letter-spacing:.14em;color:var(--sub)}
+    .mini{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+    .mini div{text-align:center;padding:8px 2px;background:rgba(255,255,255,0.02)}
+    .mini b{display:block;font-family:var(--display);font-size:1.35rem;font-weight:normal;line-height:1}
+    .mini span{font-family:var(--mono);font-size:.46rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sub)}
+    .dist-row{display:grid;grid-template-columns:52px 1fr 26px;gap:8px;align-items:center;margin-bottom:4px}
+    .dist-lbl{font-family:var(--mono);font-size:.56rem;color:var(--sub);text-align:right}
+    .dist-track{height:14px;background:rgba(255,255,255,0.04);position:relative;overflow:hidden}
+    .dist-fill{position:absolute;inset:0 auto 0 0;background:var(--ok);opacity:.75;width:0;transition:width .6s cubic-bezier(0.15,0,0,1)}
+    .dist-cnt{font-family:var(--mono);font-size:.6rem;color:var(--sub2)}
+    .heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:3px;overflow-x:auto;padding-bottom:6px}
+    .heat i{width:13px;height:13px;background:rgba(255,255,255,0.05);display:block}
+    .heat i.correct{background:var(--ok);box-shadow:0 0 6px rgba(79,200,90,0.35)}
+    .heat i.giveup{background:rgba(227,28,18,0.6)}
+    .heat i.future{background:transparent}
+    .heat i.today{outline:1px solid rgba(255,255,255,0.5)}
+    .heat-legend{display:flex;gap:14px;margin-top:8px;font-family:var(--mono);font-size:.54rem;letter-spacing:.1em;text-transform:uppercase;color:var(--sub)}
+    .heat-legend i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px}
+    .ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+    .ach{display:flex;gap:12px;align-items:center;padding:12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);border-left:3px solid rgba(255,200,60,0.7)}
+    .ach.locked{opacity:.38;filter:grayscale(1);border-left-color:rgba(255,255,255,0.12)}
+    .ach-i{font-size:1.6rem;line-height:1;flex-shrink:0}
+    .ach-n{font-family:var(--display);font-size:.98rem;letter-spacing:.06em;text-transform:uppercase;line-height:1.1}
+    .ach-d{font-family:var(--mono);font-size:.56rem;letter-spacing:.03em;color:var(--sub);line-height:1.45;margin-top:2px}
+    .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .sbadge{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid rgba(255,200,60,0.35);background:rgba(255,200,60,0.05);font-family:var(--mono);font-size:.62rem;letter-spacing:.06em}
+    .sbadge b{font-family:var(--display);font-size:1.1rem;color:var(--gold);font-weight:normal}
+    .sbadge.live{border-style:dashed}
+    .settings{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .settings h4{font-family:var(--display);font-size:1rem;letter-spacing:.1em;text-transform:uppercase;font-weight:normal;margin-bottom:10px}
+    .settings .input{width:100%;margin-bottom:8px}
+    @media(max-width:700px){
+      .dgrid,.settings{grid-template-columns:1fr}
+      .p-avatar{width:64px;height:64px;font-size:2.3rem}
+      .p-actions{margin-left:0;width:100%}
+    }
+      .dc-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+    .dc-logo{color:#8b95ff;display:flex}
+    .dc-info{flex:1;min-width:180px}
+    .dc-act{display:flex;gap:8px}
+    .dc-row .msg:empty{display:none}
+  
+
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }

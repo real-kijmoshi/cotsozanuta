@@ -7,7 +7,7 @@
 // already-visited browsers until they clear storage. Static assets (JS,
 // images) keep cache-first since those are versioned by browser reload
 // anyway and benefit more from instant offline hits.
-const CACHE_NAME = 'cotsozanuta-v12';
+const CACHE_NAME = 'cotsozanuta-v13';
 const PRECACHE = [
   '/utils.js',
   '/calendar.js',
@@ -52,6 +52,16 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
+  // JS and CSS must revalidate before reuse; old PWA tabs cannot keep incompatible API code forever.
+  if (request.destination === 'script' || request.destination === 'style') {
+    e.respondWith(fetch(request).then(response => {
+      if (response.ok && !/no-store/i.test(response.headers.get('Cache-Control') || '')) {
+        const clone = response.clone(); caches.open(CACHE_NAME).then(c => c.put(request, clone));
+      }
+      return response;
+    }).catch(() => caches.match(request).then(cached => cached || Response.error())));
+    return;
+  }
   e.respondWith(
     caches.match(request).then(cached => {
       if (cached) return cached;

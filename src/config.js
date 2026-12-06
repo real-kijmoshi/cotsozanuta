@@ -25,7 +25,8 @@ const _INSECURE_PASSWORDS = new Set([
     "changeme",
 ]);
 if (process.env.ADMIN_PASSWORD && _INSECURE_PASSWORDS.has(process.env.ADMIN_PASSWORD)) {
-    console.error("[CONFIG] ⚠  ADMIN_PASSWORD is insecure or unchanged — set a strong random value in .env");
+    console.error("[CONFIG] ADMIN_PASSWORD is insecure or unchanged — set a strong random value in .env");
+    if (process.env.NODE_ENV === "production") process.exit(1);
 }
 if (process.env.GUEST_IDENTITY_SECRET && process.env.GUEST_IDENTITY_SECRET.length < 32) {
     console.error("[CONFIG] GUEST_IDENTITY_SECRET must have at least 32 characters");
