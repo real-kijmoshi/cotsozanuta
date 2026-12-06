@@ -160,7 +160,13 @@ router.post("/reveal", dailyActionLimiter, async (req, res) => {
         const { play, type, words, entry } = ctx;
         if (play.outcome) return res.status(400).json({ error: "Gra zakończona" });
         if (type === "audio") {
-            if (play.revealed >= AUDIO_STEPS - 1) return res.json({ revealed: play.revealed, done: true });
+            // Set a requested absolute target, not a relative increment. Retries after
+            // lost responses must never consume a second hint.
+            const target = req.body?.target;
+            if (!Number.isInteger(target) || target < 1 || target >= AUDIO_STEPS)
+                return res.status(400).json({ error: "Invalid audio reveal target" });
+            if (target <= play.revealed) return res.json({ revealed: play.revealed, done: play.revealed >= AUDIO_STEPS - 1 });
+            if (target !== play.revealed + 1) return res.status(409).json({ error: "Audio reveal out of sync", revealed: play.revealed });
             s.setRevealed.run(play.revealed + 1, play.id);
             return res.json({ revealed: play.revealed + 1 });
         }

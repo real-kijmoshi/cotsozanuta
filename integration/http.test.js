@@ -64,6 +64,11 @@ test("isolated HTTP production-route regression matrix", async t=>{
         assert.equal((await b.get("/api/leagues/"+code)).data.isOwner,true);
         assert.equal((await b.post("/api/auth/logout",{},{"Origin":"https://unrelated.example"})).status,403);
         const audio=await b.post("/api/daily/start",{date:f.day,type:"audio"});assert.equal(audio.status,200);assert.ok(audio.data.deezer);assert.equal(audio.data.state,"playing");
+        const revealBody={date:f.day,type:"audio",target:1};
+        const first=await b.post("/api/daily/reveal",revealBody);assert.equal(first.data.revealed,1);
+        const duplicate=await b.post("/api/daily/reveal",revealBody);assert.equal(duplicate.data.revealed,1);
+        assert.equal((await b.post("/api/daily/reveal",{...revealBody,target:3})).status,409);
+        const resumed=await b.post("/api/daily/start",{date:f.day,type:"audio"});assert.equal(resumed.data.revealed,1);
         assert.equal((await b.get("/api/game/endless")).status,200);
         assert.equal((await b.get("/api/game/audio/endless")).status,200);
     });

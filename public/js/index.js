@@ -377,9 +377,40 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       audioEl.currentTime=0
     }
     setAudioPlayhead(audioEl.currentTime*1000)
-    audioEl.play().then(()=>{setAudioPlayingUI(true);startAudioPoll()}).catch(e=>console.warn('[audio] play failed',e))
+    audioEl.play().then(()=>{setAudioPlayingUI(true);startAudioPoll()}).catch(()=>{setAudioPlayingUI(false);setFeedback('Nie udało się odtworzyć — dotknij odtwarzania ponownie.','info')})
+  }
+  function applyDailyAudioReveal(count,play=true){
+    if(!Number.isInteger(count)||count<0||count>=AUDIO_SNIPPETS.length)return
+    audioPrevLimit=AUDIO_SNIPPETS[audioSnippetIdx]
+    audioSnippetIdx=count;revealCount=count
+    audioLimitMs=AUDIO_SNIPPETS[count]
+    refreshAudioSegments();updateAudioLabel();updateHintLock()
+    revealBtn.textContent='+ dźwięk'+(count?' · '+count:'')
+    saveDailyProgress('in-progress')
+    if(play&&audioEl.paused){audioContinueFromPrev=audioPrevLimit<audioLimitMs;playAudioSnippet()}
+  }
+  async function revealDailyAudio(){
+    if(solved||guessPending||revealBtn.dataset.busy)return
+    if(audioSnippetIdx>=AUDIO_SNIPPETS.length-1){setFeedback('to już cały dostępny fragment','info');if(audioEl.paused)playAudioSnippet();return}
+    const seq=_dailyLoadSeq,date=fmtISO(dailyDate),type=dailyType(),target=audioSnippetIdx+1
+    revealBtn.dataset.busy='1';revealBtn.disabled=true
+    try{
+      const r=await dailyApi('reveal',{target})
+      if(seq!==_dailyLoadSeq||activeMode!=='daily'||date!==fmtISO(dailyDate)||type!==dailyType()||solved)return
+      if(!r.ok){
+        if(r.status===409&&Number.isInteger(r.data?.revealed))applyDailyAudioReveal(r.data.revealed,false)
+        setFeedback('Nie udało się odblokować dźwięku — spróbuj ponownie.','wrong');return
+      }
+      applyDailyAudioReveal(r.data.revealed)
+      setFeedback('')
+    }catch(e){if(seq===_dailyLoadSeq&&activeMode==='daily')setFeedback('Brak połączenia — spróbuj ponownie.','wrong')}
+    finally{delete revealBtn.dataset.busy;if(!solved)revealBtn.disabled=false}
   }
   function extendAudioSnippet(opts){
+    if(activeMode==='daily'){
+      if(opts&&opts.noSync)return
+      return revealDailyAudio()
+    }
     if(solved)return
     if(audioSnippetIdx>=AUDIO_SNIPPETS.length-1){
       setFeedback('to już cały dostępny fragment','info')
@@ -393,7 +424,6 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     refreshAudioSegments();updateAudioLabel();updateHintLock()
     revealBtn.textContent='+ dźwięk'+(revealCount>0?' · '+revealCount:'')
     saveDailyProgress('in-progress')
-    if(activeMode==='daily'&&!(opts&&opts.noSync))dailyApi('reveal').catch(()=>{})
     // Already playing: just raising audioLimitMs is enough — the poll loop
     // (startAudioPoll) reads it live each tick, so playback keeps going
     // uninterrupted instead of jumping/restarting at the old cutoff.
@@ -615,9 +645,12 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     revealBtn.textContent=wLabel+' · '+revealCount
   }
   async function checkDailyGuess(id){
+    if(revealBtn.dataset.busy)return
+    const seq=_dailyLoadSeq,date=fmtISO(dailyDate),type=dailyType()
     guessPending=true
     let r
     try{r=await dailyApi('guess',{guessId:id})}finally{guessPending=false}
+    if(seq!==_dailyLoadSeq||date!==fmtISO(dailyDate)||type!==dailyType())return
     if(activeMode!=='daily'||solved)return
     if(!r.ok){
       if(r.status===400&&r.data&&r.data.error==='Gra zakończona'){loadDaily();return}
@@ -631,7 +664,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       return
     }
     if(d.closed){applySong(d.song);recordGameResult('giveup',revealCount);showDailyFinished('giveup',d.result,false);return}
-    if(currentIsAudio&&typeof d.revealed==='number'&&d.revealed>revealCount){extendAudioSnippet({noSync:true})}
+    if(currentIsAudio&&typeof d.revealed==='number'&&d.revealed>revealCount){applyDailyAudioReveal(d.revealed)}
     wrongGuess(undefined,true)
   }
   async function dailyGiveUp(){

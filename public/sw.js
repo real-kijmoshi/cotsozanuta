@@ -7,7 +7,7 @@
 // already-visited browsers until they clear storage. Static assets (JS,
 // images) keep cache-first since those are versioned by browser reload
 // anyway and benefit more from instant offline hits.
-const CACHE_NAME = 'cotsozanuta-v14';
+const CACHE_NAME = 'cotsozanuta-v15';
 const PRECACHE = [
   '/utils.js',
   '/calendar.js',
