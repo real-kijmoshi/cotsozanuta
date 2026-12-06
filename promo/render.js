@@ -25,7 +25,7 @@ const FRAMES = path.join(OUT, "frames");
     const stage = await page.$("#stage");
 
     if (stills) {
-        const at = { "1-znasz": 3.6, "2-udowodnij": 7.2, "3-gra": 12.6, "3b-trafione": 14.9, "4-1vs1": 19.5, "5-ficzery": 23.6, "6-nuta": 27.6, "7-cta": 33 };
+        const at = { "01-hook": 3.6, "02-tekst": 8.6, "03-tekst-typing": 11.2, "04-trafione": 13.2, "05-nasluch": 15.6, "06-audio": 16.5, "07-audio2": 20.5, "08-audio-typing": 23.2, "09-audio-ok": 25.2, "10-duel": 27.7, "11-duel-win": 29.6, "12-cta": 37 };
         for (const [name, b] of Object.entries(at)) {
             await page.evaluate(t => window.seek(t), b * beat);
             await stage.screenshot({ path: path.join(OUT, `still-${name}.png`) });
