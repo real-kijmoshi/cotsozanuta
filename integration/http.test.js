@@ -1,0 +1,85 @@
+const { test }=require("node:test");
+const assert=require("node:assert/strict");
+const { randomUUID }=require("node:crypto");
+const { fixture }=require("../scripts/fixture-app");
+
+test("isolated HTTP production-route regression matrix", async t=>{
+    const f=fixture();
+    await new Promise(resolve=>f.server.listen(0,"127.0.0.1",resolve));
+    const url="http://127.0.0.1:"+f.server.address().port;
+    t.after(async()=>{for(const room of f.duels.rooms.values())f.duels.destroy(room);f.server.closeAllConnections();await new Promise(r=>f.server.close(r));f.db.raw.close()});
+    const browser=()=>{
+        const jar=new Map();
+        async function request(method,path,body,headers={}){
+            const r=await fetch(url+path,{method,redirect:"manual",headers:{cookie:[...jar].map(([k,v])=>k+"="+v).join("; "),...(body?{"Content-Type":"application/json"}:{}),...headers},body:body?JSON.stringify(body):undefined});
+            for(const line of r.headers.getSetCookie()){const [k,v]=line.split(";")[0].split("=");if(v)jar.set(k,v);else jar.delete(k)}
+            const data=await r.json().catch(()=>({}));
+            return {status:r.status,data,headers:r.headers};
+        }
+        return {request,jar,get:(p,h)=>request("GET",p,undefined,h),post:(p,b,h)=>request("POST",p,b,h)};
+    };
+    const a=browser(),b=browser();
+    await a.get("/api/auth/me"); await b.get("/api/auth/me");
+    assert.notEqual(a.jar.get("czs_guest_v2"),b.jar.get("czs_guest_v2"));
+    await t.test("guest identity, ranked repeat/skip/duplicate and Survival finish",async()=>{
+        const r=await a.post("/api/ranked/start",{mode:"survival",gameType:"tekst"});assert.equal(r.status,200);
+        const sid=r.data.sessionId;
+        const [one,two]=await Promise.all([a.get("/api/ranked/song?sessionId="+sid),a.get("/api/game/endless?sessionId="+sid)]);
+        assert.equal(one.status,200);assert.equal(two.status,200);assert.equal(one.data.roundId,two.data.roundId);assert.equal(one.data.deadline,two.data.deadline);
+        assert.equal((await b.get("/api/ranked/song?sessionId="+sid,{"X-User-Id":"forged"})).status,403);
+        const guess={sessionId:sid,roundId:one.data.roundId,actionId:randomUUID(),guessId:101};
+        assert.equal((await a.post("/api/ranked/correct",guess)).data.score,1);
+        assert.equal((await a.post("/api/ranked/correct",guess)).data.score,1);
+        const next=await a.get("/api/ranked/song?sessionId="+sid);assert.notEqual(next.data.roundId,one.data.roundId);
+        assert.equal((await a.post("/api/ranked/skip",{sessionId:sid,roundId:one.data.roundId,actionId:randomUUID()})).status,409);
+        const wrong=await a.post("/api/ranked/correct",{sessionId:sid,roundId:next.data.roundId,actionId:randomUUID(),guessId:999});assert.equal(wrong.data.attemptsLeft,0);
+        const result=await a.post("/api/leaderboard",{sessionId:sid,name:"FixtureGuest"});assert.equal(result.data.score,1);
+        assert.deepEqual((await a.post("/api/leaderboard",{sessionId:sid,name:"FixtureGuest"})).data,result.data);
+        assert.equal(f.db.raw.prepare("SELECT count(*) n FROM ranked_runs").get().n,1);
+        const challenge=await a.post("/api/challenges",{sessionId:sid,name:"FixtureGuest"});assert.equal(challenge.status,200);
+        assert.equal((await b.get("/api/challenges/"+challenge.data.code)).status,200);
+    });
+    await t.test("Daily, untrusted stats, account import, league privacy and ownership",async()=>{
+        const body={date:f.day,type:"tekst"};
+        const start=await a.post("/api/daily/start",body);assert.equal(start.status,200);assert.equal(start.data.song,undefined);
+        const solved=await a.post("/api/daily/guess",{...body,guessId:101});assert.equal(solved.data.correct,true);
+        const repeat=await a.post("/api/daily/guess",{...body,guessId:101});assert.equal(repeat.data.result.outcome,"correct");
+        assert.equal(f.db.raw.prepare("SELECT count(*) n FROM daily_stats").get().n,1);
+        assert.equal((await a.post("/api/daily-stats/"+f.day,{wordsRevealed:1,outcome:"correct"})).status,410);
+        const reg=await a.post("/api/auth/register",{username:"FixtureA",password:"Fixture-pass-123",history:[{date:"2020-01-01",type:"audio",outcome:"correct",revealCount:0}]});assert.equal(reg.status,200);
+        assert.equal((await b.post("/api/auth/register",{username:"FixtureB",password:"Fixture-pass-123"})).status,200);
+        const profile=await a.get("/api/users/FixtureA");assert.equal(profile.data.importedDailyCount,1);assert.equal(profile.data.daily.audio.wins,0);
+        assert.equal(profile.data.ranked[0].best,1);
+        const league=await a.post("/api/leagues",{name:"Fixture League"});assert.equal(league.status,200);
+        const code=league.data.code;
+        const outsider=await b.get("/api/leagues/"+code);assert.deepEqual(outsider.data.members,[]);
+        assert.equal((await b.post("/api/leagues/join",{code})).status,200);
+        assert.equal((await a.get("/api/leagues/"+code)).data.members.length,2);
+        assert.equal((await a.post("/api/leagues/"+code+"/leave",{})).data.transferred,true);
+        assert.equal((await b.get("/api/leagues/"+code)).data.isOwner,true);
+        assert.equal((await b.post("/api/auth/logout",{},{"Origin":"https://unrelated.example"})).status,403);
+        const audio=await b.post("/api/daily/start",{date:f.day,type:"audio"});assert.equal(audio.status,200);assert.ok(audio.data.deezer);
+        assert.equal((await b.get("/api/game/endless")).status,200);
+        assert.equal((await b.get("/api/game/audio/endless")).status,200);
+    });
+    await t.test("duel token is not transferable between two authenticated clients",async()=>{
+        const created=await a.post("/api/duels",{type:"tekst"});assert.equal(created.status,200);
+        const {code,token}=created.data;
+        const joined=await b.post("/api/duels/"+code+"/join",{});assert.equal(joined.status,200);
+        assert.equal((await b.post("/api/duels/"+code+"/ready",{token})).status,403);
+        assert.equal((await b.post("/api/duels/"+code+"/ready",{token:joined.data.token})).status,200);
+        assert.equal((await a.post("/api/duels/"+code+"/ready",{token})).status,200);
+        assert.equal(f.duels.rooms.get(code).status,"countdown");
+    });
+    await t.test("Discord mock callback accepts issued state and rejects forged state",async()=>{
+        const c=browser(); await c.get("/api/auth/me");
+        const begin=await c.get("/api/auth/discord?next=/");
+        assert.equal(begin.status,302);
+        const state=new URL(begin.headers.get("location")).searchParams.get("state");
+        const cb=await c.get("/api/auth/discord/callback?state="+encodeURIComponent(state)+"&code=fixture");
+        assert.equal(cb.status,302);assert.match(cb.headers.get("location"),/#auth=discord-new$/);
+        assert.ok((await c.get("/api/auth/me")).data.user);
+        const bad=await c.get("/api/auth/discord/callback?state=forged&code=other");
+        assert.match(bad.headers.get("location"),/#auth=discord-error$/);
+    });
+});

@@ -7,7 +7,9 @@
   },
   "scripts": {
     "start": "node index.js",
-    "test": "node --test",
+    "test": "node --test test/*.test.js",
+    "test:integration": "node --test integration/*.test.js",
+    "test:e2e": "playwright test",
     "database:update": "node scripts/update.js",
     "maintenance": "node scripts/maintenance.js",
     "backup": "node scripts/backup-db.js",

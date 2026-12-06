@@ -1,0 +1,37 @@
+const {test,expect}=require("@playwright/test");
+test("home Daily CTA and text gameplay, accessible answer field",async({page})=>{
+    await page.goto("/");
+    await expect(page.locator("#mode-cards .mode-card").first()).toHaveAttribute("data-mode","daily");
+    await page.locator('#type-switch button[data-type="lyrics"]').click();
+    await page.locator('.mode-card[data-mode="daily"]').click();
+    const input=page.getByRole("combobox",{name:"Nazwa piosenki"});
+    await expect(input).toBeVisible();
+    await input.fill("Test Track 1");
+    await expect(page.getByRole("option").first()).toBeVisible();
+    await page.getByRole("option").first().click();
+    await expect(input).toBeDisabled();
+});
+test("public routes render without horizontal viewport overflow",async({page})=>{
+    for(const path of ["/","/ranking","/discografia","/ligi","/pojedynek","/regulamin","/polityka-prywatnosci","/admin","/admin/stats","/scheduled-maintenance","/u/not-a-user","/unknown-fixture"]){
+        await page.goto(path);
+        await expect(page.locator("body")).toBeVisible();
+        const width=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);
+        expect(width,path).toBeLessThanOrEqual(2);
+    }
+});
+test("two isolated browser contexts join the same private duel",async({browser,baseURL})=>{
+    const a=await browser.newContext({baseURL}),b=await browser.newContext({baseURL});
+    try{
+        await a.request.get("/api/auth/me");await b.request.get("/api/auth/me");
+        const create=await a.request.post("/api/duels",{data:{type:"tekst",name:"FixtureA"}});expect(create.ok()).toBeTruthy();
+        const {code,token}=await create.json();
+        const join=await b.request.post("/api/duels/"+code+"/join",{data:{name:"FixtureB"}});expect(join.ok()).toBeTruthy();
+        const p=await a.newPage(),q=await b.newPage();
+        await Promise.all([p.goto("/d/"+code),q.goto("/d/"+code)]);
+        await expect(p.locator("#v-lobby")).toHaveClass(/show/);await expect(q.locator("#v-lobby")).toHaveClass(/show/);
+        expect((await b.request.post("/api/duels/"+code+"/ready",{data:{token}})).status()).toBe(403);
+        await Promise.all([p.locator("#ready-btn").click(),q.locator("#ready-btn").click()]);
+        await expect(p.locator("#v-match")).toHaveClass(/show/);await expect(q.locator("#v-match")).toHaveClass(/show/);
+        await expect(p.locator("#guess")).toBeVisible();await expect(q.locator("#guess")).toBeVisible();
+    } finally {await a.close();await b.close()}
+});
