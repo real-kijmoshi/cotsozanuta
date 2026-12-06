@@ -1,5 +1,6 @@
 // Renders promo/reklama.html to a silent 1080×1920 MP4, frame by frame.
-//   node promo/render.js [bpm=90] [fps=30]
+//   node promo/render.js [bpm=71.777] [fps=30] [--audio=plik.mp4 --from=20.132]
+//   (71.777 = „Nic nie mija” 143,55 BPM liczone co drugi bit; --audio dokleja dźwięk od podanej sekundy)
 //   node promo/render.js 90 30 --stills   → only one still per scene (promo/out/still-*.png)
 // Needs Playwright (Chromium) and ffmpeg.
 const { chromium } = require("playwright");
@@ -9,7 +10,8 @@ const path = require("path");
 
 const args = process.argv.slice(2);
 const stills = args.includes("--stills");
-const [bpm = 90, fps = 30] = args.filter(a => !a.startsWith("--")).map(Number);
+const [bpm = 71.777, fps = 30] = args.filter(a => !a.startsWith("--")).map(Number);
+const opt = (k) => (args.find(a => a.startsWith("--" + k + "=")) || "").split("=").slice(1).join("=");
 const OUT = path.join(__dirname, "out");
 const FRAMES = path.join(OUT, "frames");
 
@@ -47,5 +49,12 @@ const FRAMES = path.join(OUT, "frames");
     execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(fps), "-i", path.join(FRAMES, "%05d.jpg"),
         "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-pix_fmt", "yuv420p", "-movflags", "+faststart", mp4]);
     fs.rmSync(FRAMES, { recursive: true, force: true });
+    if (opt("audio")) {
+        const withAudio = mp4.replace(/\.mp4$/, "-dzwiek.mp4");
+        const from = parseFloat(opt("from")) || 0;
+        execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", mp4, "-ss", String(from), "-i", opt("audio"),
+            "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-af", "apad", "-t", spot.duration.toFixed(3), withAudio]);
+        console.log("z dźwiękiem →", withAudio);
+    }
     console.log(`\n${spot.duration.toFixed(1)} s @ ${bpm} BPM → ${mp4}`);
 })();

@@ -6,9 +6,9 @@
 <title>Cotsozanuta — spot 9:16 (gameplay)</title>
 <!--
   Pionowy spot 1080×1920, cięcia ułożone w bity. Większość to rozgrywka: tekst → audio → 1 vs 1.
-  Podgląd:   otwórz w przeglądarce (spacja = od nowa), tempo: reklama.html?bpm=90
+  Podgląd:   otwórz w przeglądarce (spacja = od nowa), tempo: reklama.html?bpm=71.777 (= 143,55 BPM liczone co drugi bit)
   Render:    node promo/render.js [bpm] [fps]   → promo/out/cotsozanuta-spot-<bpm>bpm.mp4 (bez dźwięku)
-  Muzyka:    pierwszy bit po „oh shit” = klatka 0.
+  Muzyka:    „Nic nie mija” od 0:53 (początek „Oh, shit (ah), kurwy boją się”) = klatka 0.
 -->
 <style>
   @font-face{font-family:'Anton';src:url(fonts/anton-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02AF,U+1E00-1EFF}
@@ -19,7 +19,7 @@
   @font-face{font-family:'Barlow C';font-weight:700;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2190-2193}
   @font-face{font-family:'STM';src:url(fonts/share-tech-mono-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF}
 
-  :root{--red:#e31c12;--ok:#4fc85a;--text:#f2e9e4;--sub:rgba(242,233,228,.5);--bpm:90;--b:calc(60s / var(--bpm))}
+  :root{--red:#e31c12;--ok:#4fc85a;--text:#f2e9e4;--sub:rgba(242,233,228,.5);--bpm:71.777;--b:calc(60s / var(--bpm))}
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%;background:#000;overflow:hidden}
   body{display:flex;align-items:center;justify-content:center}
@@ -28,7 +28,7 @@
   .center{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 
   /* ── backdrop ─────────────────────────────────────── */
-  #glow{background:radial-gradient(60% 40% at 50% 45%,rgba(227,28,18,.32),transparent 70%);animation:pulse var(--b) ease-out infinite}
+  #glow{background:radial-gradient(60% 40% at 50% 45%,rgba(227,28,18,.32),transparent 70%);animation:pulse calc(var(--b) / 2) ease-out infinite}
   @keyframes pulse{0%{opacity:1;transform:scale(1.06)}100%{opacity:.35;transform:scale(1)}}
   #noise{opacity:.12;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:grain .5s steps(5) infinite}
   @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-30px,20px)}40%{transform:translate(20px,-40px)}60%{transform:translate(-10px,30px)}80%{transform:translate(35px,10px)}100%{transform:translate(0,0)}}
@@ -62,7 +62,7 @@
   @keyframes press{0%{background:rgba(227,28,18,.55);color:#fff;transform:scale(.93)}100%{transform:none}}
   .shake{animation:shake var(--b) cubic-bezier(.2,0,0,1) calc(var(--b) * var(--at,0)) infinite}
   @keyframes shake{0%{transform:translate(18px,-12px) rotate(.6deg) scale(1.03)}12%{transform:translate(-14px,8px) rotate(-.4deg)}30%,100%{transform:none}}
-  .kick{animation:kick var(--b) cubic-bezier(.2,0,0,1) calc(var(--b) * var(--at,0)) infinite}
+  .kick{animation:kick calc(var(--b) / 2) cubic-bezier(.2,0,0,1) calc(var(--b) * var(--at,0)) infinite}
   @keyframes kick{0%{transform:scale(1.025)}35%,100%{transform:scale(1)}}
   .flash{background:#fff;opacity:0;animation:flash .22s ease-out calc(var(--b) * var(--d)) forwards;mix-blend-mode:screen;pointer-events:none}
   .flash.red{background:var(--red)}
@@ -211,12 +211,12 @@
   <div class="abs" id="bgword">OTSOCHODZI&nbsp;OTSOCHODZI</div>
   <div class="bar" style="top:0"></div>
 
-  <!-- ① beats 0–4 · hook -->
+  <!-- ① beats 0–4 · „Oh, shit (ah), kurwy boją się, bo wracam tu” -->
   <div class="abs scene" style="--at:0;--len:4"><div class="abs center shake" style="--at:0">
-    <div class="huge shadow slam" style="--d:0;--r:-3deg">ZNASZ</div>
-    <div class="huge shadow slam" style="--d:1;--r:2deg">KAŻDĄ</div>
-    <div class="huge shadow slam" style="--d:2;--r:-2deg">NUTĘ</div>
-    <div class="huge shadow slam red" style="--d:3;--r:3deg">OTSIKA?</div>
+    <div class="huge shadow slam red" style="--d:0;--r:-3deg">OH, SHIT</div>
+    <div class="huge shadow slam" style="--d:1;--r:2deg;font-size:200px">KURWY BOJĄ SIĘ,</div>
+    <div class="huge shadow slam" style="--d:2;--r:-2deg;font-size:200px">BO WRACAM TU</div>
+    <div class="pill slam" style="--d:3;margin-top:70px;font-size:80px">a ty znasz tę nutę?</div>
   </div></div>
 
   <!-- ② beats 4–14 · TEKST gameplay -->
@@ -229,15 +229,15 @@
       <div class="s-modes"><span><i></i>BEZ KOŃCA</span><span class="on"><i></i>DZIENNY</span><span><i></i>RANKINGOWY</span></div>
       <div class="hideat" style="--d:12">
         <div class="s-hint">WSKAZÓWKA DOSTĘPNA ZA 5 SŁÓW</div>
-        <div class="s-words"><i class="slam" style="--d:4.5;width:150px"></i><i class="slam" style="--d:6;width:70px"></i><i class="slam" style="--d:7;width:110px"></i><i class="slam" style="--d:8;width:130px"></i></div>
+        <div class="s-words"><b class="slam" style="--d:5">PLUJĘ</b><b class="slam" style="--d:5.5">WERSEM,</b><b class="slam" style="--d:6.5">TAK JAK</b><b class="slam" style="--d:7">PEW-PEW</b></div>
       </div>
       <div class="s-done show" style="--d:12">
         <div class="s-ok slam" style="--d:12">TRAFIONE!</div>
-        <div class="s-card rise" style="--d:12.4"><div class="cv"></div><div><b>LUTY</b><small>OTSOCHODZI</small></div></div>
+        <div class="s-card rise" style="--d:12.4"><div class="cv"></div><div><b>NIC NIE MIJA</b><small>OTSOCHODZI, LOHLEQ</small></div></div>
         <div class="s-stats rise" style="--d:13"><span class="r">4 SŁOWA</span><span>SERIA 7</span><span>+100 PKT</span></div>
       </div>
-      <div class="s-ac win" style="--d:10.2;--e:12"><div class="f"><i class="cv"></i><div><b>Luty</b><small>OTSOCHODZI</small></div></div></div>
-      <div class="s-in"><div class="f"><span class="ph hideat" style="--d:9">NAZWA PIOSENKI…</span><span class="typed" style="--d:9;--n:4;--dur:1.2">luty</span><span class="caret"></span></div>
+      <div class="s-ac win" style="--d:10;--e:12"><div class="f"><i class="cv"></i><div><b>Nic nie mija</b><small>OTSOCHODZI, LOHLEQ</small></div></div></div>
+      <div class="s-in"><div class="f"><span class="ph hideat" style="--d:9">NAZWA PIOSENKI…</span><span class="typed" style="--d:9;--n:12;--dur:1.5">nic nie mija</span><span class="caret"></span></div>
         <div class="btn press" style="--d:6">+1 SŁOWO</div></div>
       <i class="press" style="--d:7;position:absolute;right:12px;bottom:14px;width:104px;height:54px"></i>
       <i class="press" style="--d:8;position:absolute;right:12px;bottom:14px;width:104px;height:54px"></i>
@@ -363,7 +363,7 @@
 <div id="hud"></div>
 <script>
   const q = new URLSearchParams(location.search);
-  const BPM = Math.min(220, Math.max(50, parseFloat(q.get('bpm')) || 90));
+  const BPM = Math.min(220, Math.max(50, parseFloat(q.get('bpm')) || 71.777));
   const BEATS = 38;
   document.documentElement.style.setProperty('--bpm', BPM);
   window.SPOT = { bpm: BPM, beats: BEATS, duration: BEATS * 60 / BPM };
