@@ -185,6 +185,13 @@ router.post("/reveal", dailyActionLimiter, async (req, res) => {
             s.setRevealed.run(play.revealed + 1, play.id);
             return res.json({ revealed: play.revealed + 1 });
         }
+        const expected=req.body?.expectedRevealed;
+        // New clients retry with their original cursor. Legacy text clients keep
+        // their existing count-based contract.
+        if(expected!==undefined){
+            if(!Number.isInteger(expected)||expected<0)return res.status(400).json({error:"Invalid reveal cursor"});
+            if(expected!==play.revealed)return res.status(409).json({error:"Reveal out of sync",revealed:play.revealed,allWords:visibleWords(words,entry.wordIndex,play.revealed+1)});
+        }
         const n = Math.max(1, Math.min(MAX_REVEAL_BATCH, parseInt(req.body?.count, 10) || 1));
         const shown = visibleWords(words, entry.wordIndex, play.revealed + 1 + n);
         const added = shown.length - (play.revealed + 1);

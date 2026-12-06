@@ -335,5 +335,25 @@
     return me;
   });
 
+  // Update notices are opt-in: never reload during a game or discard local data.
+  function watchUpdates(){
+    if(!('serviceWorker' in navigator))return;
+    let previous=navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      const current=navigator.serviceWorker.controller;
+      if(previous&&current&&previous!==current&&!document.getElementById('czs-update')){
+        const el=document.createElement('div');el.id='czs-update';el.className='czs-toast show czs-update';el.setAttribute('role','status');
+        const text=document.createElement('span');text.textContent='Dostępna aktualizacja. Odśwież po zakończeniu gry.';
+        const btn=document.createElement('button');btn.type='button';btn.textContent='Odśwież';btn.addEventListener('click',()=>location.reload());
+        const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Zamknij komunikat');close.addEventListener('click',()=>el.remove());
+        el.append(text,btn,close);document.body.appendChild(el);
+      }
+      previous=current;
+    });
+    navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(reg=>{
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+    }).catch(()=>{});
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watchUpdates,{once:true});else watchUpdates();
   window.CZS = CZS;
 })();

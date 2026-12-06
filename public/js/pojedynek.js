@@ -7,6 +7,7 @@
   let type = localStorage.getItem('czs_duel_type') === 'audio' ? 'audio' : 'tekst';
   let code = null, token = null, es = null, st = null, offset = 0;
   let lastWordCount = 0, lastStep = -1, lastRound = 0, lastStatus = null, rafId = 0, feedTimer = 0;
+  let acItems=[],acFocus=-1,acSeq=0,acTimer=0,acBlurTimer=0,acComposing=false,guessPending=false;
 
   const views = ['v-start', 'v-join', 'v-lobby', 'v-match', 'v-loading'];
   function show(id) { views.forEach(v => $(v).classList.toggle('show', v === id)); if (typeof livePolling === 'function') setTimeout(livePolling, 0); }
@@ -61,7 +62,7 @@
     const stream=es,roomCode=code;
     es.onerror = async () => {
       if(es!==stream||code!==roomCode)return;
-      show('v-loading');
+      stopAudio();clearAc();lastStatus=null;st=null;show('v-loading');
       // EventSource retries by itself; stop only when the room is gone.
       if (stream.readyState !== EventSource.CLOSED) return;
       const r = await CZS.api('GET', '/api/duels/' + code);
@@ -69,12 +70,12 @@
       if(r.status===0||r.status>=500){setTimeout(()=>{if(es===stream&&code===roomCode)connect()},2000);return;}
       if (!r.ok || !r.data.token) return roomGone(); // room closed, or we're no longer in it
       token = r.data.token;
-      setTimeout(connect, 1000);
+      setTimeout(()=>{if(es===stream&&code===roomCode)connect()},1000);
     };
   }
   function roomGone() {
     if (es) es.close();
-    es = null; st = null;
+    es = null; st = null;stopAudio();clearAc();lastStatus=null;
     sessionStorage.removeItem(tokKey(code));
     history.replaceState(null, '', '/pojedynek');
     show('v-start');
@@ -139,7 +140,7 @@
 
   function setGuessEnabled(on) {
     $('guess-box').style.display = on ? '' : 'none';
-    if (!on) { $('ac').classList.remove('show'); $('guess').value = ''; }
+    if (!on) { clearAc(); $('guess').value = ''; }
   }
 
   function renderCountdown(s) {
@@ -162,7 +163,7 @@
       lastRound = s.roundNo; lastWordCount = 0; lastStep = -1;
       $('feed').innerHTML = '';
       setGuessEnabled(true);
-      $('guess').value = ''; $('ac').classList.remove('show');
+      $('guess').value = ''; clearAc();
       if (window.matchMedia('(pointer:fine)').matches) $('guess').focus();
       $('match-btns').innerHTML = '';
     }
@@ -279,47 +280,52 @@
   }
 
   // ── guessing ───────────────────────────────────────────────
-  let acItems = [], acFocus = -1, acSeq = 0, acTimer = 0;
   const input = $('guess'), ac = $('ac');
-  input.addEventListener('input', () => {
-    clearTimeout(acTimer);
-    const q = input.value.trim();
-    if (q.length < 2) { ac.classList.remove('show'); acItems = []; return; }
-    acTimer = setTimeout(async () => {
-      const seq = ++acSeq;
+  function clearAc(){clearTimeout(acTimer);clearTimeout(acBlurTimer);acSeq++;acItems=[];acFocus=-1;ac.replaceChildren();ac.classList.remove('show');input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant')}
+  function searchAc(){
+    clearAc();
+    const q=input.value.trim(),seq=acSeq,round=st?.roundNo,room=code;
+    if(q.length<2||acComposing||!st||st.status!=='round'||input.disabled||guessPending)return;
+    acTimer=setTimeout(async()=>{
       const r = await CZS.api('GET', '/api/autocomplete/songs?query=' + encodeURIComponent(q));
-      if (seq !== acSeq || !r.ok) return;
+      if(seq!==acSeq||q!==input.value.trim()||round!==st?.roundNo||room!==code||st?.status!=='round'||input.disabled||document.activeElement!==input)return;
+      if(!r.ok){$('feed').textContent='Nie udało się wyszukać — spróbuj ponownie.';return;}
       acItems = (Array.isArray(r.data) ? r.data : []).slice(0, 8);
       acFocus = acItems.length ? 0 : -1;
       drawAc();
-    }, 120);
-  });
-  function drawAc() {
-    if (!acItems.length) { ac.classList.remove('show'); return; }
-    ac.innerHTML = acItems.map((s, i) => '<button type="button" data-i="' + i + '" class="' + (i === acFocus ? 'f' : '') + '">' + esc(s.title) + '</button>').join('');
-    ac.classList.add('show');
+    },120);
   }
-  ac.addEventListener('mousedown', (e) => {
-    const b = e.target.closest('button'); if (!b) return;
-    e.preventDefault(); submitGuess(acItems[+b.dataset.i]);
-  });
+  input.addEventListener('input',searchAc);
+  input.addEventListener('compositionstart',()=>{acComposing=true;clearAc()});
+  input.addEventListener('compositionend',()=>{acComposing=false;searchAc()});
+  function drawAc() {
+    if(!acItems.length){clearAc();return;}
+    ac.innerHTML=acItems.map((s,i)=>'<button type="button" tabindex="-1" role="option" id="duel-option-'+i+'" aria-selected="'+(i===acFocus)+'" data-i="'+i+'" class="'+(i===acFocus?'f':'')+'">'+esc(s.title)+'</button>').join('');
+    ac.classList.add('show');input.setAttribute('aria-expanded','true');if(acFocus>=0)input.setAttribute('aria-activedescendant','duel-option-'+acFocus);
+  }
+  ac.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.target.closest('button'))e.preventDefault()});
+  ac.addEventListener('click',e=>{const b=e.target.closest('button');if(b)submitGuess(acItems[+b.dataset.i])});
   input.addEventListener('keydown', (e) => {
+    if(e.isComposing||acComposing)return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      if (!acItems.length) return;
+      if (!acItems.length||!ac.classList.contains('show')) return;
       e.preventDefault();
       acFocus = (acFocus + (e.key === 'ArrowDown' ? 1 : -1) + acItems.length) % acItems.length;
       drawAc();
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      if (acItems[acFocus]) submitGuess(acItems[acFocus]);
-    } else if (e.key === 'Escape') ac.classList.remove('show');
+      if(ac.classList.contains('show')&&acItems[acFocus])submitGuess(acItems[acFocus]);
+    }else if(e.key==='Escape')clearAc();
   });
-  input.addEventListener('blur', () => setTimeout(() => ac.classList.remove('show'), 120));
-  async function submitGuess(song) {
-    if (!song || !st || st.status !== 'round' || input.disabled) return;
-    input.value = ''; acItems = []; ac.classList.remove('show');
-    const r = await post('guess', { guessId: song.id, roundNo: st?.roundNo });
-    if (r.ok && r.data.locked && st.round) { st.round.lockedUntil = r.data.lockedUntil; lockState(); }
+  input.addEventListener('blur',()=>{acSeq++;clearTimeout(acTimer);acBlurTimer=setTimeout(clearAc,180)});
+  input.addEventListener('focus',()=>{clearTimeout(acBlurTimer);if(input.value.trim().length>=2)searchAc()});
+  async function submitGuess(song){
+    if(!song||!st||st.status!=='round'||input.disabled||guessPending)return;
+    const room=code,round=st.roundNo;guessPending=true;input.value='';clearAc();
+    let r;try{r=await post('guess',{guessId:song.id,roundNo:round})}finally{guessPending=false}
+    if(code!==room||st?.roundNo!==round||st?.status!=='round')return;
+    if(!r.ok){$('feed').textContent=r.status===0?'Brak połączenia — spróbuj ponownie.':r.data.error||'Nie udało się wysłać odpowiedzi.';return;}
+    if(r.data.locked&&st.round){st.round.lockedUntil=r.data.lockedUntil;lockState();}
   }
 
   // ── leaving ────────────────────────────────────────────────

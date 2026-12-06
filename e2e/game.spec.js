@@ -53,3 +53,21 @@ test("Daily Audio unlock waits for server and recovers from failed request",asyn
     await expect(audio).toHaveAttribute("src",/step=1$/);
     await expect(reveal).toContainText("1");
 });
+
+test("autocomplete clears old choices and supports keyboard selection",async({page})=>{
+    await page.goto("/");
+    await page.locator('#type-switch button[data-type="lyrics"]').click();
+    await page.locator('.mode-card[data-mode="daily"]').click();
+    const input=page.getByRole("combobox",{name:"Nazwa piosenki"});
+    await input.fill("Test Track 2");
+    await expect(page.getByRole("option").first()).toBeVisible();
+    await input.fill("T");
+    await expect(input).toHaveAttribute("aria-expanded","false");
+    await expect(page.getByRole("option")).toHaveCount(0);
+    await input.fill("Test Track 1");
+    await expect(page.getByRole("option").first()).toBeVisible();
+    await input.press("ArrowDown");
+    await expect(input).toHaveAttribute("aria-activedescendant",/song-option-/);
+    await input.press("Enter");
+    await expect(input).toBeDisabled();
+});

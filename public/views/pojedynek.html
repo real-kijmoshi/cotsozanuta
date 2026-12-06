@@ -106,10 +106,10 @@
     <div class="timer"><i id="timer-bar"></i></div>
     <div class="stage" id="stage"></div>
     <div class="guess" id="guess-box">
-      <div class="ac" id="ac"></div>
-      <input class="input" id="guess" aria-label="Nazwa piosenki" placeholder="wpisz tytuł&#8230;" autocomplete="off" spellcheck="false">
+      <div class="ac" id="ac" role="listbox" aria-label="Podpowiedzi piosenek"></div>
+      <input class="input" id="guess" role="combobox" aria-autocomplete="list" aria-controls="ac" aria-expanded="false" autocapitalize="none" autocorrect="off" aria-label="Nazwa piosenki" placeholder="wpisz tytuł&#8230;" autocomplete="off" spellcheck="false">
     </div>
-    <div class="feed" id="feed"></div>
+    <div class="feed" id="feed" role="status" aria-live="polite"></div>
     <div class="end-btns" id="match-btns" style="margin-top:14px"></div>
   </section>
 

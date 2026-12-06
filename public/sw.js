@@ -7,7 +7,7 @@
 // already-visited browsers until they clear storage. Static assets (JS,
 // images) keep cache-first since those are versioned by browser reload
 // anyway and benefit more from instant offline hits.
-const CACHE_NAME = 'cotsozanuta-v19';
+const CACHE_NAME = 'cotsozanuta-v20';
 const PRECACHE = [
   '/utils.js',
   '/calendar.js',
@@ -16,7 +16,7 @@ const PRECACHE = [
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(PRECACHE)));
-  self.skipWaiting();
+  e.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (e) => {
@@ -25,7 +25,7 @@ self.addEventListener('activate', (e) => {
       Promise.all(keys.filter(k => k.startsWith('cotsozanuta-') && k !== CACHE_NAME).map(k => caches.delete(k)))
     )
   );
-  self.clients.claim();
+  e.waitUntil(self.clients.claim());
 });
 
 self.addEventListener('fetch', (e) => {
@@ -35,7 +35,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(request.url);
   if (url.origin !== location.origin) return;
   // Skip API calls
-  if (url.pathname.startsWith('/api/')) return;
+  if (url.pathname.startsWith('/api/') || url.pathname==='/health' || url.pathname==='/admin' || url.pathname.startsWith('/admin/')) return;
 
   // HTML navigations: always try the network first so deploys show up
   // immediately; fall back to the last cached page only when offline.

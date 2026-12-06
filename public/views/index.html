@@ -451,11 +451,11 @@
     </div>
     <div id="controls">
       <div class="input-row">
-        <input id="song-input" aria-label="Nazwa piosenki" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-list" type="text" placeholder="nazwa piosenki&#8230;" autocomplete="off" spellcheck="false">
+        <input id="song-input" autocapitalize="none" autocorrect="off" aria-label="Nazwa piosenki" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-list" type="text" placeholder="nazwa piosenki&#8230;" autocomplete="off" spellcheck="false">
         <button id="reveal-btn">+1 słowo</button>
         <ul id="ac-list" role="listbox"></ul>
       </div>
-      <div id="feedback"></div>
+      <div id="feedback" role="status" aria-live="polite"></div>
       <div id="bottom-actions">
         <button id="next-btn">następna &#8594;</button>
         <button id="giveup-btn">poddaj się</button>
