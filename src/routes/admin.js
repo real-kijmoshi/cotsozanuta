@@ -4,9 +4,8 @@ const db = require("../../utils/db");
 const { s } = require("../../utils/social");
 const { validDay } = require("../../public/calendar");
 const state = require("../state");
-const { adminAuth, timingSafeEqual } = require("../middleware/adminAuth");
+const { adminAuth, timingSafeEqual, createAdmin, revokeAdmin } = require("../middleware/adminAuth");
 const { loginLimiter } = require("../rateLimiters");
-const jwt = require("jsonwebtoken");
 
 const router = express.Router();
 
@@ -21,11 +20,12 @@ router.post("/login", loginLimiter, (req, res) => {
     const pwd = process.env.ADMIN_PASSWORD;
     if (!pwd) return res.status(500).json({ error: "ADMIN_PASSWORD not set" });
     if (!timingSafeEqual(String(req.body.password || ""), pwd)) return res.status(401).json({ error: "Wrong password" });
-    const secret = process.env.ADMIN_JWT_SECRET;
-    if (!secret) return res.status(500).json({ error: "JWT secret not configured" });
-    const token = jwt.sign({ admin: true }, secret, { expiresIn: process.env.ADMIN_JWT_EXPIRES || '12h' })
-    res.json({ ok: true, token })
+    createAdmin(req,res);
+    res.json({ ok: true })
 })
+
+router.get("/session",adminAuth,(_req,res)=>res.json({ok:true}));
+router.post("/logout",(req,res)=>{revokeAdmin(req,res);res.json({ok:true})});
 
 router.get("/songs", adminAuth, async (req, res) => {
     try {
@@ -523,7 +523,7 @@ router.get("/song-health", adminAuth, (req, res) => {
 
 // ── SONG RECHECK ─────────────────────────────────────────────
 // Streams progress via SSE while re-fetching Genius metadata for all songs.
-router.get("/recheck", adminAuth, async (req, res) => {
+router.post("/recheck", adminAuth, async (req, res) => {
   const { SKIP_PATTERNS } = require("../config");
   res.writeHead(200, {
     "Content-Type": "text/event-stream",

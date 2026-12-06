@@ -1,5 +1,5 @@
 const API = async (path, opts) => {
-    const r = await fetch(path, { headers: { 'Authorization': (localStorage.getItem('admToken') ? 'Bearer ' + localStorage.getItem('admToken') : ''), 'Content-Type': 'application/json', ...(opts?.headers || {}) }, ...opts });
+    const r = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json', ...(opts?.headers || {}) }, credentials:'same-origin' });
     if (r.status === 401) { localStorage.removeItem('admToken'); location.reload(); throw new Error('Unauthorized'); }
     return r;
   }
@@ -25,8 +25,7 @@ const API = async (path, opts) => {
     try {
       const r = await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pwd }) })
       if (r.ok) {
-        const d = await r.json()
-        if (d.token) localStorage.setItem('admToken', d.token)
+
         loginView.style.display = 'none'; adminView.classList.add('show')
         await init()
       } else {
@@ -41,12 +40,11 @@ const API = async (path, opts) => {
 
   loginBtn.addEventListener('click', () => tryLogin(pwdInput.value))
   pwdInput.addEventListener('keydown', e => e.key === 'Enter' && tryLogin(pwdInput.value))
-  document.getElementById('logout-btn').addEventListener('click', () => { localStorage.removeItem('admToken'); location.reload() })
+  document.getElementById('logout-btn').addEventListener('click', async () => { try { const r=await fetch('/api/admin/logout',{method:'POST'});if(r.ok)location.reload();else toast('Nie udało się wylogować','err') }catch(e){toast('Błąd połączenia','err')} })
 
   // Auto-login fallback
-  if (localStorage.getItem('admToken')) {
-    loginView.style.display = 'none'; adminView.classList.add('show'); init()
-  }
+  localStorage.removeItem('admToken') // obsolete bearer credentials are not accepted
+  fetch('/api/admin/session',{cache:'no-store'}).then(r=>{if(r.ok){loginView.style.display='none';adminView.classList.add('show');return init()}}).catch(()=>{loginErr.textContent='błąd połączenia'})
 
   // ── CHARTS HELPERS ───────────────────────────────────────
   function getCanvas(id) {

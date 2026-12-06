@@ -271,3 +271,5 @@ Song metadata and lyrics are cached to disk under `db/cache/` to minimise Genius
 ## Beta 2.0.2 — deployment prerequisites
 
 Competitive audio is clipped on the server. Install FFmpeg with libmp3lame (`sudo apt-get install ffmpeg` on Debian/Ubuntu) and verify `ffmpeg -version` before rollout. Set `FFMPEG_PATH` if the binary is not in PATH. Test the actual Deezer preview origin, authorization and playback on staging. No raw CDN fallback is provided if clipping fails. Keep a single Node process; live duels use additive `active_duel_rooms` SQLite checkpoints. Reconnect both clients within 60 seconds after restart, or the match is cancelled without a result. Back up SQLite consistently, rehearse restore, and refresh old PWA tabs before updating. See RELEASE_CHECKLIST.md.
+
+Admin logins now use revocable 12-hour HttpOnly cookies; existing bearer tokens and `x-admin-password` calls are no longer accepted. Reauthenticate after deploy. `/api/admin/recheck` is now POST. Rotate the admin password/secret if prior browser-stored tokens or credentials were exposed.

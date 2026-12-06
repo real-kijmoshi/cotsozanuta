@@ -162,6 +162,21 @@ test("isolated HTTP production-route regression matrix", async t=>{
         f.duels.suspendAll();f.duels.restoreRooms();room=f.duels.rooms.get(code);
         assert.equal(f.db.raw.prepare("SELECT count(*) n FROM duels WHERE match_id=?").get(matchId).n,1);
     });
+    await t.test("admin cookie session and durable logout",async()=>{
+        const admin=browser();
+        assert.equal((await admin.get("/api/admin/session",{"x-admin-password":process.env.ADMIN_PASSWORD})).status,401);
+        assert.equal((await admin.post("/api/admin/login",{password:"wrong"})).status,401);
+        const login=await admin.post("/api/admin/login",{password:process.env.ADMIN_PASSWORD});
+        assert.equal(login.status,200);assert.equal(login.data.token,undefined);
+        const cookie=login.headers.getSetCookie().find(s=>s.startsWith("czs_admin_v2="));
+        assert.match(cookie,/HttpOnly/i);assert.match(cookie,/SameSite=Strict/i);
+        const token=admin.jar.get("czs_admin_v2");
+        assert.equal((await admin.get("/api/admin/session")).status,200);
+        assert.equal((await admin.post("/api/admin/logout",{},{"Origin":"https://unrelated.example"})).status,403);
+        assert.equal((await admin.post("/api/admin/logout",{})).status,200);
+        admin.jar.set("czs_admin_v2",token);
+        assert.equal((await admin.get("/api/admin/session")).status,401);
+    });
     await t.test("Discord mock callback accepts issued state and rejects forged state",async()=>{
         const c=browser(); await c.get("/api/auth/me");
         const begin=await c.get("/api/auth/discord?next=/");

@@ -96,7 +96,7 @@ function createApp() {
   // Player identity (cookie session + anonymous browser id) for every route below.
   app.use(attachUser);
   app.use((req, res, next) => {
-    if (req.path.startsWith("/api/auth/") || req.path.startsWith("/api/duels/")) res.setHeader("Cache-Control", "private, no-store");
+    if (req.path.startsWith("/api/auth/") || req.path.startsWith("/api/duels/") || req.path.startsWith("/api/admin/") || req.path.startsWith("/api/ranked/") || req.path.startsWith("/api/daily/")) res.setHeader("Cache-Control", "private, no-store");
     next();
   });
 
