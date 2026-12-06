@@ -275,6 +275,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       document.getElementById('lyric-block').classList.add('hidden')
       document.getElementById('audio-block').classList.remove('hidden')
       await setupAudioRound(data.deezer)
+      if(activeMode==='ranked'&&Number.isInteger(data.audioStep))applyDailyAudioReveal(data.audioStep,false)
       showState('game');input.focus()
       return
     }
@@ -379,15 +380,30 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     setAudioPlayhead(audioEl.currentTime*1000)
     audioEl.play().then(()=>{setAudioPlayingUI(true);startAudioPoll()}).catch(()=>{setAudioPlayingUI(false);setFeedback('Nie udało się odtworzyć — dotknij odtwarzania ponownie.','info')})
   }
-  function applyDailyAudioReveal(count,play=true){
+  function applyDailyAudioReveal(count,play=true,url=null){
     if(!Number.isInteger(count)||count<0||count>=AUDIO_SNIPPETS.length)return
     audioPrevLimit=AUDIO_SNIPPETS[audioSnippetIdx]
     audioSnippetIdx=count;revealCount=count
     audioLimitMs=AUDIO_SNIPPETS[count]
     refreshAudioSegments();updateAudioLabel();updateHintLock()
     revealBtn.textContent='+ dźwięk'+(count?' · '+count:'')
-    saveDailyProgress('in-progress')
-    if(play&&audioEl.paused){audioContinueFromPrev=audioPrevLimit<audioLimitMs;playAudioSnippet()}
+    if(activeMode==='daily')saveDailyProgress('in-progress')
+    if(url){stopAudio();audioEl.src=url;audioEl.load();audioContinueFromPrev=false}
+    if(play&&audioEl.paused){audioContinueFromPrev=!url&&audioPrevLimit<audioLimitMs;playAudioSnippet()}
+  }
+  function dailyAudioSrc(step){return '/api/daily/audio?date='+encodeURIComponent(fmtISO(dailyDate))+'&step='+step}
+  async function revealRankedAudio(){
+    if(solved||guessPending||revealBtn.dataset.busy||!rankedActive)return
+    if(audioSnippetIdx>=AUDIO_SNIPPETS.length-1){if(audioEl.paused)playAudioSnippet();return}
+    const sid=rankedSessionId,round=rankedRoundId,target=audioSnippetIdx+1
+    revealBtn.dataset.busy='1';revealBtn.disabled=true
+    try{
+      const r=await CZS.api('POST','/api/ranked/audio/reveal',{sessionId:sid,roundId:round,target})
+      if(sid!==rankedSessionId||round!==rankedRoundId||!rankedActive||solved)return
+      if(!r.ok){setFeedback('Nie udało się odblokować dźwięku — spróbuj ponownie.','wrong');return}
+      applyDailyAudioReveal(r.data.revealed,true,r.data.deezer)
+    }catch(e){setFeedback('Brak połączenia — spróbuj ponownie.','wrong')}
+    finally{delete revealBtn.dataset.busy;if(!solved)revealBtn.disabled=false}
   }
   async function revealDailyAudio(){
     if(solved||guessPending||revealBtn.dataset.busy)return
@@ -398,15 +414,16 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       const r=await dailyApi('reveal',{target})
       if(seq!==_dailyLoadSeq||activeMode!=='daily'||date!==fmtISO(dailyDate)||type!==dailyType()||solved)return
       if(!r.ok){
-        if(r.status===409&&Number.isInteger(r.data?.revealed))applyDailyAudioReveal(r.data.revealed,false)
+        if(r.status===409&&Number.isInteger(r.data?.revealed))applyDailyAudioReveal(r.data.revealed,false,dailyAudioSrc(r.data.revealed))
         setFeedback('Nie udało się odblokować dźwięku — spróbuj ponownie.','wrong');return
       }
-      applyDailyAudioReveal(r.data.revealed)
+      applyDailyAudioReveal(r.data.revealed,true,dailyAudioSrc(r.data.revealed))
       setFeedback('')
     }catch(e){if(seq===_dailyLoadSeq&&activeMode==='daily')setFeedback('Brak połączenia — spróbuj ponownie.','wrong')}
     finally{delete revealBtn.dataset.busy;if(!solved)revealBtn.disabled=false}
   }
   function extendAudioSnippet(opts){
+    if(activeMode==='ranked')return revealRankedAudio()
     if(activeMode==='daily'){
       if(opts&&opts.noSync)return
       return revealDailyAudio()
@@ -565,7 +582,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     hintsUnlocked=true
     document.getElementById('hint-tags').classList.remove('hidden')
     document.getElementById('hint-lock').textContent='';document.getElementById('hint-lock').classList.remove('ready')
-    if(currentIsAudio){audioSnippetIdx=AUDIO_SNIPPETS.length-1;refreshAudioSegments();updateAudioLabel()}
+    if(currentIsAudio){audioSnippetIdx=AUDIO_SNIPPETS.length-1;refreshAudioSegments();updateAudioLabel();stopAudio();audioEl.src=dailyAudioSrc(7);audioEl.load()}
     if(outcome==='correct'){
       setFeedback('trafiłeś ✓','correct')
       answerReveal.innerHTML=buildRevealCard('zgadłeś ✓')
@@ -664,7 +681,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       return
     }
     if(d.closed){applySong(d.song);recordGameResult('giveup',revealCount);showDailyFinished('giveup',d.result,false);return}
-    if(currentIsAudio&&typeof d.revealed==='number'&&d.revealed>revealCount){applyDailyAudioReveal(d.revealed)}
+    if(currentIsAudio&&typeof d.revealed==='number'&&d.revealed>revealCount){applyDailyAudioReveal(d.revealed,true,dailyAudioSrc(d.revealed))}
     wrongGuess(undefined,true)
   }
   async function dailyGiveUp(){
@@ -850,7 +867,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   }
   let guessPending=false
   async function checkGuess(id){
-    if(solved||guessPending)return
+    if(solved||guessPending||revealBtn.dataset.busy)return
     if(activeMode==='daily')return checkDailyGuess(id)
     if(activeMode==='ranked'){
       // Ranked: the client never knows the answer — the server verifies the guess.

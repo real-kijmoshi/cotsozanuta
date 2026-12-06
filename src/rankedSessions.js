@@ -28,7 +28,12 @@ function deadlineOf(session) {
     if (cfg.kind === "survival") return session.issuedAt == null ? null : session.issuedAt + cfg.perSongMs;
     return session.startedAt == null ? null : session.startedAt + cfg.durationMs;
 }
-function songResponse(session, payload) { return { ...payload, roundId: session.roundId, deadline: deadlineOf(session), serverNow: Date.now(), score: session.score }; }
+function rankedAudioUrl(session){return "/api/ranked/audio?sessionId="+encodeURIComponent(session.id)+"&roundId="+encodeURIComponent(session.roundId)+"&step="+(session.audioStep||0)}
+function songResponse(session, payload) {
+    const out={ ...payload, roundId: session.roundId, deadline: deadlineOf(session), serverNow: Date.now(), score: session.score };
+    if(session.gameType==="audio"){out.deezer=rankedAudioUrl(session);out.audioStep=session.audioStep||0;}
+    return out;
+}
 
 function isAtCapacity() {
     let active = 0;
@@ -80,5 +85,5 @@ module.exports = {
     startSessionCleanup,
     isAtCapacity,
     MAX_SESSIONS,
-    saveSession, deadlineOf, songResponse,
+    saveSession, deadlineOf, songResponse, rankedAudioUrl,
 };

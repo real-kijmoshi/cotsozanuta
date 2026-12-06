@@ -17,6 +17,7 @@ const duels = require("../duels");
 const { socialLimiter, socialWriteLimiter, dailyActionLimiter } = require("../rateLimiters");
 
 const router = express.Router();
+const {STEPS,sendClip}=require("../audioClip");
 
 const normType = (t) => (t === "audio" ? "audio" : "tekst");
 const codeOf = (req) => String(req.params.code || "").toLowerCase().slice(0, 12);
@@ -100,6 +101,17 @@ router.post("/:code/join", socialWriteLimiter, (req, res) => {
     res.json({ code: room.code, token: p.token });
 });
 
+router.get("/:code/audio",dailyActionLimiter,async(req,res)=>{
+    const ctx=withPlayer(req,res);if(!ctx)return;
+    const {room}=ctx,step=Number(req.query.step),roundNo=Number(req.query.roundNo);
+    if(room.recovering||room.type!=="audio"||room.status!=="round"||!room.round||roundNo!==room.roundNo||req.query.matchId!==room.matchId)return res.status(409).json({error:"Stale audio round"});
+    if(!Number.isInteger(step)||step<0||step>=STEPS.length||step>room.round.step)return res.status(403).json({error:"Audio fragment locked"});
+    try{
+        const source=await genius.resolveDeezerPreview(room.round.info.deezerId);
+        if(room.status!=="round"||room.roundNo!==roundNo||room.matchId!==req.query.matchId)return res.status(409).json({error:"Stale audio round"});
+        return await sendClip(req,res,source,STEPS[step]);
+    }catch(e){return res.status(503).json({error:"Audio unavailable"})}
+});
 router.get("/:code/events", socialLimiter, (req, res) => {
     const ctx = withPlayer(req, res);
     if (!ctx) return;

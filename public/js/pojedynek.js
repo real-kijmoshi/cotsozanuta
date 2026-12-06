@@ -89,6 +89,7 @@
     st = s; lastStatus = s.status;
     document.body.classList.toggle('in-match', s.status === 'round');
     if (prevStatus === 'round' && s.status !== 'round' && s.last) CZS.buzz(s.last.winner === s.you ? [12, 40, 24] : 60);
+    if (s.recovering) { stopAudio();setGuessEnabled(false);lastStatus=null;show('v-loading');return; }
     if (s.status === 'lobby') return renderLobby(s);
     show('v-match');
     renderScore(s);
@@ -169,9 +170,9 @@
         $('stage').innerHTML = '<button class="play" id="play-btn" aria-label="Odtwórz fragment"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>'
           + '<div class="frags" id="frags"></div><div class="stage-sub" id="frag-sub"></div>';
         $('play-btn').addEventListener('click', () => playSnippet(st.round && st.round.step));
-        const a = $('audio');
-        if (a.dataset.src !== r.deezer) { a.src = r.deezer; a.dataset.src = r.deezer; a.load(); }
       }
+      const a = $('audio');
+      if (a.dataset.src !== r.deezer) { stopAudio();a.src=r.deezer;a.dataset.src=r.deezer;a.load(); }
       let h = ''; for (let i = 0; i < r.steps; i++) h += '<i class="' + (i <= r.step ? 'on' : '') + '"></i>';
       $('frags').innerHTML = h;
       $('frag-sub').textContent = 'fragment ' + (SNIPPETS[r.step] / 1000).toString().replace('.', ',') + ' s';
@@ -192,7 +193,7 @@
     clearTimeout(snippetTimer);
     try { a.currentTime = 0; } catch (e) { /* not loaded yet */ }
     const p = a.play();
-    if (p && p.catch) p.catch(() => {});
+    if (p && p.catch) p.catch(() => { if($('frag-sub'))$('frag-sub').textContent='Dotknij odtwarzania, aby odsłuchać fragment.'; });
     snippetTimer = setTimeout(() => a.pause(), SNIPPETS[step] || 1000);
   }
   function stopAudio() { clearTimeout(snippetTimer); $('audio').pause(); }

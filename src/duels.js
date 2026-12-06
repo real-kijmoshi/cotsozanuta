@@ -81,7 +81,7 @@ function snapshot(room, idx) {
             endsAt: r.startedAt + cfg.limitMs,
             lockedUntil: room.players[idx] ? room.players[idx].lockedUntil : 0,
         };
-        if (room.type === "audio") out.round.deezer = r.deezer;
+        if (room.type === "audio") out.round.deezer = "/api/duels/"+room.code+"/audio?roundNo="+room.roundNo+"&matchId="+encodeURIComponent(room.matchId)+"&step="+r.step;
         else out.round.words = r.words.slice(0, r.step + 1);
     }
     return out;
@@ -199,7 +199,7 @@ function prefetch(room) {
             if (requireAudio) {
                 const deezer = await genius.resolveDeezerPreview(info.deezerId);
                 if (!deezer) { room.used.add(picked.song.id); continue; }
-                return { songId: picked.song.id, info, deezer };
+                return { songId: picked.song.id, info };
             }
             const words = lyricWords(info.lyrics);
             if (words.length < 12) { room.used.add(picked.song.id); continue; }

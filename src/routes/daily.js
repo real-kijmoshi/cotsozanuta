@@ -22,6 +22,8 @@ const { autoPickDaily } = require("../songPicker");
 const { dailyActionLimiter, publicGetLimiter } = require("../rateLimiters");
 
 const router = express.Router();
+const { STEPS, sendClip } = require("../audioClip");
+const audioUrl=(date,step)=>"/api/daily/audio?date="+encodeURIComponent(date)+"&step="+step;
 
 const AUDIO_STEPS = 7;      // client-side AUDIO_SNIPPETS length → max revealed = 6
 const MAX_WRONG = 25;       // brute-force guard: then the play is closed as a give-up
@@ -121,7 +123,7 @@ function statePayload(ctx, userId) {
         revealed: play.revealed,
         hints: { album: info.album?.name, releaseDate: info.releaseDate },
     };
-    if (type === "audio") out.deezer = deezer;
+    if (type === "audio") out.deezer = audioUrl(ctx.date,play.outcome?7:play.revealed);
     else {
         out.words = visibleWords(words, entry.wordIndex, play.revealed + 1);
         out.wordCount = words.length;
@@ -149,6 +151,19 @@ router.post("/start", dailyActionLimiter, async (req, res) => {
         console.error("[daily] start:", e.message);
         res.status(500).json({ error: "Failed to start daily" });
     }
+});
+
+router.get("/audio", dailyActionLimiter, async (req,res)=>{
+    try{
+        const key=auth.playerKey(req),date=String(req.query.date||""),step=Number(req.query.step);
+        if(!key||!validDay(date)||!Number.isInteger(step)||step<0||step>7)return res.status(400).json({error:"Invalid audio request"});
+        const play=s.getPlay.get(key,date,"audio");
+        if(!play||play.imported||step>(play.outcome?7:play.revealed))return res.status(403).json({error:"Audio fragment locked"});
+        const daily=await resolveDaily(date);
+        if(daily.error||play.song_id!==daily.entry.songID)return res.status(404).json({error:"Audio unavailable"});
+        const source=await genius.resolveDeezerPreview(daily.info.deezerId);
+        return await sendClip(req,res,source,step===7?30000:STEPS[step]);
+    }catch(e){return res.status(503).json({error:"Audio unavailable"})}
 });
 
 router.post("/reveal", dailyActionLimiter, async (req, res) => {

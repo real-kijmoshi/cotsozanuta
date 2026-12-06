@@ -25,6 +25,7 @@ async function issueOnce(session, prepare, expired) {
         session.roundId = crypto.randomUUID();
         session.lastActivity = session.issuedAt;
         session.wrongGuesses = 0;
+        session.audioStep = 0;
         session.usedSongs.add(next.id);
         if (session.issued.length < 400) session.issued.push(next.id);
         return next.payload;

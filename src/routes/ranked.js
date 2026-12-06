@@ -13,11 +13,40 @@ const {
     rankedModeConfig,
     rankedTimeExpired,
     isAtCapacity,
-    saveSession, songResponse,
+    saveSession, songResponse, rankedAudioUrl,
 } = require("../rankedSessions");
 const { rankedSongLimiter, rankedStartLimiter, rankedCorrectLimiter } = require("../rateLimiters");
 
 const router = express.Router();
+const genius=require("../../utils/genius");
+const {STEPS,sendClip}=require("../audioClip");
+function audioSession(req,res,params){
+    const session=rankedSessions.get(String(params.sessionId||""));
+    if(!session||!ownsSession(session,req)) {res.status(403).json({error:"Not your session"});return null;}
+    if(session.gameType!=="audio"||!session.pendingId||session.roundId!==params.roundId||session.finished||rankedTimeExpired(session)){
+        res.status(409).json({error:"Stale audio round"});return null;
+    }
+    return session;
+}
+router.get("/audio", rankedSongLimiter, async(req,res)=>{
+    const session=audioSession(req,res,req.query);if(!session)return;
+    const step=Number(req.query.step);
+    if(!Number.isInteger(step)||step<0||step>=(STEPS.length)||step>(session.audioStep||0))return res.status(403).json({error:"Audio fragment locked"});
+    try{
+        const info=await genius.getSongById(session.pendingId);
+        const source=await genius.resolveDeezerPreview(info?.deezerId);
+        if(session.roundId!==req.query.roundId||session.finished||!session.pendingId||rankedTimeExpired(session))return res.status(409).json({error:"Stale audio round"});
+        return await sendClip(req,res,source,STEPS[step]);
+    }catch(e){return res.status(503).json({error:"Audio unavailable"})}
+});
+router.post("/audio/reveal",rankedCorrectLimiter,(req,res)=>{
+    const session=audioSession(req,res,req.body||{});if(!session)return;
+    const target=req.body.target,step=session.audioStep||0;
+    if(!Number.isInteger(target)||target<1||target>=STEPS.length)return res.status(400).json({error:"Invalid audio reveal"});
+    if(target>step+1)return res.status(409).json({error:"Audio reveal out of sync",revealed:step});
+    if(target>step){session.audioStep=target;saveSession(session);}
+    res.json({revealed:session.audioStep||0,deezer:rankedAudioUrl(session)});
+});
 
 // ── Ranked: get next song ───────────────────────────────────
 // Self-contained replacement for /api/game/endless in ranked mode.

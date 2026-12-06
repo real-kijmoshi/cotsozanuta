@@ -47,7 +47,7 @@ async function issueRankedSong(session) {
         if (requireAudio) {
             const deezer = await genius.resolveDeezerPreview(moreSongInfo.deezerId);
             if (!deezer) return null;
-            payload = { deezer };
+            payload = { audio: true }; // CDN URL is never returned or checkpointed
         } else {
             const words = await genius.getWordArray(song.id);
             if (!words?.length) return null;
