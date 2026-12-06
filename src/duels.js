@@ -71,7 +71,7 @@ function snapshot(room, idx) {
         last: room.last,
         result: room.result,
     };
-    if (r && room.status === "round") {
+    if (r && room.status === "round" && !room.recovering) {
         const cfg = CFG[room.type];
         out.round = {
             step: r.step,

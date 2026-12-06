@@ -1135,15 +1135,16 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   // so the server restricts the pool to songs with a Deezer preview.
   function rankedSongUrl(id){return '/api/game/endless?sessionId='+encodeURIComponent(id)+(gameType==='audio'?'&audio=1':'')}
   async function fetchRankedRound(sid){
-    const seq=++rankedLoadSeq
+    const seq=++rankedLoadSeq,sentAt=Date.now()
     const r=await CZS.api("GET",rankedSongUrl(sid))
+    const receivedAt=Date.now()
     if(seq!==rankedLoadSeq||sid!==rankedSessionId||activeMode!=="ranked")return
     if(!r.ok){
       if(r.status===400&&rankedActive){if(typeof r.data?.score==='number')rankedScore=r.data.score;endRankedRound();return}
       showError(r.data?.error||"Nie udało się załadować rundy — spróbuj ponownie.");return
     }
     const d=r.data
-    rankedRoundId=d.roundId;rankedDeadline=d.deadline;rankedOffset=d.serverNow-Date.now();rankedScore=d.score||0
+    rankedRoundId=d.roundId;rankedDeadline=d.deadline;rankedOffset=Number.isFinite(d.serverReceivedAt)?((d.serverReceivedAt-sentAt)+(d.serverNow-receivedAt))/2:d.serverNow-receivedAt;rankedScore=d.score||0
     await startGame(d)
     if(seq===rankedLoadSeq&&sid===rankedSessionId)startRankedTimer()
   }

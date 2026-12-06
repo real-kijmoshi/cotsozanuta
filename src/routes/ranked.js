@@ -72,7 +72,7 @@ router.get("/song", rankedSongLimiter, async (req, res) => {
         const payload = await issueRankedSong(session);
         if (!payload) return res.status(session.finished ? 400 : 503).json({ error: session.finished ? "Session expired" : "Song unavailable" });
         res.setHeader("Cache-Control", "no-store");
-        res.json(songResponse(session, payload));
+        res.json(songResponse(session, payload, req.receivedAt));
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: "Failed to fetch ranked song" });

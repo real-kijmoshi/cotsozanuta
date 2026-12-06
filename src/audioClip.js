@@ -1,7 +1,7 @@
 // Deliver actual bounded media, never a redirect or the original CDN URL.
 // ffmpeg must be installed on the deployment host (or FFMPEG_PATH configured).
 const axios=require("axios");
-const {spawn}=require("node:child_process");
+const {spawn,spawnSync}=require("node:child_process");
 const STEPS=Object.freeze([1000,2000,3500,6000,10000,16000,24000]);
 const MAX_INPUT=2*1024*1024, MAX_OUTPUT=1024*1024;
 let active=0;
@@ -76,4 +76,8 @@ async function sendClip(req,res,source,ms) {
         return sendBytes(req,res,output);
     }catch(e){console.error("[audio clip]",e.code||e.name);res.setHeader("Retry-After","1");return res.status(503).json({error:"Audio unavailable — retry"})}
 }
-module.exports={STEPS,sendClip,sourceUrl,encode};
+function checkEncoder(){
+    const check=spawnSync(process.env.FFMPEG_PATH||"ffmpeg",["-hide_banner","-encoders"],{encoding:"utf8",timeout:5000,maxBuffer:2*1024*1024});
+    if(check.status!==0||!String(check.stdout).includes("libmp3lame"))throw new Error("Competitive audio requires FFmpeg with libmp3lame. Install ffmpeg or configure FFMPEG_PATH.");
+}
+module.exports={STEPS,sendClip,sourceUrl,encode,checkEncoder};

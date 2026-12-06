@@ -29,8 +29,8 @@ function deadlineOf(session) {
     return session.startedAt == null ? null : session.startedAt + cfg.durationMs;
 }
 function rankedAudioUrl(session){return "/api/ranked/audio?sessionId="+encodeURIComponent(session.id)+"&roundId="+encodeURIComponent(session.roundId)+"&step="+(session.audioStep||0)}
-function songResponse(session, payload) {
-    const out={ ...payload, roundId: session.roundId, deadline: deadlineOf(session), serverNow: Date.now(), score: session.score };
+function songResponse(session, payload, receivedAt=Date.now()) {
+    const out={ ...payload, roundId: session.roundId, deadline: deadlineOf(session), serverReceivedAt:receivedAt, serverNow: Date.now(), score: session.score };
     if(session.gameType==="audio"){out.deezer=rankedAudioUrl(session);out.audioStep=session.audioStep||0;}
     return out;
 }

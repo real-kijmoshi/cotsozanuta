@@ -41,6 +41,7 @@ function createApp() {
 
   // ── Request ID ────────────────────────────────────────────
   app.use((req, res, next) => {
+    req.receivedAt=Date.now();
     req.id = req.headers['x-request-id'] || crypto.randomUUID();
     res.setHeader('X-Request-Id', req.id);
     next();
@@ -126,6 +127,7 @@ function createApp() {
 }
 
 async function boot() {
+  require("./src/audioClip").checkEncoder();
   // ── Phase 1: start warmup server ──────────────────────────────
   const { server: warmupSrv, broadcast } = createWarmupServer();
   warmupSrv.on('error', (e) => {
