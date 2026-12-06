@@ -15,9 +15,13 @@ Date: 2026-12-06. Baseline: `988302948f0e307897e4eb55e250916f69dd120d` (beta-2.0
 | P-01, U-01–U-04 | Versioned PWA cache, network-first JS/CSS, offline fallback; primary Daily CTA; accessible autocomplete/modal improvements; personal ranking. | Browser checks and axe evidence in TEST_REPORT. Physical iOS keyboard/audio and exhaustive modal/game matrix remain. |
 | O-02–O-03 | Separate view HTML/CSS/JS; shared helpers retained; isolated fixture DB path, additive schema; no framework replacement. | Frontend page scripts not fully split into feature modules. PostgreSQL migration deliberately not performed. |
 | New security finding | CI npm audit on old lock found 9 vulnerable packages (1 critical, 7 high, 1 moderate). Updated npm-resolved lock with no forced major upgrades; corrected stale root entries; gate clean npm ci before tests. | Lock-refresh job reported zero vulnerabilities; fresh CI audit step also passed. |
-| New UX findings | Mobile WebKit overflow reproduced on discography and 404; responsive fixes, ARIA groups and contrast improvement. | Discography fix verified in later browser run. 404 correction and contrast retest tracked in final CI. |
+| New UX findings | Mobile WebKit overflow reproduced on discography and 404; responsive fixes, ARIA groups and contrast improvement. | Discography fix verified in later browser run. 404 correction passed final CI; some contrast findings remain. |
 
 No changes to main, beta-2.0.0 or production databases. No direct production deployment command executed. External CI/deploy configuration outside this repository was not inspected. Existing historic rows are preserved by the changes; compatibility with already-cached clients requires coordinated service-worker refresh because Ranked now requires round/action IDs, old Daily stats POST returns 410 and competitive client telemetry is ignored. All tests use disposable fixtures.
+
+## Final CI evidence
+
+Final CI on code commit `964195584f5c945e91eaba8f6ece147fb0caf90f`: [run 47686549842](https://github.com/real-kijmoshi/cotsozanuta/actions/runs/47686549842) completed SUCCESS. Clean install and npm audit (0 vulnerabilities); 19 unit, 5 HTTP and 10 Playwright tests passed, zero failures, two intentionally skipped duplicate mobile axe audits. All viewport smoke checks passed, including 404. Axe still reported 24 contrast nodes: home 3, leagues 1, duel 3, terms 9, privacy 8; ranking and discography zero, no critical violations in measured fixture views. Not full WCAG certification.
 
 ---
 

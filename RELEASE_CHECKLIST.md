@@ -9,7 +9,8 @@
 - [x] Extract page scripts/styles, remove executable inline scripts, improve responsive UI and accessible controls.
 - [x] Real isolated Express/better-sqlite3 integration, 19 unit + 5 HTTP tests pass.
 - [x] Remediate vulnerable dependency lock; clean npm ci and npm audit gate pass on final code.
-- [ ] Confirm latest Playwright run and resolve remaining axe findings; physical Safari keyboard/audio/VoiceOver.
+- [x] Latest Playwright smoke tests passed on Chromium desktop/mobile and WebKit iPhone emulation.
+- [ ] Resolve remaining axe contrast findings; physical Safari keyboard/audio/VoiceOver.
 - [ ] Full all-mode E2E, full 1v1 matches, disconnect/restart/failure stress, real provider callbacks and deployed proxy/security checks.
 - [ ] Decide durable live-duel state strategy; test crash/fault recovery; retain single process for Ranked store.
 - [ ] Verify older-client rollout, admin auth storage/session lifecycle and all account-change flows.
@@ -17,6 +18,10 @@
 - [ ] Deployment approval after evidence and staging acceptance; no main merge yet.
 
 CI: https://github.com/real-kijmoshi/cotsozanuta/actions/runs/47686549842
+
+## Final CI evidence
+
+Final CI on code commit `964195584f5c945e91eaba8f6ece147fb0caf90f`: [run 47686549842](https://github.com/real-kijmoshi/cotsozanuta/actions/runs/47686549842) completed SUCCESS. Clean install and npm audit (0 vulnerabilities); 19 unit, 5 HTTP and 10 Playwright tests passed, zero failures, two intentionally skipped duplicate mobile axe audits. All viewport smoke checks passed, including 404. Axe still reported 24 contrast nodes: home 3, leagues 1, duel 3, terms 9, privacy 8; ranking and discography zero, no critical violations in measured fixture views. Not full WCAG certification.
 
 ---
 

@@ -4,11 +4,15 @@ Code head: `964195584f5c945e91eaba8f6ece147fb0caf90f`. Node 22 on GitHub Actions
 
 - [Run 47686125936](https://github.com/real-kijmoshi/cotsozanuta/actions/runs/47686125936): 19/19 unit, 5/5 HTTP (includes parent test), Playwright 9 passed, 1 failed, 2 intentionally skipped (duplicate desktop-only audits). Failure: WebKit 404 horizontal overflow 17 px, including footer links and decorative background. Discography passed after its earlier failure. Axe audit detected homepage ARIA and contrast on several pages. Production dependency audit failed with 9 vulnerabilities.
 - [Run 47686419881](https://github.com/real-kijmoshi/cotsozanuta/actions/runs/47686419881): npm lock-refresh job succeeded and reported zero vulnerabilities. Candidate lock reviewed and committed, manifest dependencies unchanged. 404 layout/ARIA/contrast fixes in this code revision.
-- [Run 47686549842](https://github.com/real-kijmoshi/cotsozanuta/actions/runs/47686549842): final code head. Clean npm ci, dependency audit, unit tests and HTTP integration steps confirmed successful. Browser step is not yet confirmed at time of this entry; refer to job results for exact status.
+- [Run 47686549842](https://github.com/real-kijmoshi/cotsozanuta/actions/runs/47686549842): final code head. Clean npm ci, dependency audit, unit tests and HTTP integration steps confirmed successful. Browser step completed successfully; see final evidence below.
 
 Coverage: unit suites exercise ranked lifecycle, calendar/security, Daily persistence, signed identity and SQLite ranked state. HTTP tests cover identity, repeated Ranked/Survival actions, Daily, import, competitive telemetry, league ownership/privacy, duel authorization and mocked OAuth. Browser checks cover Daily text flow, all public view widths and two isolated contexts entering a duel. They are smoke/regression tests, not complete per-mode and full-match acceptance.
 
 Axe measures selected fixture views; navigation timings are local CI measurements, not public-site Core Web Vitals. No physical iPhone, real OAuth/music provider, production reverse proxy, real data migration/restore or high-load multiplayer test was run.
+
+## Final CI evidence
+
+Final CI on code commit `964195584f5c945e91eaba8f6ece147fb0caf90f`: [run 47686549842](https://github.com/real-kijmoshi/cotsozanuta/actions/runs/47686549842) completed SUCCESS. Clean install and npm audit (0 vulnerabilities); 19 unit, 5 HTTP and 10 Playwright tests passed, zero failures, two intentionally skipped duplicate mobile axe audits. All viewport smoke checks passed, including 404. Axe still reported 24 contrast nodes: home 3, leagues 1, duel 3, terms 9, privacy 8; ranking and discography zero, no critical violations in measured fixture views. Not full WCAG certification.
 
 ---
 

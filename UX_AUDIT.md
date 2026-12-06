@@ -2,9 +2,13 @@
 
 Preserved black/red music-first visual language and native HTML/CSS/JS. Page CSS/JS extracted without replacing frontend framework. Daily is primary, Endless/Ranked/1v1 remain distinct; personal ranking available. Autocomplete has accessible labels/options, keyboard controls, pointer handling; auth modal has focus management; reduced-motion support and offline/reconnect feedback improved.
 
-Browser smoke tests on Chromium desktop/mobile and WebKit iPhone 13 exercise Daily text game, route viewport widths and two-player lobby/ready. First WebKit run identified discography overflow (4 px); responsive fix passed subsequent run. Later run identified 404 overflow (17 px), specifically footer and decorative background; responsive wrapping and decoration bounds implemented, retest tracked in CI.
+Browser smoke tests on Chromium desktop/mobile and WebKit iPhone 13 exercise Daily text game, route viewport widths and two-player lobby/ready. First WebKit run identified discography overflow (4 px); responsive fix passed subsequent run. Later run identified 404 overflow (17 px), specifically footer and decorative background; responsive wrapping and decoration bounds implemented, retest passed final CI.
 
-Axe baseline from run 47686125936: homepage 1 critical aria-required-children node + 19 serious contrast nodes; ranking 4 contrast, leagues 1, duels 3, terms 12, privacy 11; discography zero violations. Replaced invalid tablist groups and improved text contrast, pending final audit comparison. Axe test is a report, not a zero-violations gate. Physical Safari keyboard/audio, VoiceOver, every modal state and every game mode remain unverified. Navigation timings from fixture pages do not certify live-site performance.
+Axe baseline from run 47686125936: homepage 1 critical aria-required-children node + 19 serious contrast nodes; ranking 4 contrast, leagues 1, duels 3, terms 12, privacy 11; discography zero violations. Replaced invalid tablist groups and improved text contrast, final audit comparison below. Axe test is a report, not a zero-violations gate. Physical Safari keyboard/audio, VoiceOver, every modal state and every game mode remain unverified. Navigation timings from fixture pages do not certify live-site performance.
+
+## Final CI evidence
+
+Final CI on code commit `964195584f5c945e91eaba8f6ece147fb0caf90f`: [run 47686549842](https://github.com/real-kijmoshi/cotsozanuta/actions/runs/47686549842) completed SUCCESS. Clean install and npm audit (0 vulnerabilities); 19 unit, 5 HTTP and 10 Playwright tests passed, zero failures, two intentionally skipped duplicate mobile axe audits. All viewport smoke checks passed, including 404. Axe still reported 24 contrast nodes: home 3, leagues 1, duel 3, terms 9, privacy 8; ranking and discography zero, no critical violations in measured fixture views. Not full WCAG certification.
 
 ---
 
