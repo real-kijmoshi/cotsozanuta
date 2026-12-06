@@ -6,8 +6,8 @@
       --line:rgba(255,255,255,0.07);
       --line2:rgba(255,255,255,0.13);
       --text:#f2e9e4;
-      --sub:rgba(242,233,228,0.38);
-      --sub2:rgba(242,233,228,0.16);
+      --sub:#b8ada7;
+      --sub2:#b8ada7;
       --red:#e31c12;
       --red-dim:rgba(227,28,18,0.22);
       --red-glow:rgba(227,28,18,0.4);
@@ -225,3 +225,14 @@
       .err-code{font-size:clamp(5rem,30vw,9rem)}
     }
   
+
+/* Keep decorative elements inside the viewport and preserve all footer links. */
+@media (max-width: 600px) {
+  #bg-year { right: 0; transform: none; max-width: 100%; overflow: hidden; }
+  #bg-tag { left: 0; transform: none; max-width: 100%; overflow: hidden; }
+  main { width: 100%; min-width: 0; padding: 48px 16px; }
+  footer { height: auto; min-height: 38px; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 16px; }
+  .ft-left { max-width: 100%; overflow-wrap: anywhere; }
+  .ft-right { width: 100%; min-width: 0; flex-wrap: wrap; gap: 8px 12px; }
+  .ft-right a { white-space: normal; }
+}

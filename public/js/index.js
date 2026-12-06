@@ -1515,7 +1515,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
         +'<span class="ss-title">&#9632;&nbsp; twoje statystyki</span>'
         +'<button id="stats-reset-btn" class="ss-reset-btn">usuń</button>'
       +'</div>'
-      +'<div class="ss-cat-tabs" role="tablist" aria-label="Kategoria statystyk">'
+      +'<div class="ss-cat-tabs" role="group" aria-label="Kategoria statystyk">'
         +'<button class="ss-cat-tab'+(statsCategory==='lyrics'?' active':'')+'" data-cat="lyrics">tekst</button>'
         +'<button class="ss-cat-tab'+(statsCategory==='audio'?' active':'')+'" data-cat="audio">audio</button>'
       +'</div>'

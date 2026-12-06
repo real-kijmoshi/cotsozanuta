@@ -1,6 +1,6 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
     :root{
-      --bg:#060404;--text:#f2e9e4;--sub:rgba(242,233,228,0.38);--sub2:rgba(242,233,228,0.16);
+      --bg:#060404;--text:#f2e9e4;--sub:#b8ada7;--sub2:#b8ada7;
       --red:#e31c12;--red-dim:rgba(227,28,18,0.22);--red-glow:rgba(227,28,18,0.4);
       --ok:#4fc85a;--mono:'Share Tech Mono',monospace;
       --display:'Anton',sans-serif;--cond:'Barlow Condensed',sans-serif;

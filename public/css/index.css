@@ -22,8 +22,8 @@
       --line:rgba(255,255,255,0.07);
       --line2:rgba(255,255,255,0.13);
       --text:#f2e9e4;
-      --sub:rgba(242,233,228,0.38);
-      --sub2:rgba(242,233,228,0.16);
+      --sub:#b8ada7;
+      --sub2:#b8ada7;
       --red:#e31c12;
       --red-dim:rgba(227,28,18,0.22);
       --red-glow:rgba(227,28,18,0.4);
@@ -313,7 +313,7 @@
     }
     .mc-desc{
       font-family:var(--mono);font-size:.68rem;letter-spacing:.05em;
-      color:rgba(242,233,228,0.5);line-height:1.65;display:block;flex:1;
+      color:#b8ada7;line-height:1.65;display:block;flex:1;
     }
     .mc-arrow{
       display:inline-block;
@@ -339,7 +339,7 @@
     .dc-ico{color:var(--red);display:flex}
     .dc-text{min-width:0;display:flex;flex-direction:column;gap:3px}
     .dc-name{font-family:var(--display);font-size:1.2rem;letter-spacing:.1em;text-transform:uppercase;line-height:1}
-    .dc-desc{font-family:var(--mono);font-size:.6rem;letter-spacing:.04em;color:rgba(242,233,228,0.5);line-height:1.5}
+    .dc-desc{font-family:var(--mono);font-size:.6rem;letter-spacing:.04em;color:#b8ada7;line-height:1.5}
     .dc-side{display:flex;align-items:center;gap:12px}
     .dc-live{display:none;align-items:center;gap:6px;font-family:var(--mono);font-size:.56rem;letter-spacing:.08em;color:var(--sub);white-space:nowrap}
     .dc-live.show{display:flex}
@@ -1079,7 +1079,7 @@
     #daily-stats.show{display:block}
     .ds-header{
       font-family:var(--mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;
-      color:rgba(242,233,228,0.45);margin-bottom:8px;display:flex;justify-content:space-between;
+      color:#b8ada7;margin-bottom:8px;display:flex;justify-content:space-between;
     }
     .ds-legend{
       display:flex;gap:14px;margin-bottom:10px;
@@ -1875,7 +1875,7 @@
 
     #daily-rank{width:100%;max-width:420px;margin-top:22px;display:none;text-align:left}
     #daily-rank.show{display:block;animation:cardIn .35s cubic-bezier(0.15,0,0,1) both}
-    .dr-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px;font-family:var(--mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(242,233,228,0.45)}
+    .dr-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px;font-family:var(--mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:#b8ada7}
     .dr-head b{color:var(--text);font-weight:normal}
     .dr-head b.gold{color:rgba(255,200,60,0.95)}
     .dr-row{display:grid;grid-template-columns:26px 1fr auto auto;gap:10px;align-items:baseline;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
