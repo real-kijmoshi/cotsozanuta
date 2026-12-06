@@ -19,6 +19,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm test
       - run: npm run test:integration
       - run: npm install --no-save --package-lock=false @playwright/test@1.58.2 @axe-core/playwright@4.10.2
@@ -32,17 +33,3 @@ jobs:
             playwright-report/
             test-results/
           if-no-files-found: ignore
-      - run: npm audit --omit=dev --audit-level=high
-        if: always()
-  refresh-lock:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: '22'
-      - run: npm audit fix --package-lock-only --ignore-scripts
-      - name: Export candidate lockfile for review
-        if: always()
-        run: node -e 'const s=JSON.stringify(JSON.parse(require("fs").readFileSync("package-lock.json","utf8"))); for(let i=0;i<s.length;i+=2000) console.log("LOCK_CHUNK "+JSON.stringify(s.slice(i,i+2000)))'
