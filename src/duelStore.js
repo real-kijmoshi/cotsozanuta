@@ -3,8 +3,8 @@ function makeDuelStore(db) {
     db.exec("CREATE TABLE IF NOT EXISTS active_duel_rooms (code TEXT PRIMARY KEY, updated_at INTEGER NOT NULL, state_json TEXT NOT NULL)");
     const put=db.prepare("INSERT INTO active_duel_rooms(code,updated_at,state_json) VALUES(?,?,?) ON CONFLICT(code) DO UPDATE SET updated_at=excluded.updated_at,state_json=excluded.state_json");
     const remove=db.prepare("DELETE FROM active_duel_rooms WHERE code=?");
-    const purge=db.prepare("DELETE FROM active_duel_rooms WHERE updated_at < ?");
-    const get=db.prepare("SELECT state_json,updated_at FROM active_duel_rooms ORDER BY updated_at DESC LIMIT ?");
+    const purge=db.prepare("DELETE FROM active_duel_rooms WHERE updated_at < ? AND json_extract(state_json,'$.pendingCompletion') IS NULL");
+    const get=db.prepare("SELECT state_json,updated_at FROM active_duel_rooms ORDER BY (json_extract(state_json,'$.pendingCompletion') IS NOT NULL) DESC, updated_at DESC LIMIT ?");
     function save(room, now=Date.now()) {
         const {timer,next,players,used,recovering,recoveryTimer,recoveryAt,...fields}=room;
         const clean={...fields,used:[...used],players:players.map(({streams,dcTimer,...p})=>p)};

@@ -13,6 +13,8 @@ test("duel checkpoints survive SQLite close/reopen without runtime handles",()=>
         const [room]=store.restore(0);
         assert.equal(room.matchId,"m");assert.equal(room.round.step,2);assert.equal(room.recoveryAt,123);assert.equal(room.players[0].score,2);assert.ok(room.used.has(101));
         assert.equal(room.timer,null);assert.equal(room.next,null);assert.equal(room.players[0].streams.size,0);
+        room.pendingCompletion={winner:0};store.save(room,123);
+        assert.equal(store.restore(9999).length,1,"unfinished result intent must survive TTL cleanup");
         store.remove("abc");assert.equal(store.restore(0).length,0);db.close();
     }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });

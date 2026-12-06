@@ -3,7 +3,14 @@ const assert = require("node:assert/strict");
 const http = require("node:http");
 function fixture() {
     process.env.NODE_ENV = "test";
-    process.env.CZS_DB_PATH = ":memory:";
+    const candidate=process.env.FIXTURE_DB_PATH;
+    if(candidate){
+        const path=require("node:path"),fs=require("node:fs"),os=require("node:os");
+        const dir=fs.realpathSync(path.dirname(candidate));
+        if(path.dirname(dir)!==fs.realpathSync(os.tmpdir())||!path.basename(dir).startsWith("czs-restart-")||path.basename(candidate)!=="fixture.sqlite")
+            throw new Error("Restart fixture DB must be inside a disposable czs-restart temp directory");
+        process.env.CZS_DB_PATH=path.join(dir,"fixture.sqlite");
+    }else process.env.CZS_DB_PATH=":memory:";
     process.env.GENIUS_ACCESS_TOKEN = "fixture-only";
     process.env.ADMIN_JWT_SECRET = "fixture-admin-secret-not-for-production-12345";
     process.env.GUEST_IDENTITY_SECRET = "fixture-guest-secret-not-for-production-12345";
@@ -67,11 +74,12 @@ function fixture() {
         app(req,res);
     });
     const duels=require("../src/duels");
+    duels.restoreRooms();
     return {server,db,duels,day:dayKey(),songs};
 }
 module.exports={fixture};
 if(require.main===module){
     const f=fixture();
-    f.server.listen(Number(process.env.FIXTURE_PORT||4173),"127.0.0.1",()=>console.log("fixture listening"));
-    process.on("SIGTERM",()=>{for(const r of f.duels.rooms.values())f.duels.destroy(r);f.server.close(()=>{f.db.raw.close();process.exit(0)});});
+    f.server.listen(Number(process.env.FIXTURE_PORT||4173),"127.0.0.1",()=>console.log("fixture listening "+f.server.address().port));
+    process.on("SIGTERM",()=>{f.duels.suspendAll();f.server.close(()=>{f.db.raw.close();process.exit(0)});});
 }
