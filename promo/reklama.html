@@ -111,6 +111,7 @@
   .s-modes span.on::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--red)}
   .s-hint{position:absolute;left:0;right:0;top:200px;text-align:center;font-family:'STM';font-size:9.5px;letter-spacing:.24em;color:var(--sub)}
   .s-words{position:absolute;left:14px;right:14px;top:236px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px}
+  .s-words i{display:block;height:58px;background:linear-gradient(#f2e9e4,#b9aea9);box-shadow:4px 4px 0 rgba(227,28,18,.55)}
   .s-words b{font-weight:400;font-size:62px;line-height:1.05;color:#f2e9e4;text-shadow:4px 4px 0 rgba(227,28,18,.55)}
   .s-in{position:absolute;left:12px;right:12px;bottom:14px;height:54px;display:flex;border:1px solid rgba(255,255,255,.16);border-left:3px solid var(--red);background:rgba(10,6,6,.98)}
   .s-in .f{flex:1;display:flex;align-items:center;padding:0 14px;position:relative}
@@ -228,15 +229,15 @@
       <div class="s-modes"><span><i></i>BEZ KOŃCA</span><span class="on"><i></i>DZIENNY</span><span><i></i>RANKINGOWY</span></div>
       <div class="hideat" style="--d:12">
         <div class="s-hint">WSKAZÓWKA DOSTĘPNA ZA 5 SŁÓW</div>
-        <div class="s-words"><b class="slam" style="--d:4.5">WRACAM</b><b class="slam" style="--d:6">TU</b><b class="slam" style="--d:7">POD</b><b class="slam" style="--d:8">BIT</b></div>
+        <div class="s-words"><i class="slam" style="--d:4.5;width:150px"></i><i class="slam" style="--d:6;width:70px"></i><i class="slam" style="--d:7;width:110px"></i><i class="slam" style="--d:8;width:130px"></i></div>
       </div>
       <div class="s-done show" style="--d:12">
         <div class="s-ok slam" style="--d:12">TRAFIONE!</div>
-        <div class="s-card rise" style="--d:12.4"><div class="cv"></div><div><b>NIC NIE MIJA</b><small>OTSOCHODZI</small></div></div>
+        <div class="s-card rise" style="--d:12.4"><div class="cv"></div><div><b>LUTY</b><small>OTSOCHODZI</small></div></div>
         <div class="s-stats rise" style="--d:13"><span class="r">4 SŁOWA</span><span>SERIA 7</span><span>+100 PKT</span></div>
       </div>
-      <div class="s-ac win" style="--d:10.4;--e:12"><div class="f"><i class="cv"></i><div><b>Nic nie mija</b><small>OTSOCHODZI</small></div></div></div>
-      <div class="s-in"><div class="f"><span class="ph hideat" style="--d:9">NAZWA PIOSENKI…</span><span class="typed" style="--d:9;--n:12;--dur:2.4">nic nie mija</span><span class="caret"></span></div>
+      <div class="s-ac win" style="--d:10.2;--e:12"><div class="f"><i class="cv"></i><div><b>Luty</b><small>OTSOCHODZI</small></div></div></div>
+      <div class="s-in"><div class="f"><span class="ph hideat" style="--d:9">NAZWA PIOSENKI…</span><span class="typed" style="--d:9;--n:4;--dur:1.2">luty</span><span class="caret"></span></div>
         <div class="btn press" style="--d:6">+1 SŁOWO</div></div>
       <i class="press" style="--d:7;position:absolute;right:12px;bottom:14px;width:104px;height:54px"></i>
       <i class="press" style="--d:8;position:absolute;right:12px;bottom:14px;width:104px;height:54px"></i>
@@ -275,11 +276,11 @@
       </div>
       <div class="s-done show" style="--d:24">
         <div class="s-ok slam" style="--d:24">TRAFIONE!</div>
-        <div class="s-card rise" style="--d:24.4"><div class="cv"></div><div><b>NIC NIE MIJA</b><small>OTSOCHODZI</small></div></div>
+        <div class="s-card rise" style="--d:24.4"><div class="cv"></div><div><b>BLOK</b><small>OTSOCHODZI</small></div></div>
         <div class="s-stats rise" style="--d:25"><span class="r">2.0 S</span><span>SERIA 8</span><span>+150 PKT</span></div>
       </div>
-      <div class="s-ac win" style="--d:22.6;--e:24"><div class="f"><i class="cv"></i><div><b>Nic nie mija</b><small>OTSOCHODZI</small></div></div></div>
-      <div class="s-in"><div class="f"><span class="ph hideat" style="--d:21.5">NAZWA PIOSENKI…</span><span class="typed" style="--d:21.5;--n:12;--dur:2">nic nie mija</span><span class="caret"></span></div>
+      <div class="s-ac win" style="--d:22.4;--e:24"><div class="f"><i class="cv"></i><div><b>BLOK</b><small>OTSOCHODZI</small></div></div></div>
+      <div class="s-in"><div class="f"><span class="ph hideat" style="--d:21.5">NAZWA PIOSENKI…</span><span class="typed" style="--d:21.5;--n:4;--dur:1">blok</span><span class="caret"></span></div>
         <div class="btn press" style="--d:18">+ DŹWIĘK</div></div>
       <i class="press" style="--d:20;position:absolute;right:12px;bottom:14px;width:104px;height:54px"></i>
       <div class="abs" id="confetti2"></div>
@@ -311,8 +312,8 @@
       </div>
       <div class="d-feed"><span class="win" style="--d:27;--e:28">ziomek: <b style="font-weight:400;color:#ff6b5e">pudło ✗</b></span>
         <span class="win" style="--d:28;--e:30;color:var(--ok)">TWOJA RUNDA · 1.8 S</span></div>
-      <div class="s-ac win" style="--d:27.6;--e:28"><div class="f"><i class="cv"></i><div><b>Nic nie mija</b><small>OTSOCHODZI</small></div></div></div>
-      <div class="s-in"><div class="f"><span class="ph hideat" style="--d:27">WPISZ TYTUŁ…</span><span class="typed" style="--d:27;--n:7;--dur:.6">nic nie</span><span class="caret"></span></div></div>
+      <div class="s-ac win" style="--d:27.6;--e:28"><div class="f"><i class="cv"></i><div><b>Ból</b><small>OTSOCHODZI</small></div></div></div>
+      <div class="s-in"><div class="f"><span class="ph hideat" style="--d:27">WPISZ TYTUŁ…</span><span class="typed" style="--d:27;--n:2;--dur:.4">bó</span><span class="caret"></span></div></div>
       <div class="d-end pop" style="--d:29"><div class="v">WYGRANA</div><div class="s">3 : 2</div></div>
     </div></div></div>
     <div class="cap-bot">
