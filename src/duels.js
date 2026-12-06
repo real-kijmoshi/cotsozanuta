@@ -1,6 +1,5 @@
 // ── Live 1 vs 1 duels ────────────────────────────────────────────
-// Matches live in memory (like ranked sessions); only finished duels are
-// stored. Both players get the same song at the same moment, the server
+// Active matches are checkpointed in SQLite; one Node writer owns timers. Both players get the same song at the same moment, the server
 // reveals words (or longer audio fragments) on a fixed clock, and the first
 // correct guess takes the round. A miss locks you out for a moment.
 //
@@ -9,6 +8,9 @@
 const crypto = require("crypto");
 const genius = require("../utils/genius");
 const { s } = require("../utils/social");
+const { raw } = require("../utils/db");
+const { makeDuelStore } = require("./duelStore");
+const store = makeDuelStore(raw);
 const state = require("./state");
 const achievements = require("./achievements");
 const { pickSong } = require("./songPicker");
@@ -57,7 +59,8 @@ function snapshot(room, idx) {
         you: idx,
         target: CFG.target,
         maxRounds: CFG.maxRounds,
-        now,
+        now: room.recovering ? room.recoveryAt : now,
+        recovering: !!room.recovering,
         players: room.players.map(p => ({
             name: p.name, verified: !!p.userId, score: p.score,
             connected: p.streams.size > 0, ready: p.ready, rematch: p.rematch, gone: !!p.gone,
@@ -90,6 +93,7 @@ function send(res, event, data) {
 
 function push(room) {
     room.lastActivity = Date.now();
+    if (!room.recovering) store.save(room);
     room.players.forEach((p, i) => {
         if (!p.streams.size) return;
         const snap = snapshot(room, i);
@@ -135,13 +139,45 @@ function findPlayer(room, token) {
     return room.players.findIndex(p => p.token === token);
 }
 
-function destroy(room) {
+function destroy(room, {preserve=false} = {}) {
+    if (!preserve) store.remove(room.code);
+    rooms.delete(room.code); // detach callbacks must not schedule forfeits
+    if (room.recoveryTimer) clearTimeout(room.recoveryTimer);
     clearTimer(room);
     for (const p of room.players) {
         if (p.dcTimer) clearTimeout(p.dcTimer);
         for (const res of p.streams) { try { res.end(); } catch { /* ignore */ } }
     }
-    rooms.delete(room.code);
+}
+
+function suspendAll() {
+    for (const room of rooms.values()) destroy(room,{preserve:true});
+}
+
+function restoreRooms() {
+    for (const room of store.restore(Date.now()-CFG.idleTtlMs,CFG.maxRooms)) {
+        if (rooms.has(room.code) || !room.players.length) continue;
+        rooms.set(room.code,room);
+        if (!["countdown","round","between"].includes(room.status)) continue;
+        room.recovering=true;
+        room.recoveryTimer=setTimeout(()=>{
+            if (!room.recovering || !rooms.has(room.code)) return;
+            room.recovering=false;
+            finish(room,{error:"Nie udało się wznowić pojedynku po restarcie"});
+        },60000);
+    }
+}
+
+function resumeRecovered(room) {
+    if (!room.recovering || !room.players.every(p=>p.streams.size>0)) return;
+    clearTimeout(room.recoveryTimer);room.recoveryTimer=null;
+    const shift=Math.max(0,Date.now()-room.recoveryAt);
+    room.recovering=false;
+    if (room.phaseEndsAt) room.phaseEndsAt+=shift;
+    if (room.round) room.round.startedAt+=shift;
+    for(const p of room.players) if(p.lockedUntil>0) p.lockedUntil+=shift;
+    if (room.status==="round") scheduleStep(room);
+    else {prefetch(room);at(room,Math.max(0,room.phaseEndsAt-Date.now()),()=>startRound(room));}
 }
 
 function quickMatch(type, key) {
@@ -240,6 +276,8 @@ function endRound(room, winnerIdx) {
 
 function finish(room, { forfeitBy = -1, error = null }) {
     if (room.status === "done") return;
+    if (room.recoveryTimer) clearTimeout(room.recoveryTimer);
+    room.recovering=false;
     clearTimer(room);
     room.round = null;
     room.next = null;
@@ -252,8 +290,11 @@ function finish(room, { forfeitBy = -1, error = null }) {
     // Store real matches only (both players, at least one round or a forfeit mid-match).
     if (a && b && !error && (room.roundNo > 0 || forfeitBy >= 0)) {
         try {
-            s.insertDuel.run(room.code, room.type, a.userId, a.name, a.score, b.userId, b.name, b.score,
-                winner + 1, forfeitBy >= 0 ? 1 : 0, room.roundNo, Date.now(), room.matchId);
+            raw.transaction(()=>{
+                s.insertDuel.run(room.code, room.type, a.userId, a.name, a.score, b.userId, b.name, b.score,
+                    winner + 1, forfeitBy >= 0 ? 1 : 0, room.roundNo, Date.now(), room.matchId);
+                store.save(room);
+            })();
             if (winner >= 0) {
                 const w = room.players[winner], l = room.players[1 - winner];
                 if (w.userId) {
@@ -261,7 +302,7 @@ function finish(room, { forfeitBy = -1, error = null }) {
                     if (unlocked.length) for (const res of w.streams) send(res, "achievements", unlocked);
                 }
             }
-        } catch (e) { console.error("[duels] save:", e.message); }
+        } catch (e) { console.error("[duels] save:", e.message); room.result.error="Nie udało się zapisać wyniku"; }
     }
     push(room);
 }
@@ -276,6 +317,7 @@ function setReady(room, idx, ready) {
 }
 
 function guess(room, idx, guessId, guessTitle) {
+    if (room.recovering) return { error: "Oczekiwanie na wznowienie pojedynku" };
     if (room.status !== "round" || !room.round) return { error: "Runda nie trwa" };
     const p = room.players[idx];
     const now = Date.now();
@@ -333,11 +375,12 @@ function attachStream(room, idx, res) {
         try { oldest.end(); } catch { /* ignore */ }
     }
     p.streams.add(res);
+    resumeRecovered(room);
     if (p.dcTimer) { clearTimeout(p.dcTimer); p.dcTimer = null; }
     push(room);
     return () => {
         p.streams.delete(res);
-        if (p.streams.size || !rooms.has(room.code) || p.gone) return;
+        if (p.streams.size || !rooms.has(room.code) || p.gone || room.recovering) return;
         push(room); // opponent sees "rozłączony"
         p.dcTimer = setTimeout(() => {
             p.dcTimer = null;
@@ -387,5 +430,5 @@ setInterval(() => {
 
 module.exports = {
     CFG, rooms, stats, touchViewer, dropViewer, createRoom, addPlayer, findPlayer, quickMatch, snapshot, send,
-    attachStream, setReady, guess, rematch, leave, destroy,
+    attachStream, setReady, guess, rematch, leave, destroy, suspendAll, restoreRooms,
 };

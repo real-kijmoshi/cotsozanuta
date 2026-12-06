@@ -169,13 +169,14 @@ async function boot() {
   // ── Phase 4: start real server on same port ───────────────────
   startSessionCleanup();
   const app = createApp();
+  require("./src/duels").restoreRooms();
   const server = app.listen(PORT, () => {
     log.info(`Server is running on port ${PORT}`);
   });
 
   function shutdown(signal) {
     log.info(`${signal} received — shutting down gracefully`);
-    for (const room of require("./src/duels").rooms.values()) require("./src/duels").destroy(room);
+    require("./src/duels").suspendAll();
     genius.flushSongCache();
     server.close(() => { log.info("HTTP server closed"); process.exit(signal === "SIGTERM" || signal === "SIGINT" ? 0 : 1); });
     setTimeout(() => { log.error("Forced exit"); process.exit(1); }, 10_000).unref();

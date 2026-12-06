@@ -4,7 +4,7 @@
 //   GET  /stats?watch=1                            → { online, waiting: {tekst, audio}, playing }
 //   GET  /:code                                    → room preview (for the join screen)
 //   POST /:code/join      { name? }                → { token }
-//   GET  /:code/events?token=                      → SSE: "state" snapshots, "miss", "achievements"
+//   GET  /:code/events                             → SSE: "state" snapshots, "miss", "achievements"
 //   POST /:code/ready     { token, ready }
 //   POST /:code/guess     { token, guessId }
 //   POST /:code/rematch   { token }
@@ -34,7 +34,7 @@ function identity(req, res) {
 function withPlayer(req, res) {
     const room = duels.rooms.get(codeOf(req));
     if (!room) { res.status(404).json({ error: "Pokój nie istnieje albo wygasł" }); return null; }
-    const token = String(req.body?.token || req.query.token || "");
+    const token = String(req.body?.token || "");
     const key = auth.playerKey(req);
     const idx = token ? duels.findPlayer(room, token)
         : req.method === "GET" ? room.players.findIndex(p => p.key === key && !p.gone) : -1;

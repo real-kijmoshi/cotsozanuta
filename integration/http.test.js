@@ -80,6 +80,20 @@ test("isolated HTTP production-route regression matrix", async t=>{
         assert.equal((await b.post("/api/duels/"+code+"/ready",{token:joined.data.token})).status,200);
         assert.equal((await a.post("/api/duels/"+code+"/ready",{token})).status,200);
         assert.equal(f.duels.rooms.get(code).status,"countdown");
+        const matchId=f.duels.rooms.get(code).matchId;
+        f.duels.suspendAll();
+        assert.equal(f.duels.rooms.size,0);
+        f.duels.restoreRooms();
+        const restored=f.duels.rooms.get(code);
+        assert.equal(restored.matchId,matchId);assert.equal(restored.recovering,true);
+        assert.equal(restored.players[0].token,token);
+        const fake=()=>({write(){},end(){}});
+        const detachA=f.duels.attachStream(restored,0,fake());
+        assert.equal(restored.recovering,true);
+        const detachB=f.duels.attachStream(restored,1,fake());
+        assert.equal(restored.recovering,false);
+        assert.equal(restored.status,"countdown");
+        detachA();detachB();
     });
     await t.test("Discord mock callback accepts issued state and rejects forged state",async()=>{
         const c=browser(); await c.get("/api/auth/me");
