@@ -1,10 +1,10 @@
 name: Beta production readiness
 on:
   push:
-    branches: [beta-2.0.1]
+    branches: [beta-2.0.1, beta-2.0.2]
     paths-ignore: ['**.md']
   pull_request:
-    branches: [beta-2.0.1]
+    branches: [beta-2.0.1, beta-2.0.2]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,7 @@ jobs:
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
       - run: npm test
+      - run: ffmpeg -version && ffprobe -version
       - run: npm run test:integration
       - run: npm install --no-save --package-lock=false @playwright/test@1.58.2 @axe-core/playwright@4.10.2
       - run: npx playwright install --with-deps chromium webkit

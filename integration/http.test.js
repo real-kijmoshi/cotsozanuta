@@ -1,6 +1,7 @@
 const { test }=require("node:test");
 const assert=require("node:assert/strict");
 const { randomUUID }=require("node:crypto");
+const {spawnSync}=require("node:child_process");
 const { fixture }=require("../scripts/fixture-app");
 
 test("isolated HTTP production-route regression matrix", async t=>{
@@ -66,13 +67,36 @@ test("isolated HTTP production-route regression matrix", async t=>{
         const audio=await b.post("/api/daily/start",{date:f.day,type:"audio"});assert.equal(audio.status,200);assert.ok(audio.data.deezer);assert.equal(audio.data.state,"playing");
         assert.match(audio.data.deezer,/^\/api\/daily\/audio\?/);assert.equal((await a.get(audio.data.deezer)).status,403);
         assert.equal((await b.get(audio.data.deezer.replace("step=0","step=6"))).status,403);
+        async function clipDuration(browser,path){
+            const r=await fetch(url+path,{headers:{cookie:[...browser.jar].map(([k,v])=>k+"="+v).join("; "),Range:"bytes=0-999999"}});
+            assert.equal(r.status,200);assert.equal(r.headers.get("content-type"),"audio/mpeg");assert.match(r.headers.get("cache-control"),/no-store/);
+            const bytes=Buffer.from(await r.arrayBuffer());
+            const decoded=spawnSync("ffmpeg",["-hide_banner","-loglevel","error","-i","pipe:0","-f","s16le","-ac","1","-ar","8000","pipe:1"],{input:bytes,maxBuffer:1024*1024});
+            assert.equal(decoded.status,0,decoded.stderr.toString());
+            return decoded.stdout.length/16000;
+        }
+        const duration=await clipDuration(b,audio.data.deezer);assert.ok(duration>=0.95&&duration<1.2,"initial duration "+duration);
         const revealBody={date:f.day,type:"audio",target:1};
         const first=await b.post("/api/daily/reveal",revealBody);assert.equal(first.data.revealed,1);
         const duplicate=await b.post("/api/daily/reveal",revealBody);assert.equal(duplicate.data.revealed,1);
         assert.equal((await b.post("/api/daily/reveal",{...revealBody,target:3})).status,409);
         const resumed=await b.post("/api/daily/start",{date:f.day,type:"audio"});assert.equal(resumed.data.revealed,1);
+        const longer=await clipDuration(b,resumed.data.deezer);assert.ok(longer>=1.95&&longer<2.2,"extended duration "+longer);
         assert.equal((await b.get("/api/game/endless")).status,200);
         assert.equal((await b.get("/api/game/audio/endless")).status,200);
+        const ranked=await b.post("/api/ranked/start",{mode:"survival",gameType:"audio"});
+        const sid=ranked.data.sessionId;
+        const round=await b.get("/api/ranked/song?sessionId="+sid);
+        assert.equal(round.status,200);assert.match(round.data.deezer,/^\/api\/ranked\/audio\?/);assert.equal(round.data.audioStep,0);
+        assert.equal((await a.get(round.data.deezer)).status,403);
+        assert.equal((await b.get(round.data.deezer.replace("step=0","step=6"))).status,403);
+        assert.ok(await clipDuration(b,round.data.deezer)<1.2);
+        const unlock={sessionId:sid,roundId:round.data.roundId,target:1};
+        const more=await b.post("/api/ranked/audio/reveal",unlock);assert.equal(more.data.revealed,1);
+        assert.equal((await b.post("/api/ranked/audio/reveal",unlock)).data.revealed,1);
+        assert.equal((await b.post("/api/ranked/audio/reveal",{...unlock,target:3})).status,409);
+        const again=await b.get("/api/game/endless?sessionId="+sid);assert.equal(again.data.audioStep,1);
+        assert.ok(await clipDuration(b,again.data.deezer)<2.2);
     });
     await t.test("duel token is not transferable between two authenticated clients",async()=>{
         const created=await a.post("/api/duels",{type:"tekst"});assert.equal(created.status,200);
