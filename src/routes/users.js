@@ -70,6 +70,17 @@ router.get("/:username", socialLimiter, (req, res) => {
             ranked: s.userBests.all(u.id).map(r => ({ mode: r.mode, gameType: r.game_type, best: r.best, runs: r.runs })),
             seasons: seasonPlacements(u.id),
             achievements: achievements.forUser(u.id),
+            duels: (() => {
+                const a = s.userDuelAgg.get({ u: u.id });
+                return {
+                    played: a.played || 0, wins: a.wins || 0, draws: a.draws || 0,
+                    losses: (a.played || 0) - (a.wins || 0) - (a.draws || 0),
+                    recent: s.userDuelsRecent.all({ u: u.id }).map(r => ({
+                        type: r.game_type, at: r.finished_at, forfeit: !!r.forfeit, result: r.result,
+                        score: [r.my_score, r.opp_score], opponent: r.opp_name, opponentVerified: r.opp_user != null,
+                    })),
+                };
+            })(),
         });
     } catch (e) {
         console.error("[users] profile:", e.message);

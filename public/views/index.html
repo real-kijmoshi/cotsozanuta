@@ -389,6 +389,19 @@
     .mode-card:nth-child(1){animation:cardIn .38s .04s cubic-bezier(0.15,0,0,1) both}
     .mode-card:nth-child(2){animation:cardIn .38s .11s cubic-bezier(0.15,0,0,1) both}
     .mode-card:nth-child(3){animation:cardIn .38s .18s cubic-bezier(0.15,0,0,1) both}
+    #duel-card{
+      display:flex;align-items:center;gap:14px;width:100%;max-width:640px;margin-top:12px;padding:14px 20px;
+      background:rgba(10,6,6,0.85);border:1px solid rgba(255,255,255,0.06);border-left:2px solid var(--red);
+      text-decoration:none;color:var(--text);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+      transition:border-color .2s,background .2s;animation:cardIn .38s .25s cubic-bezier(0.15,0,0,1) both;
+    }
+    #duel-card:hover{border-color:rgba(227,28,18,0.45);background:rgba(18,10,10,0.95)}
+    #duel-card:hover .dc-arrow{transform:translateX(5px);opacity:1}
+    .dc-ico{color:var(--red);display:flex;flex-shrink:0}
+    .dc-name{font-family:var(--display);font-size:1.2rem;letter-spacing:.1em;text-transform:uppercase;flex-shrink:0}
+    .dc-desc{font-family:var(--mono);font-size:.62rem;letter-spacing:.05em;color:rgba(242,233,228,0.5);flex:1;min-width:0;text-align:left}
+    .dc-arrow{font-family:var(--mono);font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--red);opacity:.4;transition:transform .18s,opacity .18s;flex-shrink:0}
+    @media(max-width:600px){#duel-card{margin-top:8px;padding:12px 14px;gap:10px}.dc-name{font-size:1rem}.dc-desc{font-size:.56rem}.dc-arrow{display:none}}
 
     #settings-btn{
       background:none;border:1px solid var(--line2);
@@ -2023,6 +2036,13 @@
             <span class="qs-mode-desc">Zgaduj piosenkę po dźwięku. Dostępny w trybach <b>Bez końca</b>, <b>Dziennym</b> i <b>Rankingowym</b>. Przełączasz go przełącznikiem Tekst / Audio nad trybami gry.</span>
           </div>
         </div>
+        <div class="qs-mode-row">
+          <span class="qs-mode-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M9.5 6.5L13 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="M7 17l-3 3"/></svg></span>
+          <div class="qs-mode-body">
+            <span class="qs-mode-name">1 vs 1</span>
+            <span class="qs-mode-desc">Pojedynek na żywo: ta sama piosenka dla dwóch graczy, <b>kto pierwszy zgadnie, bierze rundę</b>. Gra do 3 wygranych &mdash; z losowym rywalem albo znajomym z linku.</span>
+          </div>
+        </div>
       </div>
     </div>
     <div class="qs-divider"></div>
@@ -2166,6 +2186,12 @@
         <span class="mc-arrow">zagraj &#8594;</span>
       </button>
     </div>
+    <a id="duel-card" href="/pojedynek">
+      <span class="dc-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/><path d="M9.5 6.5L13 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="M7 17l-3 3"/><path d="M3 19l2 2"/></svg></span>
+      <span class="dc-name">1 vs 1</span>
+      <span class="dc-desc">pojedynek na żywo &mdash; ta sama piosenka, kto pierwszy</span>
+      <span class="dc-arrow">zagraj &#8594;</span>
+    </a>
     <div id="splash-account"></div>
     <div id="splash-stats"></div>
     <div id="splash-leaderboard">
@@ -2302,6 +2328,7 @@
   <span class="ft-right" style="display:flex;align-items:center;gap:16px">
     <a class="ft-link" href="/discografia">Dyskografia</a>
     <a class="ft-link" href="/ranking">Ranking</a>
+    <a class="ft-link" href="/pojedynek">1 vs 1</a>
     <a class="ft-link" href="/ligi">Ligi</a>
     <a class="ft-link" href="/regulamin">Regulamin</a>
     <a class="ft-link" href="/polityka-prywatnosci">Prywatność</a>

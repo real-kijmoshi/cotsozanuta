@@ -25,6 +25,9 @@ const DEFS = [
     { code: "survival_15", icon: "🛡️", name: "Nie do zdarcia",    desc: "Seria 15 w trybie survival" },
     { code: "league",      icon: "🤝", name: "Ekipa",             desc: "Dołącz do ligi lub ją załóż" },
     { code: "challenger",  icon: "⚔️", name: "Pojedynek",         desc: "Pokonaj kogoś w wyzwaniu" },
+    { code: "duel_win",    icon: "🥊", name: "Pierwsza krew",     desc: "Wygraj pojedynek 1 vs 1" },
+    { code: "duel_10",     icon: "🏆", name: "Król ringu",        desc: "Wygraj 10 pojedynków 1 vs 1" },
+    { code: "duel_clean",  icon: "🧹", name: "Do zera",           desc: "Wygraj pojedynek 3:0" },
 ];
 const BY_CODE = Object.fromEntries(DEFS.map(d => [d.code, d]));
 
@@ -57,7 +60,7 @@ function unlock(userId, codes) {
     return fresh;
 }
 
-// ctx: { daily: { rank }, ranked: { mode, score }, league: true, challenge: true }
+// ctx: { daily: { rank }, ranked: { mode, score }, league: true, challenge: true, duel: { clean } }
 function check(userId, ctx = {}) {
     if (!userId) return [];
     const codes = [];
@@ -88,6 +91,12 @@ function check(userId, ctx = {}) {
         if (ctx.league) codes.push("league");
         if (ctx.challenge && s.chWins.get(userId, userId).n > 0) codes.push("challenger");
         if (ctx.welcome) codes.push("welcome");
+        if (ctx.duel) {
+            const wins = s.userDuelAgg.get({ u: userId }).wins || 0;
+            if (wins >= 1) codes.push("duel_win");
+            if (wins >= 10) codes.push("duel_10");
+            if (ctx.duel.clean) codes.push("duel_clean");
+        }
     } catch (e) {
         console.error("[achievements] check failed:", e.message);
     }

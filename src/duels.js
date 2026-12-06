@@ -1,0 +1,362 @@
+// ── Live 1 vs 1 duels ────────────────────────────────────────────
+// Matches live in memory (like ranked sessions); only finished duels are
+// stored. Both players get the same song at the same moment, the server
+// reveals words (or longer audio fragments) on a fixed clock, and the first
+// correct guess takes the round. A miss locks you out for a moment.
+//
+// Clients follow a room over Server-Sent Events: every change pushes a full,
+// per-player snapshot ("state"), plus small "miss" / "achievements" events.
+const crypto = require("crypto");
+const genius = require("../utils/genius");
+const { s } = require("../utils/social");
+const state = require("./state");
+const achievements = require("./achievements");
+const { pickSong } = require("./songPicker");
+
+const CFG = {
+    target: 3,              // first to 3 rounds
+    maxRounds: 9,           // hard stop → higher score wins (or draw)
+    countdownMs: 3000,
+    betweenMs: 4500,
+    lockMs: 2500,           // after a wrong guess
+    graceMs: 20000,         // disconnect grace before forfeit / leaving the lobby
+    tekst: { stepMs: 3000, steps: 10, limitMs: 40000 },
+    audio: { stepMs: 6000, steps: 7, limitMs: 48000 },
+    maxRooms: 500,
+    maxStreamsPerPlayer: 3,
+    lobbyTtlMs: 15 * 60000,
+    idleTtlMs: 30 * 60000,
+};
+
+const rooms = new Map();
+
+const newCode = () => {
+    const abc = "abcdefghjkmnpqrstuvwxyz23456789";
+    for (;;) {
+        let c = "";
+        for (const b of crypto.randomBytes(6)) c += abc[b % abc.length];
+        if (!rooms.has(c)) return c;
+    }
+};
+
+function lyricWords(lyrics) {
+    return String(lyrics || "").replace(/\[[^\]]*\]/g, " ").split(/\s+/).filter(Boolean);
+}
+
+// ── snapshot / push ──────────────────────────────────────────────
+function snapshot(room, idx) {
+    const r = room.round;
+    const now = Date.now();
+    const out = {
+        code: room.code,
+        type: room.type,
+        public: room.public,
+        status: room.status,
+        you: idx,
+        target: CFG.target,
+        maxRounds: CFG.maxRounds,
+        now,
+        players: room.players.map(p => ({
+            name: p.name, verified: !!p.userId, score: p.score,
+            connected: p.streams.size > 0, ready: p.ready, rematch: p.rematch, gone: !!p.gone,
+        })),
+        countdownEndsAt: room.status === "countdown" ? room.phaseEndsAt : null,
+        nextAt: room.status === "between" ? room.phaseEndsAt : null,
+        roundNo: room.roundNo,
+        last: room.last,
+        result: room.result,
+    };
+    if (r && room.status === "round") {
+        const cfg = CFG[room.type];
+        out.round = {
+            step: r.step,
+            steps: cfg.steps,
+            stepMs: cfg.stepMs,
+            startedAt: r.startedAt,
+            endsAt: r.startedAt + cfg.limitMs,
+            lockedUntil: room.players[idx] ? room.players[idx].lockedUntil : 0,
+        };
+        if (room.type === "audio") out.round.deezer = r.deezer;
+        else out.round.words = r.words.slice(0, r.step + 1);
+    }
+    return out;
+}
+
+function send(res, event, data) {
+    try { res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); } catch { /* closed */ }
+}
+
+function push(room) {
+    room.lastActivity = Date.now();
+    room.players.forEach((p, i) => {
+        if (!p.streams.size) return;
+        const snap = snapshot(room, i);
+        for (const res of p.streams) send(res, "state", snap);
+    });
+}
+function pushEvent(room, event, data) {
+    for (const p of room.players) for (const res of p.streams) send(res, event, data);
+}
+
+// ── room lifecycle ───────────────────────────────────────────────
+function clearTimer(room) { if (room.timer) { clearTimeout(room.timer); room.timer = null; } }
+function at(room, ms, fn) { clearTimer(room); room.timer = setTimeout(fn, ms); }
+
+function createRoom({ type, isPublic }) {
+    if (rooms.size >= CFG.maxRooms) return null;
+    const room = {
+        code: newCode(), type: type === "audio" ? "audio" : "tekst", public: !!isPublic,
+        status: "lobby", players: [], round: null, roundNo: 0, last: null, result: null,
+        used: new Set(), timer: null, phaseEndsAt: null, next: null,
+        createdAt: Date.now(), lastActivity: Date.now(),
+    };
+    rooms.set(room.code, room);
+    return room;
+}
+
+function addPlayer(room, { key, userId, name }) {
+    const existing = room.players.find(p => p.key === key && !p.gone);
+    if (existing) return existing;
+    if (room.players.length >= 2 || room.status !== "lobby") return null;
+    const p = {
+        token: crypto.randomBytes(18).toString("hex"), key, userId: userId || null, name,
+        score: 0, ready: false, rematch: false, lockedUntil: 0, streams: new Set(), dcTimer: null, gone: false,
+    };
+    room.players.push(p);
+    // Second player in → both have to press "gotowy".
+    push(room);
+    return p;
+}
+
+function findPlayer(room, token) {
+    if (!room || !token) return -1;
+    return room.players.findIndex(p => p.token === token);
+}
+
+function destroy(room) {
+    clearTimer(room);
+    for (const p of room.players) {
+        if (p.dcTimer) clearTimeout(p.dcTimer);
+        for (const res of p.streams) { try { res.end(); } catch { /* ignore */ } }
+    }
+    rooms.delete(room.code);
+}
+
+function quickMatch(type, key) {
+    for (const room of rooms.values()) {
+        if (room.public && room.type === type && room.status === "lobby" && room.players.length === 1
+            && room.players[0].key !== key && room.players[0].streams.size > 0) return room;
+    }
+    return null;
+}
+
+// ── match flow ───────────────────────────────────────────────────
+function prefetch(room) {
+    const requireAudio = room.type === "audio";
+    room.next = (async () => {
+        for (let i = 0; i < 4; i++) {
+            const picked = await pickSong(state.otsochodziId, { usedSongs: room.used, requireAudio });
+            if (!picked) return null;
+            const info = picked.moreSongInfo;
+            if (requireAudio) {
+                const deezer = await genius.resolveDeezerPreview(info.deezerId);
+                if (!deezer) { room.used.add(picked.song.id); continue; }
+                return { songId: picked.song.id, info, deezer };
+            }
+            const words = lyricWords(info.lyrics);
+            if (words.length < 12) { room.used.add(picked.song.id); continue; }
+            const start = Math.floor(Math.random() * (words.length - 11));
+            return { songId: picked.song.id, info, words: words.slice(start, start + CFG.tekst.steps) };
+        }
+        return null;
+    })().catch(e => { console.error("[duels] pick:", e.message); return null; });
+}
+
+function startMatch(room) {
+    room.players.forEach(p => { p.score = 0; p.ready = false; p.rematch = false; p.lockedUntil = 0; });
+    room.roundNo = 0; room.last = null; room.result = null;
+    room.status = "countdown";
+    room.phaseEndsAt = Date.now() + CFG.countdownMs;
+    prefetch(room);
+    at(room, CFG.countdownMs, () => startRound(room));
+    push(room);
+}
+
+async function startRound(room) {
+    if (!rooms.has(room.code) || room.status === "done") return;
+    const pick = room.next ? await room.next : null;
+    room.next = null;
+    if (!rooms.has(room.code) || room.status === "done") return;
+    if (!pick) return finish(room, { error: "Nie udało się wylosować piosenki" });
+    room.used.add(pick.songId);
+    room.roundNo++;
+    room.players.forEach(p => { p.lockedUntil = 0; });
+    room.round = { ...pick, step: 0, startedAt: Date.now() };
+    room.status = "round";
+    scheduleStep(room);
+    push(room);
+}
+
+function scheduleStep(room) {
+    const cfg = CFG[room.type];
+    const r = room.round;
+    const nextStepAt = r.startedAt + (r.step + 1) * cfg.stepMs;
+    const endAt = r.startedAt + cfg.limitMs;
+    if (r.step + 1 < cfg.steps && nextStepAt < endAt) {
+        at(room, Math.max(0, nextStepAt - Date.now()), () => { r.step++; scheduleStep(room); push(room); });
+    } else {
+        at(room, Math.max(0, endAt - Date.now()), () => endRound(room, -1));
+    }
+}
+
+function songCard(r) {
+    return {
+        songId: r.songId, title: r.info.title, cover: r.info.cover || null,
+        artists: r.info.artists || [], featured: r.info.featured || [],
+    };
+}
+
+function endRound(room, winnerIdx) {
+    const r = room.round;
+    if (!r || room.status !== "round") return;
+    clearTimer(room);
+    if (winnerIdx >= 0) room.players[winnerIdx].score++;
+    room.last = {
+        n: room.roundNo, winner: winnerIdx, song: songCard(r),
+        ms: winnerIdx >= 0 ? Date.now() - r.startedAt : null, step: r.step,
+    };
+    room.round = null;
+    const top = Math.max(...room.players.map(p => p.score));
+    if (top >= CFG.target || room.roundNo >= CFG.maxRounds) return finish(room, {});
+    room.status = "between";
+    room.phaseEndsAt = Date.now() + CFG.betweenMs;
+    prefetch(room);
+    at(room, CFG.betweenMs, () => startRound(room));
+    push(room);
+}
+
+function finish(room, { forfeitBy = -1, error = null }) {
+    clearTimer(room);
+    room.round = null;
+    room.next = null;
+    room.status = "done";
+    const [a, b] = room.players;
+    let winner;
+    if (forfeitBy >= 0) winner = forfeitBy === 0 ? 1 : 0;
+    else winner = !b || a.score === b.score ? -1 : a.score > b.score ? 0 : 1;
+    room.result = { winner, forfeit: forfeitBy >= 0, error };
+    // Store real matches only (both players, at least one round or a forfeit mid-match).
+    if (a && b && !error && (room.roundNo > 0 || forfeitBy >= 0)) {
+        try {
+            s.insertDuel.run(room.code, room.type, a.userId, a.name, a.score, b.userId, b.name, b.score,
+                winner + 1, forfeitBy >= 0 ? 1 : 0, room.roundNo, Date.now());
+            if (winner >= 0) {
+                const w = room.players[winner], l = room.players[1 - winner];
+                if (w.userId) {
+                    const unlocked = achievements.check(w.userId, { duel: { clean: w.score >= CFG.target && l.score === 0 } });
+                    if (unlocked.length) for (const res of w.streams) send(res, "achievements", unlocked);
+                }
+            }
+        } catch (e) { console.error("[duels] save:", e.message); }
+    }
+    push(room);
+}
+
+// ── player actions ───────────────────────────────────────────────
+function setReady(room, idx, ready) {
+    if (room.status !== "lobby") return { error: "Mecz już trwa" };
+    room.players[idx].ready = !!ready;
+    if (room.players.length === 2 && room.players.every(p => p.ready)) startMatch(room);
+    else push(room);
+    return {};
+}
+
+function guess(room, idx, guessId, guessTitle) {
+    if (room.status !== "round" || !room.round) return { error: "Runda nie trwa" };
+    const p = room.players[idx];
+    const now = Date.now();
+    if (p.lockedUntil > now) return { locked: true, lockedUntil: p.lockedUntil };
+    if (guessId === room.round.songId) { endRound(room, idx); return { correct: true }; }
+    p.lockedUntil = now + CFG.lockMs;
+    pushEvent(room, "miss", { p: idx, title: String(guessTitle || "").slice(0, 80) });
+    push(room);
+    return { correct: false, lockedUntil: p.lockedUntil };
+}
+
+function rematch(room, idx) {
+    if (room.status !== "done") return { error: "Mecz trwa" };
+    if (room.players.length < 2 || room.players.some(p => p.gone)) return { error: "Przeciwnik wyszedł" };
+    room.players[idx].rematch = true;
+    if (room.players.every(p => p.rematch)) {
+        room.used.clear();
+        startMatch(room);
+    } else push(room);
+    return {};
+}
+
+function leave(room, idx) {
+    const p = room.players[idx];
+    if (!p) return;
+    if (["countdown", "round", "between"].includes(room.status)) finish(room, { forfeitBy: idx });
+    markGone(room, idx);
+}
+
+function markGone(room, idx) {
+    const p = room.players[idx];
+    if (!p) return;
+    if (p.dcTimer) { clearTimeout(p.dcTimer); p.dcTimer = null; }
+    if (room.status === "lobby") {
+        room.players.splice(idx, 1);
+        room.players.forEach(q => { q.ready = false; });
+    } else {
+        p.gone = true;
+        p.rematch = false;
+    }
+    if (!room.players.some(q => !q.gone)) return destroy(room);
+    // Leaving after the match ends the room for good once nobody can rematch.
+    push(room);
+    for (const res of p.streams) { try { res.end(); } catch { /* ignore */ } }
+    p.streams.clear();
+}
+
+// ── SSE connection bookkeeping ───────────────────────────────────
+function attachStream(room, idx, res) {
+    const p = room.players[idx];
+    if (p.streams.size >= CFG.maxStreamsPerPlayer) {
+        const oldest = p.streams.values().next().value;
+        p.streams.delete(oldest);
+        try { oldest.end(); } catch { /* ignore */ }
+    }
+    p.streams.add(res);
+    if (p.dcTimer) { clearTimeout(p.dcTimer); p.dcTimer = null; }
+    push(room);
+    return () => {
+        p.streams.delete(res);
+        if (p.streams.size || !rooms.has(room.code) || p.gone) return;
+        push(room); // opponent sees "rozłączony"
+        p.dcTimer = setTimeout(() => {
+            p.dcTimer = null;
+            if (p.streams.size || !rooms.has(room.code)) return;
+            const i = room.players.indexOf(p);
+            if (i < 0) return;
+            if (["countdown", "round", "between"].includes(room.status)) finish(room, { forfeitBy: i });
+            markGone(room, room.players.indexOf(p));
+        }, CFG.graceMs);
+    };
+}
+
+// Housekeeping: drop stale lobbies and idle rooms; keep SSE connections alive.
+setInterval(() => {
+    const now = Date.now();
+    for (const room of rooms.values()) {
+        const idle = now - room.lastActivity;
+        if ((room.status === "lobby" && now - room.createdAt > CFG.lobbyTtlMs && room.players.length < 2)
+            || idle > CFG.idleTtlMs) { destroy(room); continue; }
+        for (const p of room.players) for (const res of p.streams) { try { res.write(": ping\n\n"); } catch { /* ignore */ } }
+    }
+}, 25000).unref();
+
+module.exports = {
+    CFG, rooms, createRoom, addPlayer, findPlayer, quickMatch, snapshot, send,
+    attachStream, setReady, guess, rematch, leave, destroy,
+};

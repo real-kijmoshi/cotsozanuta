@@ -115,6 +115,25 @@ db.exec(`
     PRIMARY KEY (code, player_key)
   );
   CREATE INDEX IF NOT EXISTS idx_cr_code_score ON challenge_results(code, score DESC);
+
+  -- Finished live 1v1 duels (the match itself lives in memory, see src/duels.js).
+  CREATE TABLE IF NOT EXISTS duels (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    code        TEXT    NOT NULL,
+    game_type   TEXT    NOT NULL,
+    p1_user     INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    p1_name     TEXT    NOT NULL,
+    p1_score    INTEGER NOT NULL,
+    p2_user     INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    p2_name     TEXT    NOT NULL,
+    p2_score    INTEGER NOT NULL,
+    winner      INTEGER NOT NULL,          -- 0 draw, 1 / 2 player
+    forfeit     INTEGER NOT NULL DEFAULT 0,
+    rounds      INTEGER NOT NULL,
+    finished_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_duels_p1 ON duels(p1_user, finished_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_duels_p2 ON duels(p2_user, finished_at DESC);
 `);
 
 // account_id on the legacy tables (leaderboard bests, per-game results).
@@ -241,6 +260,21 @@ const s = {
   chResultCount:   db.prepare("SELECT COUNT(*) AS n FROM challenge_results WHERE code = ?"),
   chWins:          db.prepare(`SELECT COUNT(*) AS n FROM challenge_results r JOIN challenges c ON c.code = r.code
                                WHERE r.user_id = ? AND (c.creator_id IS NULL OR c.creator_id != ?) AND r.score > c.creator_score`),
+
+  // ── duels ──
+  insertDuel:      db.prepare(`INSERT INTO duels (code, game_type, p1_user, p1_name, p1_score, p2_user, p2_name, p2_score, winner, forfeit, rounds, finished_at)
+                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+  userDuelAgg:     db.prepare(`SELECT COUNT(*) AS played,
+                                 SUM((p1_user = @u AND winner = 1) OR (p2_user = @u AND winner = 2)) AS wins,
+                                 SUM(winner = 0) AS draws
+                               FROM duels WHERE p1_user = @u OR p2_user = @u`),
+  userDuelsRecent: db.prepare(`SELECT game_type, finished_at, forfeit,
+                                 CASE WHEN p1_user = @u THEN p1_score ELSE p2_score END AS my_score,
+                                 CASE WHEN p1_user = @u THEN p2_score ELSE p1_score END AS opp_score,
+                                 CASE WHEN p1_user = @u THEN p2_name ELSE p1_name END AS opp_name,
+                                 CASE WHEN p1_user = @u THEN p2_user ELSE p1_user END AS opp_user,
+                                 CASE WHEN winner = 0 THEN 'draw' WHEN (p1_user = @u AND winner = 1) OR (p2_user = @u AND winner = 2) THEN 'win' ELSE 'loss' END AS result
+                               FROM duels WHERE p1_user = @u OR p2_user = @u ORDER BY finished_at DESC LIMIT 10`),
 };
 
 // Purge expired login sessions hourly.

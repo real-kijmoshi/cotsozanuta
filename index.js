@@ -25,6 +25,7 @@ const dailyRouter       = require("./src/routes/daily");
 const challengesRouter  = require("./src/routes/challenges");
 const leaguesRouter     = require("./src/routes/leagues");
 const usersRouter       = require("./src/routes/users");
+const duelsRouter       = require("./src/routes/duels");
 const { attachUser }    = require("./src/auth");
 
 function createApp() {
@@ -103,6 +104,7 @@ function createApp() {
   app.use("/api/challenges", challengesRouter);
   app.use("/api/leagues", leaguesRouter);
   app.use("/api/users", usersRouter);
+  app.use("/api/duels", duelsRouter);
   app.use("/api", contentRouter);
 
   app.use((req, res) => { res.status(404).sendFile("404.html", { root: VIEWS_DIR }); });

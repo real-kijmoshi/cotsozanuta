@@ -24,8 +24,9 @@ Accounts are optional (nick + password) — everything still works as a guest.
 | **Seasons** | Monthly ranked seasons per mode × game type, plus the all-time board. Account scores get a verified badge. |
 | **Challenges** | `/c/:code` — a friend plays the exact same song sequence; only their first attempt counts. |
 | **Leagues** | Private groups (`/ligi`) with weekly/monthly standings from daily results (10 − extra words, min. 1 point). |
-| **Achievements** | 19 badges for streaks, speed, wins, rankings, leagues and challenges. |
-| **Profiles** | `/u/:nick` — streak, daily stats, calendar, ranked records, season placements, achievements. |
+| **Achievements** | 22 badges for streaks, speed, wins, rankings, leagues, challenges and duels. |
+| **1 vs 1** | `/pojedynek` — live duel over Server-Sent Events: same song for both, first correct guess takes the round, first to 3. Quick match or invite link (`/d/:code`), rematch, forfeit on leaving. |
+| **Profiles** | `/u/:nick` — streak, daily stats, calendar, ranked records, season placements, duels, achievements. |
 
 On register/login the device's guest history (daily plays, leaderboard entries, local calendar) is merged into the account. Guests can still post ranked scores but cannot use a registered nick.
 
@@ -138,6 +139,18 @@ The server warms up (fetches song metadata, caches audio) then starts on `http:/
 | `GET` | `/api/leagues/:code` | League standings (public). |
 | `GET` | `/api/users/:username` | Public profile. |
 
+### Duels (`/api/duels`)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/` · `/quick` | Open a private room / join a waiting stranger (or open a public room) `{ type, name? }` → `{ code, token }`. |
+| `GET` | `/:code` | Room preview for the join screen. |
+| `POST` | `/:code/join` | Take the free seat `{ name? }` → `{ token }`. |
+| `GET` | `/:code/events?token=` | SSE stream: `state` snapshots (per player, answer never included mid-round), `miss`, `achievements`. |
+| `POST` | `/:code/ready` · `/guess` · `/rematch` · `/leave` | Player actions `{ token, ... }`. |
+
+Matches live in memory (single process, like ranked sessions); finished duels are stored in the `duels` table.
+
 ### Admin
 
 Admin routes require a JWT bearer token in the `Authorization: Bearer <token>` header. For convenience the legacy `x-admin-password` header is still accepted.
@@ -189,6 +202,7 @@ src/
   rankedIssue.js            # Song issuing for ranked runs (incl. frozen challenge sequences)
   auth.js                   # Password hashing, sessions, user middleware, display names
   achievements.js           # Achievement definitions and unlock checks
+  duels.js                  # Live 1v1 match engine (rooms, rounds, timers, SSE push)
   rateLimiters.js           # Per-route rate limiters
   geo.js                    # Country detection from CDN headers
   middleware/
@@ -206,6 +220,7 @@ src/
     challenges.js           # Challenge links
     leagues.js              # Private leagues
     users.js                # Public profiles
+    duels.js                # Live 1v1 API + SSE stream
 utils/
   genius.js                 # Genius API client with disk caching (incl. Deezer preview matching)
   db.js                     # SQLite database, schema, migrations, prepared statements

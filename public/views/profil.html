@@ -71,6 +71,7 @@
   <div class="nav-links">
     <a class="nav-link" href="/ranking">Ranking</a>
     <a class="nav-link" href="/ligi">Ligi</a>
+    <a class="nav-link" href="/pojedynek">1 vs 1</a>
     <a class="nav-link" href="/">Graj</a>
     <div data-acct-slot></div>
   </div>
@@ -112,6 +113,12 @@
       <div class="section-divider"></div>
       <div id="ranked"></div>
       <div class="badges" id="seasons"></div>
+    </div>
+
+    <div class="section anim">
+      <div class="section-label">1 vs 1 <span class="sl-right" id="duel-sum"></span></div>
+      <div class="section-divider"></div>
+      <div id="duels"></div>
     </div>
 
     <div class="section anim">
@@ -229,6 +236,19 @@
       return '<div class="sbadge' + (sz.live ? ' live' : '') + '" title="' + (sz.live ? 'sezon trwa' : 'sezon zakończony') + '"><b>#' + sz.rank + '</b>'
         + (sz.rank <= 3 ? ['🥇', '🥈', '🥉'][sz.rank - 1] + ' ' : '') + MONTHS[parseInt(m) - 1] + ' ' + y + ' · ' + MODE_LABELS[sz.mode] + ' · ' + sz.gameType + (sz.live ? ' · trwa' : '') + '</div>';
     }).join('');
+
+    const du = p.duels || { played: 0, recent: [] };
+    $('duel-sum').textContent = du.played ? du.wins + ' W · ' + du.draws + ' R · ' + du.losses + ' P' : '';
+    if (!du.played) $('duels').innerHTML = '<div class="empty-msg">brak pojedynków &mdash; <a class="plink" href="/pojedynek">zagraj 1 vs 1</a></div>';
+    else {
+      const RES = { win: ['wygrana', 'var(--ok)'], loss: ['przegrana', '#ff6b5e'], draw: ['remis', 'var(--sub)'] };
+      $('duels').innerHTML = '<table class="tbl"><thead><tr><th>rywal</th><th>rodzaj</th><th class="r">wynik</th><th class="r">kiedy</th></tr></thead><tbody>'
+        + du.recent.map(d => {
+          const opp = d.opponentVerified ? '<a class="plink" href="' + CZS.profileUrl(d.opponent) + '">' + esc(d.opponent) + '</a>' : esc(d.opponent);
+          return '<tr><td>' + opp + '</td><td class="dim">' + d.type + '</td><td class="r"><span style="color:' + RES[d.result][1] + '">' + RES[d.result][0] + '</span> '
+            + d.score[0] + ':' + d.score[1] + (d.forfeit ? ' <span class="dim">(w.o.)</span>' : '') + '</td><td class="r dim">' + fmtDay(d.at) + '</td></tr>';
+        }).join('') + '</tbody></table>';
+    }
 
     $('ach-count').textContent = got + ' / ' + p.achievements.length;
     $('ach').innerHTML = p.achievements.slice().sort((a, b) => (b.unlockedAt ? 1 : 0) - (a.unlockedAt ? 1 : 0)).map(a =>

@@ -21,5 +21,7 @@ router.get("/u/:username", page("profil.html"));
 router.get("/ligi", page("ligi.html"));
 router.get("/ligi/:code", page("ligi.html"));
 router.get("/c/:code", page("index.html")); // challenge link — the game page handles it
+router.get("/pojedynek", page("pojedynek.html"));
+router.get("/d/:code", page("pojedynek.html")); // live 1v1 room link
 
 module.exports = router;
