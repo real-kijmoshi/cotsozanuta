@@ -13,6 +13,22 @@ A lyrics-based word-guessing game built around [Otsochodzi](https://genius.com/a
 
 Ranked sub-modes: **Sprint 60s**, **Sprint 180s**, **Survival** (per-song timer).
 
+## Accounts & Competition
+
+Accounts are optional (nick + password) — everything still works as a guest.
+
+| Feature | Description |
+|---------|-------------|
+| **Verified daily** | The daily is played against the server: words are revealed one by one and the answer is never sent up front. |
+| **Daily ranking** | Accounts only, first try on the puzzle's own day. Ordered by words used, then time. |
+| **Seasons** | Monthly ranked seasons per mode × game type, plus the all-time board. Account scores get a verified badge. |
+| **Challenges** | `/c/:code` — a friend plays the exact same song sequence; only their first attempt counts. |
+| **Leagues** | Private groups (`/ligi`) with weekly/monthly standings from daily results (10 − extra words, min. 1 point). |
+| **Achievements** | 19 badges for streaks, speed, wins, rankings, leagues and challenges. |
+| **Profiles** | `/u/:nick` — streak, daily stats, calendar, ranked records, season placements, achievements. |
+
+On register/login the device's guest history (daily plays, leaderboard entries, local calendar) is merged into the account. Guests can still post ranked scores but cannot use a registered nick.
+
 ## Tech Stack
 
 - **Runtime:** Node.js ≥ 18
@@ -63,7 +79,7 @@ The server warms up (fetches song metadata, caches audio) then starts on `http:/
 |--------|------|-------------|
 | `GET` | `/api/game/endless` | Random song for endless mode. Optional `?albums=id1,id2` filter; `?sessionId=` for ranked; `?audio=1` for audio mode. |
 | `GET` | `/api/game/audio/endless` | Random song for audio endless mode. |
-| `GET` | `/api/game/daily/:date` | Daily song for the given date (`YYYY-MM-DD`). Auto-generates today's entry if none is scheduled. |
+| `GET` | `/api/game/daily/:date` | Daily availability `{ date, hasAudio, hasLyrics }` — the answer is not exposed (see `/api/daily`). |
 | `GET` | `/api/game/result` | Record game result `{ mode, outcome, wordsRevealed, durationMs }`. |
 | `GET` | `/api/lyrics?songId=&wordIndex=` | Reveal a specific word from a song's lyrics. |
 | `GET` | `/api/autocomplete/songs?query=` | Song title suggestions for the guess input. |
@@ -90,7 +106,37 @@ The server warms up (fetches song metadata, caches audio) then starts on `http:/
 | Method | Path | Description |
 |--------|------|-------------|
 | `GET` | `/api/leaderboard` | Ranked scores. Optional `?mode=sprint60\|sprint180\|survival`. |
-| `POST` | `/api/leaderboard` | Submit a score `{ name, sessionId }` → `{ rank }`. |
+| `GET` | `/api/leaderboard/season?mode=&gameType=&season=YYYY-MM` | Monthly season board + list of seasons. |
+| `POST` | `/api/leaderboard` | Submit a score `{ name, sessionId }` → `{ rank, best, achievements }`. Logged-in players post under their nick. |
+
+### Accounts (`/api/auth`)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/me` | Current user (or `null`). |
+| `POST` | `/register` · `/login` | `{ username, password, history? }` — sets the `czs_sess` HttpOnly cookie and links the device. |
+| `POST` | `/logout` · `/password` · `/delete` | Session end, password change (revokes other sessions), account deletion. |
+| `GET` | `/available?username=` | Nick availability. |
+
+### Daily (`/api/daily`)
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/start` · `/reveal` · `/guess` · `/giveup` | Server-side daily play `{ date, type: tekst\|audio, ... }`. |
+| `GET` | `/leaderboard?date=&type=` | Daily ranking (+ your own place). |
+| `GET` | `/history` | Own plays (login required). |
+
+### Social
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/api/challenges` | Create a challenge from a finished ranked session → `{ code }`. |
+| `GET` | `/api/challenges/:code` | Challenge info + standings. |
+| `POST` | `/api/challenges/:code/result` | Submit an attempt `{ sessionId, name? }`. |
+| `GET` `POST` | `/api/leagues` | My leagues / create one. |
+| `POST` | `/api/leagues/join` · `/api/leagues/:code/leave` | Join by code / leave. |
+| `GET` | `/api/leagues/:code` | League standings (public). |
+| `GET` | `/api/users/:username` | Public profile. |
 
 ### Admin
 
@@ -140,6 +186,9 @@ src/
   warmup.js                 # Startup warmup sequence
   warmupServer.js           # SSE warmup progress page
   rankedSessions.js         # Ranked session store and cleanup
+  rankedIssue.js            # Song issuing for ranked runs (incl. frozen challenge sequences)
+  auth.js                   # Password hashing, sessions, user middleware, display names
+  achievements.js           # Achievement definitions and unlock checks
   rateLimiters.js           # Per-route rate limiters
   geo.js                    # Country detection from CDN headers
   middleware/
@@ -151,15 +200,23 @@ src/
     ranked.js               # Ranked session API
     content.js              # Lyrics, autocomplete, discography, albums, toasts
     stats.js                # Public daily stats API
-    leaderboard.js          # Public leaderboard API
+    leaderboard.js          # Public leaderboard + seasons API
+    auth.js                 # Accounts API
+    daily.js                # Server-verified daily + daily ranking
+    challenges.js           # Challenge links
+    leagues.js              # Private leagues
+    users.js                # Public profiles
 utils/
   genius.js                 # Genius API client with disk caching (incl. Deezer preview matching)
   db.js                     # SQLite database, schema, migrations, prepared statements
+  social.js                 # Accounts/competition schema + prepared statements
 db/
   app.db                    # SQLite database file
   cache/                    # Auto-generated Genius API + audio cache (gitignored)
 public/
-  views/                    # Frontend HTML pages
+  views/                    # Frontend HTML pages (game, ranking, profil, ligi, …)
+  account.js / account.css  # Shared account UI (nav chip, login modal, achievement toasts)
+  theme.css                 # Shared theme for profile and leagues pages
   images/                   # Static image assets
 ```
 

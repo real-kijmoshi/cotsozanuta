@@ -305,7 +305,15 @@ const stmts = {
   getActiveToasts:   db.prepare(`SELECT * FROM toasts WHERE enabled = 1 AND (start_date IS NULL OR start_date <= ?) AND (end_date IS NULL OR end_date >= ?) ORDER BY created_at DESC`),
 };
 
+// game_results.account_id is added by utils/social.js; prepare lazily so the
+// column exists by the time the first result is logged.
+let _setResultAccount = null;
+const setResultAccount = { run: (a, id) => (_setResultAccount ||= db.prepare("UPDATE game_results SET account_id = ? WHERE id = ?")).run(a, id) };
+
 module.exports = {
+  // Raw handle — used by utils/social.js (accounts, daily ranking, leagues…)
+  raw: db,
+
   // ── Health ───────────────────────────────────────────────────
   ping() { db.prepare("SELECT 1").get(); },
 
@@ -448,11 +456,12 @@ module.exports = {
   },
 
   // ── Game Results (comprehensive per-game outcomes) ─────────
-  logGameResult({ mode, rankedMode, outcome, wordsRevealed, durationMs, userId, country }) {
+  logGameResult({ mode, rankedMode, outcome, wordsRevealed, durationMs, userId, accountId, country }) {
     const d = new Date().toISOString().split("T")[0];
     const uid = userId ? String(userId).trim().slice(0, 128) : null;
     const cc  = country ? String(country).trim().toUpperCase().slice(0, 2) : null;
-    stmts.insertGameResult.run(mode, rankedMode || null, outcome, wordsRevealed || 0, durationMs || null, uid, cc, Date.now(), d);
+    const r = stmts.insertGameResult.run(mode, rankedMode || null, outcome, wordsRevealed || 0, durationMs || null, uid, cc, Date.now(), d);
+    if (accountId) setResultAccount.run(accountId, r.lastInsertRowid);
   },
   getGameResultModeTotals()  { return stmts.grModeTotals.all(); },
   getGameResultModeByDay()   { return stmts.grModeByDay.all(); },

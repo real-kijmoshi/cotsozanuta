@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Share+Tech+Mono&family=Barlow+Condensed:ital,wght@0,400;0,700;0,900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/account.css?v=1">
   <style>
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
     :root{
@@ -293,6 +294,27 @@
     .rank-type-tab:last-child{border-right:none}
     .rank-type-tab:hover{color:var(--text)}
     .rank-type-tab.active{background:rgba(227,28,18,0.7);color:#fff}
+
+    /* ─── VIEW SWITCH (all-time / season / daily) ───────── */
+    .rank-view-tabs{display:flex;justify-content:center;gap:22px;margin:0 auto 22px}
+    .rank-view-tab{
+      background:none;border:none;border-bottom:2px solid transparent;padding:6px 2px;cursor:pointer;
+      font-family:var(--display);font-size:1.05rem;letter-spacing:.1em;text-transform:uppercase;color:var(--sub);
+      transition:color .12s,border-color .12s;
+    }
+    .rank-view-tab:hover{color:var(--text)}
+    .rank-view-tab.active{color:var(--text);border-bottom-color:var(--red)}
+    .rank-subnav{display:none;align-items:center;justify-content:center;gap:16px;margin:-18px auto 26px;font-family:var(--mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(242,233,228,0.8)}
+    .rank-subnav.show{display:flex}
+    .rank-subnav button{background:none;border:1px solid rgba(255,255,255,0.1);color:var(--sub);cursor:pointer;padding:4px 10px;font-family:var(--mono);font-size:.8rem;transition:color .12s,border-color .12s}
+    .rank-subnav button:hover:not(:disabled){color:var(--red);border-color:rgba(227,28,18,0.4)}
+    .rank-subnav button:disabled{opacity:.25;cursor:default}
+    .td-sub{font-family:var(--mono);font-size:.6rem;color:var(--sub);text-align:right;width:80px}
+    .rank-cta{margin:0 auto 28px;max-width:560px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;background:rgba(227,28,18,0.07);border-left:3px solid var(--red)}
+    .rank-cta span{font-family:var(--mono);font-size:.64rem;letter-spacing:.04em;color:var(--sub);line-height:1.5;flex:1;min-width:200px}
+    .rank-cta button{font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;background:var(--red);border:none;color:#fff;padding:9px 14px;cursor:pointer}
+    .nav-right{display:flex;align-items:center;gap:10px}
+    @media(max-width:600px){.nav-links .nav-link:not(.active){display:none}.rank-view-tab{font-size:.9rem}}
   </style>
 </head>
 <body>
@@ -304,17 +326,30 @@
   <div class="nav-links">
     <a class="nav-link" href="/discografia">Dyskografia</a>
     <a class="nav-link active" href="/ranking">Ranking</a>
+    <a class="nav-link" href="/ligi">Ligi</a>
     <a class="nav-link" href="/">Graj</a>
+    <div data-acct-slot></div>
   </div>
 </nav>
 
 <div class="page-header">
-  <div class="page-header-pill">tryb rankingowy</div>
+  <div class="page-header-pill" id="rank-pill">tryb rankingowy</div>
   <h1 class="page-title">Hall of <em>Fame</em></h1>
   <div class="page-subtitle" id="rank-subtitle">ładowanie&#8230;</div>
 </div>
 
 <main>
+  <div class="rank-view-tabs" id="rank-view-tabs">
+    <button class="rank-view-tab active" data-view="all">wszech czasów</button>
+    <button class="rank-view-tab" data-view="season">sezon</button>
+    <button class="rank-view-tab" data-view="daily">dzienny</button>
+  </div>
+  <div class="rank-subnav" id="rank-subnav">
+    <button id="sub-prev" aria-label="poprzedni">&#8592;</button>
+    <span id="sub-label"></span>
+    <button id="sub-next" aria-label="następny">&#8594;</button>
+  </div>
+  <div class="rank-cta" id="rank-cta" style="display:none"><span>Ranking dnia jest tylko dla zarejestrowanych graczy &mdash; załóż konto i zagraj dzienną.</span><button id="rank-cta-btn">załóż konto</button></div>
   <div class="rank-mode-tabs" id="rank-mode-tabs">
     <button class="rank-mode-tab active" data-mode="sprint60">1 min</button>
     <button class="rank-mode-tab" data-mode="sprint180">3 min</button>
@@ -364,6 +399,7 @@
 </footer>
 
 <script src="/utils.js"></script>
+<script src="/account.js?v=1"></script>
 <script>
   function fmtDate(d){
     if(!d)return '';
@@ -378,42 +414,120 @@
 
   const MODE_LABELS = { sprint60:'1 minuta', sprint180:'3 minuty', survival:'survival' };
   const GT_LABELS = { tekst:'tekst', audio:'audio' };
+  const MONTHS = ['styczeń','luty','marzec','kwiecień','maj','czerwiec','lipiec','sierpień','wrzesień','październik','listopad','grudzień'];
   let currentMode = 'sprint60';
   let currentGt = 'tekst';
+  let view = (new URLSearchParams(location.search).get('view')) || 'all';
+  if (!['all','season','daily'].includes(view)) view = 'all';
+  let seasons = [], season = null;
+  const todayISO = () => new Date().toISOString().slice(0, 10);
+  let dailyDate = todayISO();
+  let loadSeq = 0;
+
+  function nameCell(e) {
+    const n = e.name || e.username;
+    if (e.verified || e.username) return '<a class="plink" href="' + CZS.profileUrl(n) + '">' + esc(n) + '</a><span class="vbadge" title="zarejestrowany gracz">✓</span>';
+    return esc(n);
+  }
+  function fmtDur(ms) {
+    if (ms == null) return '';
+    const s = ms / 1000;
+    if (s < 60) return s.toFixed(1) + ' s';
+    const m = Math.floor(s / 60);
+    return m < 60 ? m + ':' + String(Math.floor(s % 60)).padStart(2, '0') : Math.floor(m / 60) + ' h';
+  }
+  function shiftDate(iso, d) { const t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + d); return t.toISOString().slice(0, 10); }
+  function seasonLabel(sz) { const [y, m] = sz.split('-'); return MONTHS[parseInt(m) - 1] + ' ' + y; }
+
+  function syncChrome() {
+    document.querySelectorAll('#rank-view-tabs .rank-view-tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+    document.getElementById('rank-mode-tabs').style.display = view === 'daily' ? 'none' : '';
+    document.getElementById('rank-subnav').classList.toggle('show', view !== 'all');
+    document.getElementById('rank-pill').textContent = view === 'daily' ? 'ranking dnia' : view === 'season' ? 'sezon rankingowy' : 'tryb rankingowy';
+    if (view !== 'all') document.getElementById('monthly-section').style.display = 'none';
+    document.getElementById('rank-cta').style.display = view === 'daily' && !CZS.me ? '' : 'none';
+    const lbl = document.getElementById('sub-label'), prev = document.getElementById('sub-prev'), next = document.getElementById('sub-next');
+    if (view === 'daily') {
+      lbl.textContent = fmtDate(dailyDate) + (dailyDate === todayISO() ? ' · dziś' : '');
+      next.disabled = dailyDate >= todayISO();
+      prev.disabled = false;
+    } else if (view === 'season' && season) {
+      const i = seasons.indexOf(season);
+      lbl.textContent = 'sezon: ' + seasonLabel(season);
+      prev.disabled = i < 0 || i >= seasons.length - 1;
+      next.disabled = i <= 0;
+    }
+  }
 
   async function load(mode, gt) {
     if (mode && MODE_LABELS[mode]) currentMode = mode;
     if (gt && GT_LABELS[gt]) currentGt = gt;
+    const seq = ++loadSeq;
     const loadingEl = document.getElementById('rank-loading');
     const contentEl = document.getElementById('rank-content');
-    loadingEl.style.display = 'block';
+    loadingEl.style.display = 'flex';
     loadingEl.innerHTML = '<div class="spinner"></div><div class="load-msg">ładowanie rankingu…</div>';
     contentEl.style.display = 'none';
+    syncChrome();
     try {
       const q = 'mode=' + encodeURIComponent(currentMode) + '&gameType=' + encodeURIComponent(currentGt);
-      const [lbRes, monthlyRes] = await Promise.all([
-        fetch('/api/leaderboard?limit=100&' + q),
-        fetch('/api/leaderboard/monthly?' + q),
-      ]);
-      const board   = await lbRes.json();
-      const monthly = await monthlyRes.json();
-
+      let board, unit = 'pkt', sub = null, subtitle;
+      if (view === 'daily') {
+        const r = await fetch('/api/daily/leaderboard?limit=100&date=' + dailyDate + '&type=' + currentGt, { credentials: 'same-origin' });
+        const d = await r.json();
+        board = (d.top || []).map(e => ({ name: e.username, username: e.username, score: e.words, date: null, sub: fmtDur(e.durationMs) }));
+        unit = currentGt === 'audio' ? 'fr.' : 'sł.'; sub = 'czas';
+        subtitle = d.total + ' ' + (d.total === 1 ? 'gracz' : 'graczy') + ' · dzienny · ' + GT_LABELS[currentGt];
+      } else if (view === 'season') {
+        const r = await fetch('/api/leaderboard/season?limit=100&' + q + (season ? '&season=' + season : ''));
+        const d = await r.json();
+        seasons = d.seasons && d.seasons.length ? d.seasons : [d.current];
+        if (!seasons.includes(d.current)) seasons.unshift(d.current);
+        season = d.season;
+        board = (d.board || []).map(e => ({ ...e, sub: e.runs + ' ' + (e.runs === 1 ? 'gra' : 'gier') }));
+        sub = 'gry';
+        subtitle = board.length + ' ' + (board.length === 1 ? 'gracz' : 'graczy') + ' · ' + seasonLabel(season) + ' · ' + MODE_LABELS[currentMode] + ' · ' + GT_LABELS[currentGt];
+      } else {
+        const [lbRes, monthlyRes] = await Promise.all([fetch('/api/leaderboard?limit=100&' + q), fetch('/api/leaderboard/monthly?' + q)]);
+        board = await lbRes.json();
+        renderMonthly(await monthlyRes.json());
+        const total = Array.isArray(board) ? board.length : 0;
+        subtitle = total + ' ' + (total === 1 ? 'wynik' : total < 5 ? 'wyniki' : 'wyników') + ' · ' + MODE_LABELS[currentMode] + ' · ' + GT_LABELS[currentGt];
+      }
+      if (seq !== loadSeq) return;
       loadingEl.style.display = 'none';
       contentEl.style.display = 'block';
-
-      const total = Array.isArray(board) ? board.length : 0;
-      document.getElementById('rank-subtitle').textContent =
-        total + ' ' + (total===1?'wynik':total<5?'wyniki':'wyników') + ' · ' + MODE_LABELS[currentMode] + ' · ' + GT_LABELS[currentGt];
-
-      renderPodium(board);
-      renderTable(board);
-      renderMonthly(monthly);
-    } catch(e) {
+      syncChrome();
+      document.getElementById('rank-subtitle').textContent = subtitle;
+      renderPodium(board, unit);
+      renderTable(board, unit, sub);
+    } catch (e) {
+      if (seq !== loadSeq) return;
       loadingEl.innerHTML =
         '<div style="font-family:var(--mono);font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(227,28,18,0.7);text-align:center;padding:60px 0">Błąd ładowania rankingu</div>';
     }
   }
 
+  document.querySelectorAll('#rank-view-tabs .rank-view-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      if (tab.dataset.view === view) return;
+      view = tab.dataset.view;
+      history.replaceState(null, '', view === 'all' ? '/ranking' : '/ranking?view=' + view);
+      load();
+    });
+  });
+  document.getElementById('sub-prev').addEventListener('click', () => {
+    if (view === 'daily') dailyDate = shiftDate(dailyDate, -1);
+    else { const i = seasons.indexOf(season); if (i < seasons.length - 1) season = seasons[i + 1]; }
+    load();
+  });
+  document.getElementById('sub-next').addEventListener('click', () => {
+    if (view === 'daily') { if (dailyDate < todayISO()) dailyDate = shiftDate(dailyDate, 1); }
+    else { const i = seasons.indexOf(season); if (i > 0) season = seasons[i - 1]; }
+    load();
+  });
+  document.getElementById('rank-cta-btn').addEventListener('click', () => CZS.openAuth('register'));
+  CZS.onAuth(() => syncChrome());
   document.querySelectorAll('#rank-mode-tabs .rank-mode-tab').forEach(tab => {
     tab.addEventListener('click', () => {
       if (tab.classList.contains('active')) return;
@@ -429,7 +543,8 @@
     });
   });
 
-  function renderPodium(board) {
+  function renderPodium(board, unit) {
+    unit = unit || 'pkt';
     const section = document.getElementById('podium-section');
     if (!board || board.length < 1) {
       section.style.display = 'none';
@@ -447,16 +562,17 @@
       const e = board[idx];
       if (!e) return '<div class="podium-slot ' + cls + '"><div class="podium-block"></div></div>';
       return '<div class="podium-slot ' + cls + '">' +
-        '<div class="podium-name">' + esc(e.name) + '</div>' +
-        '<div class="podium-score">' + e.score + '<span>pkt</span></div>' +
-        '<div class="podium-date">' + fmtDate(e.date) + '</div>' +
+        '<div class="podium-name">' + nameCell(e) + '</div>' +
+        '<div class="podium-score">' + e.score + '<span>' + unit + '</span></div>' +
+        '<div class="podium-date">' + (e.sub && !e.date ? esc(e.sub) : fmtDate(e.date)) + '</div>' +
         '<div class="podium-block">' + medals[idx] + '</div>' +
       '</div>';
     }).join('');
     document.getElementById('podium-row').innerHTML = html;
   }
 
-  function renderTable(board) {
+  function renderTable(board, unit, subCol) {
+    unit = unit || 'pkt';
     const wrap = document.getElementById('table-wrap');
     if (!board || !board.length) {
       wrap.innerHTML = '<div class="empty-msg">Brak wyników &mdash; bądź pierwszy!</div>';
@@ -469,16 +585,16 @@
       const rankLabel = i < 3 ? medals[i] : '#' + (i+1);
       return '<tr>' +
         '<td class="td-rank' + rankCls + '">' + rankLabel + '</td>' +
-        '<td class="td-name">' + esc(e.name) + '</td>' +
-        '<td class="td-score">' + e.score + '<span class="td-score-unit">pkt</span></td>' +
-        '<td class="td-date">' + fmtDate(e.date) + '</td>' +
+        '<td class="td-name">' + nameCell(e) + '</td>' +
+        '<td class="td-score">' + e.score + '<span class="td-score-unit">' + unit + '</span></td>' +
+        (subCol ? '<td class="td-sub">' + esc(e.sub || '') + '</td>' : '<td class="td-date">' + fmtDate(e.date) + '</td>') +
       '</tr>';
     }).join('');
     wrap.innerHTML =
       '<table class="rank-table">' +
         '<thead><tr>' +
           '<th>#</th><th>Gracz</th>' +
-          '<th class="right">Wynik</th><th class="right">Data</th>' +
+          '<th class="right">' + (unit === 'pkt' ? 'Wynik' : 'Słowa') + '</th><th class="right">' + (subCol === 'czas' ? 'Czas' : subCol === 'gry' ? 'Gry' : 'Data') + '</th>' +
         '</tr></thead>' +
         '<tbody>' + rows + '</tbody>' +
       '</table>';

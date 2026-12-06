@@ -60,6 +60,7 @@
   }
   </script>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Share+Tech+Mono&family=Barlow+Condensed:ital,wght@0,400;0,700;0,900;1,900&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/account.css?v=1">
   <style>
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
     html{font-size:16px;scroll-behavior:smooth}
@@ -1788,6 +1789,113 @@
       color:var(--ok);min-height:18px;text-align:center;
       transition:opacity .3s;
     }
+    /* ─── ACCOUNTS / COMPETITION ───────────────────────── */
+    .slb-scope-tabs{display:flex;gap:6px;margin:0 0 10px}
+    .slb-scope-tab{
+      background:none;border:none;border-bottom:1px solid transparent;padding:2px 0;margin-right:10px;
+      font-family:var(--mono);font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sub2);cursor:pointer;
+      transition:color .12s,border-color .12s;
+    }
+    .slb-scope-tab:hover{color:var(--text)}
+    .slb-scope-tab.active{color:var(--text);border-bottom-color:var(--red)}
+    .slb-season-lbl{margin-left:auto;font-family:var(--mono);font-size:.5rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,200,60,0.7)}
+    .slb-more{display:block;margin-top:10px;text-align:right;font-family:var(--mono);font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sub);text-decoration:none}
+    .slb-more:hover{color:var(--red)}
+
+    #splash-account{width:100%;max-width:640px;margin-top:28px;text-align:left}
+    .sa-card{
+      position:relative;overflow:hidden;
+      background:linear-gradient(135deg,rgba(227,28,18,0.10) 0%,rgba(10,6,6,0.88) 55%);
+      border:1px solid rgba(227,28,18,0.25);border-left:3px solid var(--red);
+      padding:18px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+      animation:cardIn .4s .2s cubic-bezier(0.15,0,0,1) both;
+    }
+    .sa-card::after{content:'';position:absolute;right:-30px;top:-30px;width:140px;height:140px;background:radial-gradient(circle,rgba(227,28,18,0.18),transparent 70%);pointer-events:none}
+    .sa-main{flex:1;min-width:200px}
+    .sa-eyebrow{font-family:var(--mono);font-size:.54rem;letter-spacing:.2em;text-transform:uppercase;color:var(--red);margin-bottom:4px}
+    .sa-title{font-family:var(--display);font-size:1.5rem;letter-spacing:.06em;text-transform:uppercase;line-height:1}
+    .sa-title a{color:var(--text);text-decoration:none}
+    .sa-title a:hover{color:var(--red)}
+    .sa-sub{font-family:var(--mono);font-size:.62rem;letter-spacing:.04em;color:var(--sub);line-height:1.6;margin-top:6px}
+    .sa-kpis{display:flex;gap:18px}
+    .sa-kpi{text-align:center;min-width:52px}
+    .sa-kpi b{display:block;font-family:var(--display);font-size:1.7rem;letter-spacing:.04em;line-height:1;font-weight:normal}
+    .sa-kpi span{font-family:var(--mono);font-size:.5rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sub)}
+    .sa-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .sa-btn{
+      font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;
+      padding:9px 14px;border:1px solid rgba(255,255,255,0.14);color:var(--text);background:rgba(6,4,4,0.5);cursor:pointer;
+      transition:border-color .14s,background .14s,transform .14s;
+    }
+    .sa-btn:hover{border-color:rgba(227,28,18,0.6);background:rgba(227,28,18,0.08);transform:translateY(-1px)}
+    .sa-btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+    .sa-btn.primary:hover{opacity:.88;background:var(--red)}
+
+    #daily-rank{width:100%;max-width:520px;margin-top:18px;display:none;text-align:left}
+    #daily-rank.show{display:block;animation:cardIn .35s cubic-bezier(0.15,0,0,1) both}
+    .dr-box{background:rgba(10,6,6,0.85);border:1px solid rgba(255,200,60,0.18);border-top:2px solid rgba(255,200,60,0.6);padding:14px 16px}
+    .dr-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;font-family:var(--mono);font-size:.56rem;letter-spacing:.16em;text-transform:uppercase;color:var(--sub)}
+    .dr-head b{color:rgba(255,200,60,0.9);font-weight:normal}
+    .dr-row{display:grid;grid-template-columns:30px 1fr auto auto;gap:10px;align-items:center;padding:6px 4px;border-bottom:1px solid rgba(255,255,255,0.03)}
+    .dr-row.me{background:rgba(227,28,18,0.1)}
+    .dr-rank{font-family:var(--mono);font-size:.66rem;color:var(--sub);text-align:center}
+    .dr-name{font-family:var(--mono);font-size:.78rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .dr-words{font-family:var(--display);font-size:1.05rem;letter-spacing:.04em}
+    .dr-words small{font-family:var(--mono);font-size:.46rem;color:var(--sub2);margin-left:2px;letter-spacing:.1em}
+    .dr-time{font-family:var(--mono);font-size:.6rem;color:var(--sub2);min-width:46px;text-align:right}
+    .dr-gap{text-align:center;color:var(--sub2);font-family:var(--mono);font-size:.6rem;padding:2px}
+    .dr-empty{font-family:var(--mono);font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;color:var(--sub2);text-align:center;padding:10px 0}
+    .dr-you{display:flex;gap:16px;align-items:center;justify-content:center;margin-bottom:12px;padding:10px;background:rgba(255,200,60,0.05)}
+    .dr-you b{font-family:var(--display);font-size:1.9rem;line-height:1;font-weight:normal;color:rgba(255,200,60,0.95)}
+    .dr-you span{font-family:var(--mono);font-size:.56rem;letter-spacing:.12em;text-transform:uppercase;color:var(--sub)}
+    .dr-cta{margin-top:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 12px;background:rgba(227,28,18,0.07);border-left:2px solid var(--red)}
+    .dr-cta span{font-family:var(--mono);font-size:.6rem;letter-spacing:.04em;color:var(--sub);line-height:1.5;flex:1;min-width:180px}
+    .dr-note{margin-top:8px;font-family:var(--mono);font-size:.54rem;letter-spacing:.08em;color:var(--sub2);text-align:center}
+
+    .re-msg{padding:0 28px;font-family:var(--mono);font-size:.6rem;letter-spacing:.06em;color:#ff6b5e;min-height:0}
+    .re-msg:not(:empty){padding:8px 28px}
+    .re-acct-row{display:none;padding:14px 28px;border-bottom:1px solid rgba(255,255,255,0.06);font-family:var(--mono);font-size:.68rem;letter-spacing:.06em;color:var(--sub);align-items:center;gap:10px}
+    .re-acct-row.show{display:flex}
+    .re-acct-row b{color:var(--text);font-weight:normal}
+    .re-acct-row .re-rankpill{margin-left:auto;font-family:var(--display);font-size:1.1rem;color:rgba(255,200,60,0.95);letter-spacing:.06em}
+    .re-acct-row a{color:var(--sub)}
+    .re-challenge{padding:12px 28px;border-top:1px solid rgba(255,255,255,0.06);display:flex;flex-direction:column;gap:8px}
+    .re-ch-btn{
+      background:none;border:1px solid rgba(255,200,60,0.45);color:rgba(255,200,60,0.95);padding:9px;cursor:pointer;
+      font-family:var(--mono);font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;transition:background .12s,border-color .12s;
+    }
+    .re-ch-btn:hover{background:rgba(255,200,60,0.08);border-color:rgba(255,200,60,0.8)}
+    .re-ch-btn:disabled{opacity:.4;cursor:default}
+    .re-ch-link{display:none;gap:0}
+    .re-ch-link.show{display:flex}
+    .re-ch-link input{flex:1;min-width:0;background:rgba(6,4,4,0.8);border:1px solid rgba(255,255,255,0.1);border-right:none;color:var(--text);padding:8px 10px;font-family:var(--mono);font-size:.72rem}
+    .re-ch-link button{background:rgba(255,200,60,0.85);border:none;color:#140c00;padding:0 14px;font-family:var(--mono);font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+    .re-vs{display:flex;align-items:center;justify-content:center;gap:16px;padding:12px 28px;border-bottom:1px solid rgba(255,255,255,0.06)}
+    .re-vs-side{text-align:center;min-width:90px}
+    .re-vs-side b{display:block;font-family:var(--display);font-size:2.2rem;line-height:1;font-weight:normal}
+    .re-vs-side span{font-family:var(--mono);font-size:.56rem;letter-spacing:.12em;text-transform:uppercase;color:var(--sub);display:block;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .re-vs-mid{font-family:var(--display);color:var(--red);font-size:1.2rem;letter-spacing:.1em}
+    .re-vs-verdict{padding:10px 28px 0;text-align:center;font-family:var(--display);font-size:1.3rem;letter-spacing:.08em;text-transform:uppercase}
+    .re-vs-verdict.win{color:var(--ok)}
+    .re-vs-verdict.lose{color:var(--red)}
+
+    #challenge-intro{display:none;position:fixed;inset:0;z-index:210;background:rgba(6,4,4,0.97);align-items:center;justify-content:center;padding:32px}
+    #challenge-intro.show{display:flex}
+    .ci-score{display:flex;align-items:baseline;gap:10px;padding:18px 28px 6px}
+    .ci-score b{font-family:var(--display);font-size:4.4rem;line-height:.85;font-weight:normal;color:rgba(255,200,60,0.95)}
+    .ci-score span{font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--sub)}
+    .ci-meta{padding:0 28px 14px;font-family:var(--mono);font-size:.64rem;letter-spacing:.06em;color:var(--sub);line-height:1.6;border-bottom:1px solid rgba(255,255,255,0.06)}
+    .ci-meta b{color:var(--text);font-weight:normal}
+
+    @media(max-width:520px){
+      #cal-btn{font-size:0;gap:0;padding:8px 11px}
+      .acct-btn .acct-name{display:none}
+      .acct-btn{padding:7px 10px}
+      .sa-card{padding:14px}
+      .sa-kpis{gap:12px}
+      .re-acct-row,.re-challenge,.re-vs{padding-left:16px;padding-right:16px}
+      .ci-score,.ci-meta{padding-left:16px;padding-right:16px}
+    }
   </style>
 </head>
 <body>
@@ -1816,6 +1924,7 @@
       <svg width="15" height="11" viewBox="0 0 15 11" fill="none"><line x1="0" y1="1.8" x2="15" y2="1.8" stroke="currentColor" stroke-width="1.3"/><circle cx="5" cy="1.8" r="2" fill="rgba(6,4,4,0.9)" stroke="currentColor" stroke-width="1.3"/><line x1="0" y1="9.2" x2="15" y2="9.2" stroke="currentColor" stroke-width="1.3"/><circle cx="10" cy="9.2" r="2" fill="rgba(6,4,4,0.9)" stroke="currentColor" stroke-width="1.3"/></svg>
       Ustawienia
     </button>
+    <div data-acct-slot></div>
   </div>
 </nav>
 
@@ -1927,6 +2036,7 @@
         &#9632;&nbsp; W ustawieniach możesz zmienić ile słów odkrywa się naraz (+1, +2 lub +3).<br>
         &#9632;&nbsp; Hinty (album, rok) odblokowują się po odkryciu 5 słów &mdash; kliknij by je zobaczyć. Niedostępne w rankingowym.<br>
         &#9632;&nbsp; W trybie rankingowym pomiń piosenkę przyciskiem <b>pomiń</b> &mdash; czas leci!<br>
+        &#9632;&nbsp; Załóż konto, żeby trafić do <b>rankingu dnia</b>, grać w <b>ligach</b> ze znajomymi, wysyłać <b>wyzwania</b> i zbierać <b>osiągnięcia</b>.<br>
         &#9632;&nbsp; Statystyki osobiste są rozdzielone na tryb <b>tekst</b> i <b>audio</b> &mdash; przełączasz je w swoich statystykach.
       </div>
     </div>
@@ -2060,11 +2170,17 @@
         <span class="mc-arrow">zagraj &#8594;</span>
       </button>
     </div>
+    <div id="splash-account"></div>
     <div id="splash-stats"></div>
     <div id="splash-leaderboard">
       <div class="slb-header">
         <span class="slb-title">&#9632;&nbsp; top 10 &mdash; rankingowy</span>
         <span class="slb-subtitle">najlepsze wyniki</span>
+      </div>
+      <div class="slb-scope-tabs" id="slb-scope-tabs">
+        <button class="slb-scope-tab active" data-scope="all">wszech czasów</button>
+        <button class="slb-scope-tab" data-scope="season">sezon</button>
+        <span class="slb-season-lbl" id="slb-season-lbl"></span>
       </div>
       <div class="slb-tabs" id="slb-tabs">
         <button class="slb-tab active" data-mode="sprint60">1 min</button>
@@ -2077,6 +2193,7 @@
       </div>
       <div class="slb-divider"></div>
       <div class="slb-rows" id="slb-rows"><div class="slb-empty">ładowanie&#8230;</div></div>
+      <a class="slb-more" href="/ranking">pełny ranking, sezony i dzienny &#8594;</a>
     </div>
   </div>
   <div id="loading">
@@ -2156,6 +2273,7 @@
       </div>
       <div id="answer-reveal"></div>
       <div id="daily-stats"></div>
+      <div id="daily-rank"></div>
       <div id="share-section" style="display:none">
         <div id="share-streak-badge" class="share-streak-badge"></div>
         <div id="share-countdown" class="share-countdown"></div>
@@ -2188,6 +2306,7 @@
   <span class="ft-right" style="display:flex;align-items:center;gap:16px">
     <a class="ft-link" href="/discografia">Dyskografia</a>
     <a class="ft-link" href="/ranking">Ranking</a>
+    <a class="ft-link" href="/ligi">Ligi</a>
     <a class="ft-link" href="/regulamin">Regulamin</a>
     <a class="ft-link" href="/polityka-prywatnosci">Prywatność</a>
     made by <a href="https://www.kijmoshi.xyz" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline">kijmoshi.xyz</a> 
@@ -2209,17 +2328,39 @@
     </div>
   </div>
 </div>
+<div id="challenge-intro">
+  <div class="rs-card">
+    <div class="rs-header">
+      <div class="rs-eyebrow" id="ci-eyebrow">wyzwanie</div>
+      <div class="rs-title" id="ci-title">Wyzwanie</div>
+    </div>
+    <div class="ci-score"><b id="ci-score">0</b><span id="ci-score-lbl">piosenek do pobicia</span></div>
+    <div class="ci-meta" id="ci-meta"></div>
+    <div class="re-board" id="ci-board"></div>
+    <div class="rs-actions" style="gap:8px">
+      <button class="rs-cancel" id="ci-cancel">nie teraz</button>
+      <button class="re-play-again" id="ci-accept" style="flex:2">przyjmij wyzwanie &#8594;</button>
+    </div>
+  </div>
+</div>
 <div id="ranked-end">
   <div class="re-card">
     <div class="re-header">
       <div class="re-eyebrow" id="re-eyebrow">rankingowy &#183; koniec czasu</div>
       <div class="re-big-score" id="re-final-score">0<span>piosenek</span></div>
     </div>
-    <div class="re-name-row">
+    <div class="re-vs" id="re-vs" style="display:none"></div>
+    <div class="re-acct-row" id="re-acct-row"></div>
+    <div class="re-name-row" id="re-name-row">
       <input id="re-name-input" type="text" placeholder="twoje imię&#8230;" maxlength="32" autocomplete="off" spellcheck="false">
       <button id="re-submit-btn">zapisz</button>
     </div>
+    <div class="re-msg" id="re-msg"></div>
     <div class="re-board" id="re-board"></div>
+    <div class="re-challenge" id="re-challenge">
+      <button class="re-ch-btn" id="re-ch-btn">&#9876; wyzwij znajomego na tę samą rundę</button>
+      <div class="re-ch-link" id="re-ch-link"><input id="re-ch-url" readonly><button id="re-ch-copy">kopiuj</button></div>
+    </div>
     <div class="re-actions">
       <button class="re-play-again" id="re-play-again">zagraj ponownie &#8594;</button>
     </div>
@@ -2228,6 +2369,7 @@
 
 
 <script src="/utils.js"></script>
+<script src="/account.js?v=1"></script>
 <script>
   let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=new Date(),acFocused=-1,activeMode='endless',revealCount=0,songTitle=null,hintsUnlocked=false,gameStartTime=0
   let songCover=null,songArtists=[],songFeatured=[],lyricWords=null
@@ -2382,7 +2524,7 @@
     game.classList.toggle('show',s==='game')
     dailyUnavailable.classList.toggle('show',s==='daily-unavailable')
     errorScreen.classList.toggle('show',s==='error')
-    if(s==='splash')renderStats()
+    if(s==='splash'){renderStats();if(typeof renderAccountCard==='function')renderAccountCard()}
   }
   function setFeedback(text,type){feedback.textContent=text;feedback.className=type||''}
   function showError(message){
@@ -2608,7 +2750,7 @@
     setAudioPlayhead(audioEl.currentTime*1000)
     audioEl.play().then(()=>{setAudioPlayingUI(true);startAudioPoll()}).catch(e=>console.warn('[audio] play failed',e))
   }
-  function extendAudioSnippet(){
+  function extendAudioSnippet(opts){
     if(solved)return
     if(audioSnippetIdx>=AUDIO_SNIPPETS.length-1){
       setFeedback('to już cały dostępny fragment','info')
@@ -2622,6 +2764,7 @@
     refreshAudioSegments();updateAudioLabel();updateHintLock()
     revealBtn.textContent='+ dźwięk'+(revealCount>0?' · '+revealCount:'')
     saveDailyProgress('in-progress')
+    if(activeMode==='daily'&&!(opts&&opts.noSync))dailyApi('reveal').catch(()=>{})
     // Already playing: just raising audioLimitMs is enough — the poll loop
     // (startAudioPoll) reads it live each tick, so playback keeps going
     // uninterrupted instead of jumping/restarting at the old cutoff.
@@ -2644,32 +2787,26 @@
     if(!r.ok||d.error){showError(d.error||'Brak piosenek z audio. Spróbuj ponownie.');return}
     await startGame(d)
   }
-  // ─── DAILY PERSISTENCE ────────────────────────────────────────
+  // ─── DAILY (server-authoritative) ─────────────────────────────
+  // The server hands out words one reveal at a time and checks guesses; the
+  // answer only arrives once the round is over. localStorage keeps a copy of
+  // the outcome purely for the calendar / history views.
   function dailyKey(d){return 'daily_'+(gameType==='audio'?'audio_':'')+fmtISO(d)}
-  function saveDailyProgress(outcome,statsSubmitted){
+  function dailyType(){return gameType==='audio'?'audio':'tekst'}
+  function dailyApi(action,extra){return CZS.api('POST','/api/daily/'+action,Object.assign({date:fmtISO(dailyDate),type:dailyType()},extra||{}))}
+  function saveDailyProgress(outcome){
     if(activeMode!=='daily')return
     try{
-      const prev=JSON.parse(localStorage.getItem(dailyKey(dailyDate))||'{}')
       localStorage.setItem(dailyKey(dailyDate),JSON.stringify({
-        songId,wordIndex,revealedWords,revealCount,solved,
-        outcome:outcome||'in-progress',
-        songTitle,songCover,songArtists,songFeatured,
-        statsSubmitted:statsSubmitted||prev.statsSubmitted||false
+        revealCount,solved,outcome:outcome||'in-progress',
+        songTitle,songCover,songArtists,songFeatured
       }))
     }catch(e){console.warn('[daily] save progress failed',e)}
   }
-  async function postDailyStats(outcome){
-    const dateStr=fmtISO(dailyDate)
-    try{
-      const prev=JSON.parse(localStorage.getItem(dailyKey(dailyDate))||'{}')
-      if(prev.statsSubmitted)return
-      await fetch('/api/daily-stats/'+dateStr,{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({wordsRevealed:revealCount,outcome})
-      })
-      saveDailyProgress(outcome,true)
-    }catch(e){console.warn('[daily] post stats failed',e)}
+  function applySong(song){
+    if(!song)return
+    songId=song.songId;songTitle=song.title||null;songCover=song.cover||null
+    songArtists=song.artists||[];songFeatured=song.featured||[]
   }
   async function showDailyStats(){
     const el=document.getElementById('daily-stats')
@@ -2708,88 +2845,174 @@
       })
     }catch(e){el.innerHTML=''}
   }
-  async function restoreDailyProgress(saved,d){
-    const hints=d.hints
-    currentIsAudio=gameType==='audio'
-    const finished=saved.outcome==='correct'||saved.outcome==='giveup'
-    songId=saved.songId;wordIndex=saved.wordIndex;revealedWords=saved.revealedWords||[]
-    revealCount=saved.revealCount;solved=saved.solved
-    songTitle=saved.songTitle;songCover=saved.songCover||null
-    songArtists=saved.songArtists||[];songFeatured=saved.songFeatured||[]
+  function fmtDur(ms){
+    if(ms==null)return ''
+    const s=ms/1000
+    if(s<60)return s.toFixed(1)+' s'
+    const m=Math.floor(s/60),r=Math.floor(s%60)
+    if(m<60)return m+':'+String(r).padStart(2,'0')
+    return Math.floor(m/60)+' h'
+  }
+  let _dailyRankResult=null
+  async function showDailyRank(result){
+    if(result!==undefined)_dailyRankResult=result
+    const el=document.getElementById('daily-rank')
+    if(!el||activeMode!=='daily')return
+    const dateStr=fmtISO(dailyDate),type=dailyType()
+    const r=await CZS.api('GET','/api/daily/leaderboard?date='+dateStr+'&type='+type+'&limit=10')
+    if(!r.ok||activeMode!=='daily'||fmtISO(dailyDate)!==dateStr){return}
+    const d=r.data,res=d.me||_dailyRankResult
+    const unit=type==='audio'?'fr.':'sł.'
+    let html='<div class="dr-box"><div class="dr-head"><span>&#9632; ranking dnia &middot; '+(type==='audio'?'audio':'tekst')+'</span><b>'+d.total+' '+(d.total===1?'gracz':'graczy')+'</b></div>'
+    const me=d.me
+    if(me&&me.rank){
+      html+='<div class="dr-you"><div><b>#'+me.rank+'</b></div><span>twoje miejsce<br>'+me.words+' '+unit+' &middot; '+fmtDur(me.durationMs)+' &middot; +'+me.points+' pkt ligowych</span></div>'
+    }
+    if(!d.top.length){html+='<div class="dr-empty">nikt jeszcze nie trafił &mdash; bądź pierwszy</div>'}
+    else{
+      const row=e=>'<div class="dr-row'+(CZS.me&&e.username===CZS.me.username?' me':'')+'"><span class="dr-rank">'+(e.rank<=3?['&#x1F947;','&#x1F948;','&#x1F949;'][e.rank-1]:'#'+e.rank)+'</span>'
+        +'<span class="dr-name"><a class="plink" href="'+CZS.profileUrl(e.username)+'">'+esc(e.username)+'</a></span>'
+        +'<span class="dr-words">'+e.words+'<small>'+unit+'</small></span><span class="dr-time">'+fmtDur(e.durationMs)+'</span></div>'
+      html+=d.top.map(row).join('')
+      if(me&&me.rank&&me.rank>d.top.length){
+        html+='<div class="dr-gap">&middot;&middot;&middot;</div>'+row({rank:me.rank,username:me.username,words:me.words,durationMs:me.durationMs})
+      }
+    }
+    if(!CZS.me){
+      html+='<div class="dr-cta"><span>'+(res&&res.outcome==='correct'&&dateStr===fmtISO(new Date())?'Załóż konto teraz &mdash; dzisiejszy wynik od razu trafi do rankingu.':'Załóż konto, żeby rywalizować w rankingu dnia.')+'</span><button class="sa-btn primary" id="dr-join">załóż konto</button></div>'
+    }else if(res&&!res.ranked){
+      html+='<div class="dr-note">'+(dateStr!==fmtISO(new Date())?'archiwum &mdash; wyniki z poprzednich dni nie trafiają do rankingu':'ta gra została rozpoczęta przed zalogowaniem w innym dniu')+'</div>'
+    }
+    html+='</div>'
+    el.innerHTML=html
+    el.classList.add('show')
+    const j=document.getElementById('dr-join')
+    if(j)j.addEventListener('click',()=>CZS.openAuth('register','Twój dzisiejszy wynik zostanie przeniesiony na konto i trafi do rankingu dnia.'))
+  }
+  function resetRoundUI(){
     input.value='';input.disabled=false
     acList.innerHTML='';acList.classList.remove('show');acFocused=-1
     revealBtn.disabled=false
-    const wLabel='+'+settings.wordsPerReveal+' słowo'
-    revealBtn.textContent=revealCount>0?wLabel+' \u00b7 '+revealCount:wLabel
     document.getElementById('next-btn').classList.remove('show')
     answerReveal.classList.remove('show');answerReveal.innerHTML=''
+    const _ds=document.getElementById('daily-stats');if(_ds){_ds.classList.remove('show');_ds.innerHTML=''}
+    const _dr=document.getElementById('daily-rank');if(_dr){_dr.classList.remove('show');_dr.innerHTML=''}
+    const _ss=document.getElementById('share-section');if(_ss)_ss.style.display='none'
+    stopDailyCountdown()
     setFeedback('')
+  }
+  function showDailyFinished(outcome,result,fresh){
+    solved=true;input.disabled=true;revealBtn.disabled=true
+    giveupBtn.classList.remove('show')
+    hintsUnlocked=true
+    document.getElementById('hint-tags').classList.remove('hidden')
+    document.getElementById('hint-lock').textContent='';document.getElementById('hint-lock').classList.remove('ready')
+    if(currentIsAudio){audioSnippetIdx=AUDIO_SNIPPETS.length-1;refreshAudioSegments();updateAudioLabel()}
+    if(outcome==='correct'){
+      setFeedback('trafiłeś ✓','correct')
+      answerReveal.innerHTML=buildRevealCard('zgadłeś ✓')
+      if(fresh)launchConfetti()
+    }else{
+      setFeedback('poddałeś się','wrong')
+      answerReveal.innerHTML=buildRevealCard('to była')
+    }
+    answerReveal.classList.add('show')
+    saveDailyProgress(outcome)
+    showDailyStats()
+    showDailyRank(result||null)
+    showShareSection()
+    input.blur()
+  }
+  async function startDailyGame(d){
+    gameStartTime=Date.now()
+    songId=null;songTitle=null;songCover=null;songArtists=[];songFeatured=[]
+    lyricWords=null;wordIndex=0
+    revealedWords=Array.isArray(d.words)?d.words.slice():[]
+    revealCount=d.revealed||0;solved=false
+    currentIsAudio=gameType==='audio'
+    resetRoundUI()
+    const finished=d.state==='correct'||d.state==='giveup'
     hintsUnlocked=finished
-    document.getElementById('hint-album').textContent=hints&&hints.album?hints.album:''
-    document.getElementById('hint-release').textContent=hints&&hints.releaseDate?hints.releaseDate:''
+    document.getElementById('hint-album').textContent=d.hints&&d.hints.album?d.hints.album:''
+    document.getElementById('hint-release').textContent=d.hints&&d.hints.releaseDate?d.hints.releaseDate:''
     document.getElementById('hint-tags').classList.toggle('hidden',!hintsUnlocked)
     updateHintLock()
+    giveupBtn.textContent='poddaj się'
     if(currentIsAudio){
       document.getElementById('lyric-block').classList.add('hidden')
       document.getElementById('audio-block').classList.remove('hidden')
       await setupAudioRound(d.deezer)
-      audioSnippetIdx=finished?AUDIO_SNIPPETS.length-1:Math.min(revealCount,AUDIO_SNIPPETS.length-1)
+      audioSnippetIdx=Math.min(revealCount,AUDIO_SNIPPETS.length-1)
       audioLimitMs=AUDIO_SNIPPETS[audioSnippetIdx]
       refreshAudioSegments();updateAudioLabel()
       revealBtn.textContent='+ dźwięk'+(revealCount>0?' · '+revealCount:'')
     }else{
       document.getElementById('lyric-block').classList.remove('hidden')
       document.getElementById('audio-block').classList.add('hidden')
-      renderWords()
-    }
-    if(saved.outcome==='correct'){
-      input.disabled=true;revealBtn.disabled=true
-      giveupBtn.classList.remove('show')
-      setFeedback('trafiłeś ✓','correct')
-      answerReveal.innerHTML=buildRevealCard('zgadłeś ✓')
-      answerReveal.classList.add('show')
-      showDailyStats()
-      showShareSection()
-    }else if(saved.outcome==='giveup'){
-      input.disabled=true;revealBtn.disabled=true
-      giveupBtn.classList.remove('show')
-      setFeedback('poddałeś się','wrong')
-      answerReveal.innerHTML=buildRevealCard('to była')
-      answerReveal.classList.add('show')
-      showDailyStats()
-      showShareSection()
-    }else{
-      giveupBtn.classList.add('show');giveupBtn.textContent='poddaj się'
-      input.focus()
+      const wLabel='+'+settings.wordsPerReveal+' słowo'
+      revealBtn.textContent=revealCount>0?wLabel+' · '+revealCount:wLabel
+      renderWords(1)
     }
     showState('game')
+    if(finished){applySong(d.song);showDailyFinished(d.state,d.result,false)}
+    else{giveupBtn.classList.add('show');saveDailyProgress('in-progress');input.focus()}
   }
+  function showDailyUnavailable(html){
+    document.getElementById('du-date-label').textContent=fmtLabel(dailyDate)
+    document.getElementById('du-msg').innerHTML=html
+    showState('daily-unavailable')
+  }
+  let _dailyLoadSeq=0
   async function loadDaily(){
+    const seq=++_dailyLoadSeq
     showState('loading');setFeedback('')
-    const r=await fetch('/api/game/daily/'+fmtISO(dailyDate)),d=await r.json()
-    if(r.status===404||r.status===400||d.error){
-      document.getElementById('du-date-label').textContent=fmtLabel(dailyDate)
-      const duMsg=document.getElementById('du-msg')
-      if(r.status===400){
-        duMsg.innerHTML='Nie można załadować piosenki dla tej daty.<br>Wybierz inny dzień lub tryb gry.'
-      }else{
-        duMsg.innerHTML='Na ten dzień nie ustawiono jeszcze piosenki dziennej.<br>Wróć jutro lub zagraj w innym trybie.'
-      }
-      showState('daily-unavailable');return
+    const r=await dailyApi('start')
+    if(seq!==_dailyLoadSeq||activeMode!=='daily')return
+    if(!r.ok){
+      if(r.data&&r.data.noAudio)return showDailyUnavailable('Piosenka dzienna nie ma dostępnego audio.<br>Zagraj w trybie tekstowym lub wybierz inny dzień.')
+      if(r.status===400)return showDailyUnavailable('Nie można załadować piosenki dla tej daty.<br>Wybierz inny dzień lub tryb gry.')
+      if(r.status===404)return showDailyUnavailable('Na ten dzień nie ustawiono jeszcze piosenki dziennej.<br>Wróć jutro lub zagraj w innym trybie.')
+      return showError(r.data&&r.data.error||'Błąd serwera. Spróbuj ponownie.')
     }
-    if(gameType==='audio'&&!d.deezer){
-      document.getElementById('du-date-label').textContent=fmtLabel(dailyDate)
-      document.getElementById('du-msg').innerHTML='Piosenka dzienna nie ma dostępnego audio.<br>Zagraj w trybie tekstowym lub wybierz inny dzień.'
-      showState('daily-unavailable');return
+    await startDailyGame(r.data)
+  }
+  async function dailyReveal(){
+    const r=await dailyApi('reveal',{count:settings.wordsPerReveal})
+    if(!r.ok){if(r.status===400)loadDaily();return}
+    const words=r.data.words||[]
+    if(!words.length){setFeedback('koniec słów','info');return}
+    revealedWords.push(...words);revealCount=r.data.revealed
+    renderWords(words.length);setFeedback('');saveDailyProgress('in-progress');updateHintLock()
+    const wLabel='+'+settings.wordsPerReveal+' słowo'
+    revealBtn.textContent=wLabel+' · '+revealCount
+  }
+  async function checkDailyGuess(id){
+    guessPending=true
+    let r
+    try{r=await dailyApi('guess',{guessId:id})}finally{guessPending=false}
+    if(activeMode!=='daily'||solved)return
+    if(!r.ok){
+      if(r.status===400&&r.data&&r.data.error==='Gra zakończona'){loadDaily();return}
+      wrongGuess('błąd serwera — spróbuj ponownie',true);return
     }
-    try{
-      const raw=localStorage.getItem(dailyKey(dailyDate))
-      if(raw){
-        const saved=JSON.parse(raw)
-        if(String(saved.songId)===String(d.songId)){await restoreDailyProgress(saved,d);return}
-      }
-    }catch(e){console.warn('[daily] restore progress failed',e)}
-    await startGame(d)
+    const d=r.data
+    if(d.correct){
+      applySong(d.song);recordGameResult('correct',revealCount)
+      showDailyFinished('correct',d.result,true)
+      CZS.celebrate(d.achievements)
+      return
+    }
+    if(d.closed){applySong(d.song);recordGameResult('giveup',revealCount);showDailyFinished('giveup',d.result,false);return}
+    if(currentIsAudio&&typeof d.revealed==='number'&&d.revealed>revealCount){extendAudioSnippet({noSync:true})}
+    wrongGuess(undefined,true)
+  }
+  async function dailyGiveUp(){
+    giveupBtn.disabled=true
+    const r=await dailyApi('giveup')
+    giveupBtn.disabled=false
+    if(!r.ok){setFeedback('błąd serwera — spróbuj ponownie','wrong');return}
+    applySong(r.data.song);recordGameResult('giveup',revealCount)
+    showDailyFinished('giveup',r.data.result,false)
   }
   function setActiveMode(mode){
     activeMode=mode
@@ -2804,6 +3027,7 @@
   }
   // ─── RANKED SUB-MODE PICKER ─────────────────────────────────
   function openRankedSelect(){
+    rankedChallenge=null;rankedChallengeInfo=null
     const wrap=document.getElementById('rs-modes')
     wrap.innerHTML=RANKED_ORDER.map(m=>{
       const meta=RANKED_META[m]
@@ -2876,6 +3100,7 @@
   revealBtn.addEventListener('click',async()=>{
     if(solved)return
     if(currentIsAudio){extendAudioSnippet();return}
+    if(activeMode==='daily'){if(revealBtn.dataset.busy)return;revealBtn.dataset.busy='1';try{await dailyReveal()}finally{delete revealBtn.dataset.busy}return}
     let added=0
     while(added<settings.wordsPerReveal){
       const w=await fetchWord()
@@ -2951,16 +3176,17 @@
   input.addEventListener('blur',()=>setTimeout(()=>acList.classList.remove('show'),150))
   input.addEventListener('focus',()=>{if(acList.children.length)acList.classList.add('show')})
   function selectSong(id,title){input.value=title;acList.classList.remove('show');acList.innerHTML='';acFocused=-1;checkGuess(id)}
-  function wrongGuess(msg){
+  function wrongGuess(msg,noExtend){
     setFeedback(msg||'nie to \u2014 spróbuj ponownie','wrong')
     input.value='';input.classList.add('shake')
     setTimeout(()=>input.classList.remove('shake'),280)
     setTimeout(()=>input.focus(),50)
-    if(currentIsAudio)extendAudioSnippet()
+    if(currentIsAudio&&!noExtend)extendAudioSnippet()
   }
   let guessPending=false
   async function checkGuess(id){
     if(solved||guessPending)return
+    if(activeMode==='daily')return checkDailyGuess(id)
     if(activeMode==='ranked'){
       // Ranked: the client never knows the answer — the server verifies the guess.
       if(!rankedSessionId)return
@@ -3024,10 +3250,6 @@
         },600)
         return
       }
-      if(activeMode==='daily'){
-        saveDailyProgress('correct')
-        postDailyStats('correct').then(()=>showDailyStats())
-      }
       recordGameResult('correct',revealCount)
       answerReveal.innerHTML=buildRevealCard('zgadłeś ✓')
       answerReveal.classList.add('show')
@@ -3046,10 +3268,6 @@
       setFeedback('poddałeś się','wrong')
       answerReveal.innerHTML=buildRevealCard('to była')
       answerReveal.classList.add('show')
-      if(activeMode==='daily'){
-        saveDailyProgress('giveup')
-        postDailyStats('giveup').then(()=>showDailyStats())
-      }
       recordGameResult('giveup',revealCount)
       if(activeMode==='endless')document.getElementById('next-btn').classList.add('show')
       showShareSection()
@@ -3092,17 +3310,44 @@
     },1000)
   }
   function stopRankedTimer(){clearInterval(rankedTimer);rankedActive=false;rankedBar.classList.remove('show')}
+  let rankedChallenge=null,rankedChallengeInfo=null
+  const reNameRow=document.getElementById('re-name-row'),reAcctRow=document.getElementById('re-acct-row'),reMsg=document.getElementById('re-msg')
+  const reChBtn=document.getElementById('re-ch-btn'),reChLink=document.getElementById('re-ch-link'),reChUrl=document.getElementById('re-ch-url'),reVs=document.getElementById('re-vs')
+  const rePlayAgain=document.getElementById('re-play-again')
+  function guestName(){return reNameInput.value.trim()||localStorage.getItem('czs_last_username')||''}
   async function endRankedRound(){
     rankedActive=false;clearInterval(rankedTimer);rankedBar.classList.remove('show')
     recordGameResult('giveup',revealCount)
     const meta=RANKED_META[rankedMode]
-    reEyebrow.textContent='rankingowy · '+meta.label+' · '+(meta.kind==='survival'?'koniec gry':'koniec czasu')
+    reEyebrow.textContent=(rankedChallenge?'wyzwanie':'rankingowy')+' · '+meta.label+' · '+(meta.kind==='survival'?'koniec gry':'koniec czasu')
     reFinalScore.innerHTML=rankedScore+'<span>'+rankedScoreNoun(rankedScore)+'</span>'
     reNameInput.value=localStorage.getItem('czs_last_username')||'';reSubmitBtn.disabled=false
-    await loadLeaderboard(0,rankedMode,gameType==='audio'?'audio':'tekst')
+    reMsg.textContent='';reAcctRow.classList.remove('show');reAcctRow.innerHTML=''
+    reChLink.classList.remove('show');reChBtn.disabled=false;reChBtn.style.display=''
+    reVs.style.display='none';reVs.innerHTML=''
+    const old=document.getElementById('re-vs-verdict');if(old)old.remove()
+    rePlayAgain.innerHTML=rankedChallenge?'zagraj normalnie &#8594;':'zagraj ponownie &#8594;'
+    reBoard.innerHTML=''
     rankedEnd.classList.add('show')
-    reNameInput.focus()
     showState('splash')
+    if(rankedChallenge){
+      reChBtn.style.display='none'
+      if(CZS.me){reNameRow.style.display='none';await submitChallengeResult()}
+      else{reNameRow.style.display='';renderChallengeBoard(rankedChallengeInfo);reNameInput.focus()}
+      return
+    }
+    await loadLeaderboard(0,rankedMode,gameType==='audio'?'audio':'tekst')
+    if(CZS.me){reNameRow.style.display='none';await submitRankedScore()}
+    else{
+      reNameRow.style.display=''
+      reAcctRow.innerHTML='<span>chcesz mieć swój nick na stałe? <a href="#" id="re-login-link">załóż konto</a></span>'
+      reAcctRow.classList.add('show')
+      document.getElementById('re-login-link').addEventListener('click',e=>{
+        e.preventDefault()
+        CZS.openAuth('register','Po założeniu konta wynik zapisze się pod Twoim nickiem.').then(u=>{if(u&&!reSubmitBtn.disabled)submitRankedScore()})
+      })
+      reNameInput.focus()
+    }
   }
   async function loadLeaderboard(highlightScore,mode,gt){
     const m=mode||rankedMode
@@ -3110,29 +3355,120 @@
     try{
       const r=await fetch('/api/leaderboard?mode='+encodeURIComponent(m)+'&gameType='+encodeURIComponent(g)+'&limit=20'),board=await r.json()
       if(!board.length){reBoard.innerHTML='<div class="re-empty">brak wyników</div>';return}
+      const myName=CZS.me?CZS.me.username:null
       reBoard.innerHTML=board.map((e,i)=>{
-        const hl=highlightScore&&e.score===highlightScore?'highlight':''
-        return '<div class="re-board-row '+hl+'"><span class="re-rank">#'+(i+1)+'</span><span class="re-bname">'+esc(e.name)+'</span><span class="re-bscore">'+e.score+'</span><span class="re-bdate">'+e.date+'</span></div>'
+        const hl=(myName&&e.verified&&e.name===myName)||(!myName&&highlightScore&&e.score===highlightScore)?'highlight':''
+        const nm=e.verified?'<a class="plink" href="'+CZS.profileUrl(e.name)+'">'+esc(e.name)+'</a><span class="vbadge">✓</span>':esc(e.name)
+        return '<div class="re-board-row '+hl+'"><span class="re-rank">#'+(i+1)+'</span><span class="re-bname">'+nm+'</span><span class="re-bscore">'+e.score+'</span><span class="re-bdate">'+e.date+'</span></div>'
       }).join('')
     }catch(e){reBoard.innerHTML='<div class="re-empty">błąd ładowania</div>'}
   }
-  reSubmitBtn.addEventListener('click',async()=>{
-    const name=reNameInput.value.trim()
-    if(!name||!rankedSessionId)return
-    reSubmitBtn.disabled=true
-    try{
-      const r=await fetch('/api/leaderboard',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,sessionId:rankedSessionId,userId})})
-      const d=await r.json()
-      if(!r.ok){reSubmitBtn.disabled=false;return}
-      try{localStorage.setItem('czs_last_username',name)}catch(e){console.warn('[username] save failed',e)}
-      await loadLeaderboard(rankedScore)
-      reNameInput.value=''
-    }catch(e){reSubmitBtn.disabled=false}
+  async function submitRankedScore(){
+    if(!rankedSessionId)return
+    reSubmitBtn.disabled=true;reMsg.textContent=''
+    const body={sessionId:rankedSessionId}
+    if(!CZS.me)body.name=reNameInput.value.trim()
+    const r=await CZS.api('POST','/api/leaderboard',body)
+    if(!r.ok){reSubmitBtn.disabled=false;reMsg.textContent=r.data.error||'Nie udało się zapisać wyniku';return}
+    if(!CZS.me){try{localStorage.setItem('czs_last_username',r.data.name)}catch(e){console.warn('[username] save failed',e)}}
+    reNameRow.style.display='none'
+    reAcctRow.innerHTML='<span>zapisano jako <b>'+esc(r.data.name)+'</b>'+(r.data.best>r.data.score?' &middot; rekord: '+r.data.best:'')+'</span><span class="re-rankpill">#'+r.data.rank+'</span>'
+    reAcctRow.classList.add('show')
+    CZS.celebrate(r.data.achievements)
+    await loadLeaderboard(rankedScore)
+    loadSplashLeaderboard()
+  }
+  function renderChallengeBoard(d,myScore){
+    if(!d){reBoard.innerHTML='';return}
+    reBoard.innerHTML=(d.results||[]).map((e,i)=>'<div class="re-board-row'+(e.me?' highlight':'')+'"><span class="re-rank">#'+(i+1)+'</span><span class="re-bname">'
+      +(e.verified?'<a class="plink" href="'+CZS.profileUrl(e.name)+'">'+esc(e.name)+'</a><span class="vbadge">✓</span>':esc(e.name))
+      +'</span><span class="re-bscore">'+e.score+'</span></div>').join('')||'<div class="re-empty">brak wyników</div>'
+    reVs.innerHTML='<div class="re-vs-side"><b>'+(myScore!=null?myScore:rankedScore)+'</b><span>ty</span></div><div class="re-vs-mid">VS</div><div class="re-vs-side"><b>'+d.creatorScore+'</b><span>'+esc(d.creator)+'</span></div>'
+    reVs.style.display='flex'
+  }
+  async function submitChallengeResult(){
+    reSubmitBtn.disabled=true;reMsg.textContent=''
+    const body={sessionId:rankedSessionId}
+    if(!CZS.me)body.name=reNameInput.value.trim()
+    const r=await CZS.api('POST','/api/challenges/'+encodeURIComponent(rankedChallenge)+'/result',body)
+    if(!r.ok){reSubmitBtn.disabled=false;reMsg.textContent=r.data.error||'Nie udało się zapisać';return}
+    if(!CZS.me&&body.name){try{localStorage.setItem('czs_last_username',body.name)}catch(e){console.warn('[username] save failed',e)}}
+    reNameRow.style.display='none'
+    rankedChallengeInfo=r.data
+    renderChallengeBoard(r.data,r.data.score)
+    const v=document.createElement('div')
+    v.id='re-vs-verdict'
+    const tie=r.data.score===r.data.creatorScore
+    v.className='re-vs-verdict '+(r.data.beatCreator?'win':tie?'':'lose')
+    v.textContent=r.data.beatCreator?'wygrana! 🏆':tie?'remis':'tym razem przegrana'
+    reVs.after(v)
+    if(r.data.alreadySubmitted||r.data.counted===false)reMsg.textContent='liczy się tylko pierwsze podejście do wyzwania'
+    if(r.data.beatCreator)launchConfetti()
+    CZS.celebrate(r.data.achievements)
+  }
+  reSubmitBtn.addEventListener('click',()=>{
+    if(!reNameInput.value.trim()){reNameInput.focus();return}
+    if(rankedChallenge)submitChallengeResult()
+    else submitRankedScore()
   })
   reNameInput.addEventListener('keydown',e=>{if(e.key==='Enter')reSubmitBtn.click()})
-  document.getElementById('re-play-again').addEventListener('click',()=>{
-    rankedEnd.classList.remove('show');loadRanked()
+  reChBtn.addEventListener('click',async()=>{
+    if(!rankedSessionId)return
+    const body={sessionId:rankedSessionId}
+    if(!CZS.me){
+      const n=guestName()
+      if(!n){reMsg.textContent='wpisz swój nick powyżej, żeby wysłać wyzwanie';reNameRow.style.display='';reNameInput.focus();return}
+      body.name=n
+    }
+    reChBtn.disabled=true;reMsg.textContent=''
+    const r=await CZS.api('POST','/api/challenges',body)
+    if(!r.ok){reChBtn.disabled=false;reMsg.textContent=r.data.error||'Nie udało się utworzyć wyzwania';return}
+    const url=location.origin+'/c/'+r.data.code
+    reChUrl.value=url;reChLink.classList.add('show');reChBtn.style.display='none'
+    if(navigator.share&&/Mobi|Android/i.test(navigator.userAgent)){
+      navigator.share({title:'Cotsozanuta — wyzwanie',text:'Pobij mój wynik: '+rankedScore+' '+rankedScoreNoun(rankedScore)+' ('+RANKED_META[rankedMode].label+')',url}).catch(()=>{})
+    }
   })
+  document.getElementById('re-ch-copy').addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText(reChUrl.value);CZS.toast('link skopiowany — wyślij go znajomym')}
+    catch(e){reChUrl.select()}
+  })
+  rePlayAgain.addEventListener('click',()=>{
+    rankedEnd.classList.remove('show')
+    rankedChallenge=null;rankedChallengeInfo=null
+    loadRanked()
+  })
+
+  // ─── CHALLENGE LINKS (/c/:code) ─────────────────────────────
+  const challengeIntro=document.getElementById('challenge-intro')
+  async function openChallengeIntro(code){
+    const r=await CZS.api('GET','/api/challenges/'+encodeURIComponent(code))
+    history.replaceState(null,'','/')
+    if(!r.ok){CZS.toast(r.data.error||'Wyzwanie nie istnieje',3200);return}
+    const d=r.data,meta=RANKED_META[d.mode]||RANKED_META.sprint60
+    rankedChallengeInfo=d
+    document.getElementById('ci-eyebrow').textContent='wyzwanie · '+meta.label+' · '+(d.gameType==='audio'?'audio':'tekst')
+    document.getElementById('ci-title').textContent=d.creator+' rzuca Ci wyzwanie'
+    document.getElementById('ci-score').textContent=d.creatorScore
+    document.getElementById('ci-score-lbl').textContent=rankedScoreNoun(d.creatorScore)+' do pobicia'
+    document.getElementById('ci-meta').innerHTML='Te same piosenki, w tej samej kolejności. <b>'+meta.desc+'</b>.<br>Liczy się tylko pierwsze podejście &middot; zagrało już '+d.players+' '+(d.players===1?'osoba':'osób')
+    document.getElementById('ci-board').innerHTML=d.results.slice(0,5).map((e,i)=>'<div class="re-board-row'+(e.me?' highlight':'')+'"><span class="re-rank">#'+(i+1)+'</span><span class="re-bname">'+esc(e.name)+(e.verified?'<span class="vbadge">✓</span>':'')+'</span><span class="re-bscore">'+e.score+'</span></div>').join('')
+    const accept=document.getElementById('ci-accept')
+    const played=d.results.some(e=>e.me)
+    accept.innerHTML=played?'zobacz wyniki':'przyjmij wyzwanie &#8594;'
+    accept.onclick=()=>{
+      challengeIntro.classList.remove('show')
+      if(played)return
+      gameType=d.gameType==='audio'?'audio':'lyrics'
+      document.querySelectorAll('#type-switch button').forEach(b=>b.classList.toggle('active',b.dataset.type===gameType))
+      rankedChallenge=d.code
+      stopAudio();dateBar.classList.remove('show')
+      loadRanked(d.mode)
+    }
+    challengeIntro.classList.add('show')
+  }
+  document.getElementById('ci-cancel').addEventListener('click',()=>{challengeIntro.classList.remove('show');rankedChallengeInfo=null})
+  ;(function(){const m=location.pathname.match(/^\/c\/([a-z0-9]{4,16})\/?$/);if(m)openChallengeIntro(m[1])})()
   // Ranked reuses the endless endpoint with the session; audio mode adds &audio=1
   // so the server restricts the pool to songs with a Deezer preview.
   function rankedSongUrl(id){return '/api/game/endless?sessionId='+encodeURIComponent(id)+(gameType==='audio'?'&audio=1':'')}
@@ -3145,9 +3481,12 @@
     // Start server-side session first, then fetch first song
     let sid=null
     try{
-      const sr=await fetch('/api/ranked/start',{method:'POST',headers:{'Content-Type':'application/json','X-User-Id':userId||''},body:JSON.stringify({mode:rankedMode,gameType:gameType==='audio'?'audio':'tekst'})})
+      const body={mode:rankedMode,gameType:gameType==='audio'?'audio':'tekst'}
+      if(rankedChallenge)body.challenge=rankedChallenge
+      const sr=await fetch('/api/ranked/start',{method:'POST',headers:{'Content-Type':'application/json','X-User-Id':userId||''},body:JSON.stringify(body)})
       const sd=await sr.json()
       if(sd.sessionId)sid=sd.sessionId
+      else if(sd.error){showError(sd.error);return}
     }catch(e){showError('Błąd serwera. Spróbuj ponownie.');return}
     if(!sid){showError('Błąd serwera. Spróbuj ponownie.');return}
     const r=await fetch(rankedSongUrl(sid),{headers:{'X-User-Id':userId||''}}),d=await r.json()
@@ -3163,6 +3502,7 @@
       if(RANKED_META[rankedMode].kind==='survival'){endRankedRound();return}
       endGame('skip');return
     }
+    if(activeMode==='daily'){dailyGiveUp();return}
     endGame('giveup')
   })
   document.getElementById('next-btn').addEventListener('click',()=>{gameType==='audio'?loadAudioEndless():loadEndless()})
@@ -3175,6 +3515,7 @@
   })
   document.getElementById('home-link').addEventListener('click',e=>{
     e.preventDefault()
+    rankedChallenge=null;rankedChallengeInfo=null
     stopRankedTimer()
     stopAudio()
     gameType='audio'
@@ -3223,33 +3564,57 @@
   // ─── SPLASH LEADERBOARD ───────────────────────────────────
   let splashLbMode='sprint60'
   let splashLbGt='tekst'
+  let splashLbScope='all'
+  const MONTHS_PL=['styczeń','luty','marzec','kwiecień','maj','czerwiec','lipiec','sierpień','wrzesień','październik','listopad','grudzień']
+  let _slbSeq=0
   async function loadSplashLeaderboard(mode,gt){
     if(mode&&RANKED_META[mode])splashLbMode=mode
     if(gt)splashLbGt=gt
     const el=document.getElementById('slb-rows')
     if(!el)return
+    const seq=++_slbSeq
     el.innerHTML='<div class="slb-empty">ładowanie…</div>'
+    const q='mode='+encodeURIComponent(splashLbMode)+'&gameType='+encodeURIComponent(splashLbGt)+'&limit=10'
     try{
-      const r=await fetch('/api/leaderboard?mode='+encodeURIComponent(splashLbMode)+'&gameType='+encodeURIComponent(splashLbGt)+'&limit=10')
-      const board=await r.json()
+      let board
+      const lbl=document.getElementById('slb-season-lbl')
+      if(splashLbScope==='season'){
+        const r=await fetch('/api/leaderboard/season?'+q),d=await r.json()
+        board=d.board||[]
+        const parts=(d.season||'').split('-')
+        if(lbl)lbl.textContent=parts[1]?'sezon: '+MONTHS_PL[parseInt(parts[1])-1]+' '+parts[0]:''
+      }else{
+        const r=await fetch('/api/leaderboard?'+q)
+        board=await r.json()
+        if(lbl)lbl.textContent=''
+      }
+      if(seq!==_slbSeq)return
       if(!Array.isArray(board)||!board.length){
-        el.innerHTML='<div class="slb-empty">brak wyników &mdash; bądź pierwszy!</div>'
+        el.innerHTML='<div class="slb-empty">'+(splashLbScope==='season'?'nowy sezon &mdash; zgarnij pierwsze miejsce!':'brak wyników &mdash; bądź pierwszy!')+'</div>'
         return
       }
       const medalClass=['gold','silver','bronze']
       el.innerHTML=board.slice(0,10).map((e,i)=>{
         const mc=i<3?' '+medalClass[i]:''
         const rankLabel=i===0?'&#x1F947;':i===1?'&#x1F948;':i===2?'&#x1F949;':'#'+(i+1)
+        const nm=e.verified?'<a class="plink" href="'+CZS.profileUrl(e.name)+'">'+esc(e.name)+'</a><span class="vbadge" title="zarejestrowany gracz">✓</span>':esc(e.name)
         return '<div class="slb-row'+mc+'">'
           +'<span class="slb-rank">'+rankLabel+'</span>'
-          +'<span class="slb-name">'+esc(e.name)+'</span>'
+          +'<span class="slb-name">'+nm+'</span>'
           +'<span class="slb-score-wrap"><span class="slb-score">'+e.score+'</span><span class="slb-score-unit">pkt</span></span>'
           +'</div>'
       }).join('')
     }catch(e){
-      el.innerHTML='<div class="slb-empty">błąd ładowania</div>'
+      if(seq===_slbSeq)el.innerHTML='<div class="slb-empty">błąd ładowania</div>'
     }
   }
+  document.querySelectorAll('#slb-scope-tabs .slb-scope-tab').forEach(tab=>{
+    tab.addEventListener('click',()=>{
+      document.querySelectorAll('#slb-scope-tabs .slb-scope-tab').forEach(t=>t.classList.toggle('active',t===tab))
+      splashLbScope=tab.dataset.scope
+      loadSplashLeaderboard()
+    })
+  })
   document.querySelectorAll('#slb-tabs .slb-tab').forEach(tab=>{
     tab.addEventListener('click',()=>{
       document.querySelectorAll('#slb-tabs .slb-tab').forEach(t=>t.classList.toggle('active',t===tab))
@@ -3263,6 +3628,45 @@
     })
   })
   loadSplashLeaderboard()
+
+  // ─── SPLASH ACCOUNT CARD ──────────────────────────────
+  let _meProfile=null,_meProfileAt=0
+  async function renderAccountCard(){
+    const el=document.getElementById('splash-account')
+    if(!el)return
+    await CZS.ready
+    if(!CZS.me){
+      el.innerHTML='<div class="sa-card"><div class="sa-main"><div class="sa-eyebrow">rywalizacja</div>'
+        +'<div class="sa-title">Graj o coś więcej</div>'
+        +'<div class="sa-sub">Ranking dnia, ligi ze znajomymi, wyzwania 1 na 1, osiągnięcia i profil z serią.</div></div>'
+        +'<div class="sa-actions"><button class="sa-btn primary" id="sa-register">załóż konto</button><button class="sa-btn" id="sa-login">zaloguj</button></div></div>'
+      document.getElementById('sa-register').addEventListener('click',()=>CZS.openAuth('register'))
+      document.getElementById('sa-login').addEventListener('click',()=>CZS.openAuth('login'))
+      return
+    }
+    const name=CZS.me.username
+    if(!_meProfile||_meProfile.username!==name||Date.now()-_meProfileAt>30000){
+      const r=await CZS.api('GET','/api/users/'+encodeURIComponent(name))
+      if(r.ok){_meProfile=r.data;_meProfileAt=Date.now()}
+    }
+    if(!CZS.me||CZS.me.username!==name)return
+    const p=_meProfile&&_meProfile.username===name?_meProfile:null
+    const wins=p?p.daily.tekst.wins+p.daily.audio.wins:0
+    const ach=p?p.achievements.filter(a=>a.unlockedAt).length:0
+    el.innerHTML='<div class="sa-card"><div class="sa-main"><div class="sa-eyebrow">twoje konto</div>'
+      +'<div class="sa-title"><a href="'+CZS.profileUrl(name)+'">'+esc(name)+'</a></div>'
+      +'<div class="sa-sub">'+(p&&p.streak.current?'seria trwa &mdash; nie przerwij jej dziś!':'zagraj dzienną i zacznij serię')+'</div></div>'
+      +'<div class="sa-kpis"><div class="sa-kpi"><b>'+(p?p.streak.current:0)+'</b><span>seria 🔥</span></div>'
+      +'<div class="sa-kpi"><b>'+wins+'</b><span>dziennych</span></div>'
+      +'<div class="sa-kpi"><b>'+ach+'</b><span>odznak</span></div></div>'
+      +'<div class="sa-actions"><a class="sa-btn" href="'+CZS.profileUrl(name)+'">profil</a><a class="sa-btn" href="/ligi">ligi</a></div></div>'
+  }
+  CZS.onAuth(()=>{
+    _meProfile=null;_serverDaily=null
+    if(splash.style.display!=='none')renderAccountCard()
+    loadSplashLeaderboard()
+    if(activeMode==='daily'&&solved)showDailyRank()
+  })
 
   // ─── PLAYER STATS ─────────────────────────────────────
   // Stats are kept per game category: "lyrics" (tekst) and "audio".
@@ -3386,16 +3790,26 @@
   // ─── CALENDAR MODAL ───────────────────────────────────
   let calYear=new Date().getFullYear(),calMonth=new Date().getMonth()
   const CAL_MONTHS=['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień']
+  // Server-side history (logged in) merged with this browser's local copy.
+  let _serverDaily=null
+  async function fetchServerDaily(){
+    if(!CZS.me){_serverDaily=null;return}
+    const r=await CZS.api('GET','/api/daily/history')
+    _serverDaily=r.ok&&Array.isArray(r.data)?r.data:null
+  }
+  const OUTCOME_RANK={'correct':3,'giveup':2,'in-progress':1}
+  function localDailyDate(k){return k.startsWith('daily_audio_')?k.slice(12):k.slice(6)}
   function getDailyHistory(){
     const h={}
+    const put=(date,o)=>{if(!o)return;if(!h[date]||(OUTCOME_RANK[o]||0)>(OUTCOME_RANK[h[date]]||0))h[date]=o}
     try{
       for(let i=0;i<localStorage.length;i++){
         const k=localStorage.key(i)
         if(!k||!k.startsWith('daily_'))continue
-        const date=k.slice(6)
-        try{const d=JSON.parse(localStorage.getItem(k));if(d&&d.outcome)h[date]=d.outcome}catch(e){console.warn('[daily] parse entry failed',e)}
+        try{const d=JSON.parse(localStorage.getItem(k));if(d&&d.outcome)put(localDailyDate(k),d.outcome)}catch(e){console.warn('[daily] parse entry failed',e)}
       }
     }catch(e){console.warn('[daily] iterate history failed',e)}
+    if(_serverDaily)for(const e of _serverDaily)put(e.date,e.outcome)
     return h
   }
   function calcDailyStreaks(h){
@@ -3444,6 +3858,7 @@
   function openCal(){
     calYear=new Date().getFullYear();calMonth=new Date().getMonth()
     renderCal()
+    if(CZS.me)fetchServerDaily().then(()=>{renderCal();if(_calActiveTab==='history')renderHistory(_histFilter)})
     const panel=document.getElementById('cal-panel')
     panel.style.display='flex'
     requestAnimationFrame(()=>{
@@ -3505,13 +3920,17 @@
       for(let i=0;i<localStorage.length;i++){
         const k=localStorage.key(i)
         if(!k||!k.startsWith('daily_'))continue
-        const date=k.slice(6)
+        const date=localDailyDate(k)
         try{
           const d=JSON.parse(localStorage.getItem(k))
-          if(d)entries.push({date,outcome:d.outcome||'in-progress',songTitle:d.songTitle||null,revealCount:d.revealCount||0})
+          if(d)entries.push({date,type:k.startsWith('daily_audio_')?'audio':'tekst',outcome:d.outcome||'in-progress',songTitle:d.songTitle||null,revealCount:d.revealCount||0})
         }catch(e){console.warn('[daily] parse entry failed',e)}
       }
     }catch(e){console.warn('[daily] iterate history failed',e)}
+    if(_serverDaily){
+      const seen=new Set(entries.map(e=>e.date+'|'+e.type))
+      for(const e of _serverDaily)if(!seen.has(e.date+'|'+e.type))entries.push({date:e.date,type:e.type,outcome:e.outcome,songTitle:null,revealCount:Math.max(0,e.words-1)})
+    }
     return entries.sort((a,b)=>b.date.localeCompare(a.date))
   }
   function renderHistory(filter){
@@ -3529,7 +3948,7 @@
       const wordsStr=e.revealCount>0?e.revealCount+' sł.':''
       return '<div class="hist-item">'+
         '<span class="hist-date">'+dateStr+'</span>'+
-        '<span class="hist-song">'+(e.songTitle||'—')+'</span>'+
+        '<span class="hist-song">'+(e.songTitle?esc(e.songTitle):'—')+(e.type==='audio'?' &#9835;':'')+'</span>'+
         '<span class="hist-words">'+wordsStr+'</span>'+
         '<span class="hist-outcome">'+icon+'</span>'+
       '</div>'

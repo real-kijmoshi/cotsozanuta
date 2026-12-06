@@ -20,6 +20,12 @@ const contentRouter     = require("./src/routes/content");
 const statsRouter       = require("./src/routes/stats");
 const rankedRouter      = require("./src/routes/ranked");
 const leaderboardRouter = require("./src/routes/leaderboard");
+const authRouter        = require("./src/routes/auth");
+const dailyRouter       = require("./src/routes/daily");
+const challengesRouter  = require("./src/routes/challenges");
+const leaguesRouter     = require("./src/routes/leagues");
+const usersRouter       = require("./src/routes/users");
+const { attachUser }    = require("./src/auth");
 
 function createApp() {
   const app = express();
@@ -52,7 +58,7 @@ function createApp() {
       },
     },
   }));
-  app.use(express.json({ limit: "100kb" }));
+  app.use(express.json({ limit: "200kb" })); // sign-up may carry local daily history
 
   // ── CSRF: validate Origin/Referer on state-changing requests ──
   app.use((req, res, next) => {
@@ -83,12 +89,20 @@ function createApp() {
     }
   });
 
+  // Player identity (cookie session + anonymous browser id) for every route below.
+  app.use(attachUser);
+
   app.use("/", pagesRouter);
   app.use("/api/admin", adminRouter);
   app.use("/api/game", gameRouter);
   app.use("/api/daily-stats", statsRouter);
   app.use("/api/ranked", rankedRouter);
   app.use("/api/leaderboard", leaderboardRouter);
+  app.use("/api/auth", authRouter);
+  app.use("/api/daily", dailyRouter);
+  app.use("/api/challenges", challengesRouter);
+  app.use("/api/leagues", leaguesRouter);
+  app.use("/api/users", usersRouter);
   app.use("/api", contentRouter);
 
   app.use((req, res) => { res.status(404).sendFile("404.html", { root: VIEWS_DIR }); });
@@ -162,7 +176,11 @@ async function boot() {
   process.on("unhandledRejection", (r) => { log.error("unhandledRejection:", r); shutdown("unhandledRejection"); });
 }
 
-boot().catch((err) => {
-  log.error("boot failed:", err);
-  process.exit(1);
-});
+if (require.main === module) {
+  boot().catch((err) => {
+    log.error("boot failed:", err);
+    process.exit(1);
+  });
+}
+
+module.exports = { createApp };

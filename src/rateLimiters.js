@@ -13,4 +13,9 @@ module.exports = {
     gameResultLimiter:    rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false }),
     audioLimiter:         rateLimit({ windowMs: 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false }),
     publicGetLimiter:     rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false }),
+    // Accounts & competition
+    registerLimiter:      rateLimit({ windowMs: 60 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false }),
+    socialLimiter:        rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false }),
+    socialWriteLimiter:   rateLimit({ windowMs: 60 * 1000, max: 15, standardHeaders: true, legacyHeaders: false }),
+    dailyActionLimiter:   rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false }),
 };

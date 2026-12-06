@@ -1,6 +1,9 @@
 const express = require("express");
 const db = require("../../utils/db");
-const { rankedSessions, rankedModeConfig } = require("../rankedSessions");
+const { db: sdb, s, today, seasonOf } = require("../../utils/social");
+const { rankedSessions, runIsOver } = require("../rankedSessions");
+const { resolveDisplayName } = require("../auth");
+const achievements = require("../achievements");
 const { leaderboardLimiter, leaderboardGetLimiter } = require("../rateLimiters");
 
 const router = express.Router();
@@ -22,6 +25,26 @@ router.get("/monthly", leaderboardGetLimiter, (req, res) => {
     }
 });
 
+// Monthly season board: best run per player within the month.
+router.get("/season", leaderboardGetLimiter, (req, res) => {
+    try {
+        const mode = db.normalizeMode(req.query.mode);
+        const gameType = db.normalizeGameType(req.query.gameType);
+        const season = /^\d{4}-\d{2}$/.test(String(req.query.season || "")) ? req.query.season : seasonOf();
+        const limitParam = parseInt(req.query.limit, 10);
+        const limit = Number.isInteger(limitParam) && limitParam > 0 ? Math.min(limitParam, 100) : 20;
+        res.setHeader("Cache-Control", "public, max-age=30");
+        res.json({
+            season,
+            current: seasonOf(),
+            seasons: s.seasonList.all().map(r => r.season),
+            board: s.seasonTop.all(season, mode, gameType, limit).map(r => ({ ...r, verified: !!r.verified })),
+        });
+    } catch (e) {
+        res.status(500).json({ error: "Failed to read season" });
+    }
+});
+
 router.get("/", leaderboardGetLimiter, (req, res) => {
     try {
         const mode = db.normalizeMode(req.query.mode);
@@ -29,44 +52,55 @@ router.get("/", leaderboardGetLimiter, (req, res) => {
         const limitParam = parseInt(req.query.limit, 10);
         const limit = Number.isInteger(limitParam) && limitParam > 0 ? Math.min(limitParam, 200) : 20;
         res.setHeader("Cache-Control", "public, max-age=30");
-        res.json(db.getLeaderboard(mode, gameType, limit));
+        res.json(s.lbTop.all(mode, gameType, limit).map(r => ({ ...r, verified: !!r.verified })));
     } catch (e) {
         res.status(500).json({ error: "Failed to read leaderboard" });
     }
 });
 
-// ── Leaderboard submit: requires a valid server-side session ──
+// Keeps one best per account (or per guest name) on the all-time board, logs
+// the run for the season board, and returns the all-time rank.
+const submitScore = sdb.transaction(({ name, userId, uid, score, mode, gameType }) => {
+    const date = today();
+    s.insertRun.run(userId, name, mode, gameType, score, seasonOf(date), Date.now());
+    const row = userId ? s.lbByAccount.get(mode, gameType, userId) : s.lbByGuestName.get(mode, gameType, name.toLowerCase());
+    let best = score;
+    if (!row) s.lbInsert.run(name, score, date, uid, mode, gameType, userId);
+    else if (score > row.score) s.lbUpdate.run(score, date, name, row.id);
+    else { best = row.score; s.lbRename.run(name, row.id); }
+    s.lbTrim.run(mode, gameType, mode, gameType);
+    return { rank: s.lbRank.get(mode, gameType, best).rank, best };
+});
+
+// ── Leaderboard submit: requires a valid, finished server-side session ──
 router.post("/", leaderboardLimiter, (req, res) => {
-    const { name, sessionId, userId } = req.body;
-    if (!name || !sessionId) return res.status(400).json({ error: "Missing name or sessionId" });
+    const { sessionId } = req.body || {};
+    if (!sessionId) return res.status(400).json({ error: "Missing sessionId" });
 
     const session = rankedSessions.get(String(sessionId));
     if (!session) return res.status(404).json({ error: "Session not found" });
-
-    const cfg = rankedModeConfig(session.mode);
-    // Game must be over. Sprints: the fixed window must have (near) elapsed, or
-    // the session was already flagged finished. Survival: the score is fully
-    // server-authoritative and there's no early-submit advantage, so a submit
-    // simply finalizes the run.
-    if (cfg.kind === "sprint") {
-        const elapsed = Date.now() - session.startedAt;
-        if (elapsed < cfg.durationMs - 2000 && !session.finished)
-            return res.status(400).json({ error: "Game not finished yet" });
-    }
-
+    if (session.challenge) return res.status(400).json({ error: "Wyniki wyzwań nie trafiają do rankingu" });
+    if (!runIsOver(session)) return res.status(400).json({ error: "Game not finished yet" });
     // Single-use token: prevent re-submitting the same session
     if (session.submitted) return res.status(400).json({ error: "Score already submitted" });
+
+    const who = resolveDisplayName(req, req.body.name);
+    if (who.error) return res.status(who.taken ? 409 : 400).json({ error: who.error });
+
     session.submitted = true;
     session.finished  = true;
-
-    const score    = session.score;
-    const safeName = String(name).replace(/[<>&"'`]/g, "").trim().slice(0, 32);
-    if (!safeName) return res.status(400).json({ error: "Invalid name" });
-
-    const safeUserId = userId ? String(userId).trim().slice(0, 128) : null;
-    const today = new Date().toISOString().split("T")[0];
-    const rank = db.insertLeaderboard({ name: safeName, score, date: today, user_id: safeUserId, mode: session.mode, game_type: session.gameType || 'tekst' });
-    res.json({ rank: rank || 0, mode: session.mode, gameType: session.gameType || 'tekst', score });
+    const gameType = session.gameType || "tekst";
+    try {
+        const { rank, best } = submitScore({
+            name: who.name, userId: who.userId, uid: req.uid, score: session.score, mode: session.mode, gameType,
+        });
+        const unlocked = who.userId ? achievements.check(who.userId, { ranked: { mode: session.mode, score: session.score } }) : [];
+        res.json({ rank, best, name: who.name, mode: session.mode, gameType, score: session.score, achievements: unlocked });
+    } catch (e) {
+        session.submitted = false;
+        console.error("[leaderboard] submit:", e.message);
+        res.status(500).json({ error: "Failed to save score" });
+    }
 });
 
 module.exports = router;

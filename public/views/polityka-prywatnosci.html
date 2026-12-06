@@ -196,6 +196,21 @@
       </thead>
       <tbody>
         <tr>
+          <td>Konto gracza (opcjonalne): nick, hasło w postaci skrótu scrypt, data założenia, data ostatniej aktywności</td>
+          <td>Logowanie, publiczny profil gracza, ranking dnia, ligi, wyzwania i osiągnięcia</td>
+          <td>Na serwerze do czasu usunięcia konta. Hasło nigdy nie jest przechowywane jawnie. Nick, statystyki i osiągnięcia są publicznie widoczne na profilu gracza</td>
+        </tr>
+        <tr>
+          <td>Przebieg gier dziennych zalogowanego gracza (data, liczba odsłoniętych słów/fragmentów, czas, wynik)</td>
+          <td>Weryfikacja wyniku po stronie serwera, ranking dnia, seria, punkty ligowe, kalendarz na profilu</td>
+          <td>Na serwerze, powiązane z kontem, do czasu jego usunięcia</td>
+        </tr>
+        <tr>
+          <td>Członkostwo w ligach, wyniki wyzwań, odblokowane osiągnięcia</td>
+          <td>Funkcje rywalizacji ze znajomymi</td>
+          <td>Na serwerze, widoczne dla osób znających kod ligi lub link wyzwania</td>
+        </tr>
+        <tr>
           <td>Nick + wynik punktowy oraz unikalny token urządzenia</td>
           <td>Tablica wyników rankingowych (leaderboard) – zachowywany jest tylko jeden, najwyższy uzyskany wynik dla danego gracza i urządzenia (na podstawie wygenerowanego w przeglądarce unikalnego, losowego kodu UUID), uniemożliwiając powstawanie duplikatów.</td>
           <td>Na serwerze, publicznie widoczne (tylko nick, wynik i data)</td>
@@ -259,6 +274,8 @@
     <div class="section-num">03</div>
     <h2>Pliki cookie i localStorage</h2>
     <p>Serwis nie korzysta z plików cookies do celów analitycznych ani reklamowych.</p>
+    <p>Po zalogowaniu ustawiane jest jedno niezbędne ciasteczko sesyjne <strong>czs_sess</strong> (HttpOnly, ważne do 90 dni), które utrzymuje zalogowanie. Na serwerze przechowywany jest wyłącznie skrót (hash) tego tokenu. Wylogowanie usuwa ciasteczko i sesję.</p>
+    <p>Przy zakładaniu konta lub logowaniu historia gier dziennych zapisana w localStorage tej przeglądarki jest jednorazowo przesyłana na serwer i dołączana do konta.</p>
     <p><strong>localStorage</strong> przeglądarki jest używane wyłącznie do przechowywania lokalnego postępu gry (np. czy dziś już grałeś, ile słów odsłoniłeś). Dane te nie są wysyłane do serwera i pozostają wyłącznie na Twoim urządzeniu. Możesz je usunąć w dowolnej chwili, czyszcząc dane strony w ustawieniach przeglądarki.</p>
   </div>
 
@@ -275,7 +292,7 @@
   <div class="section">
     <div class="section-num">05</div>
     <h2>Twoje prawa</h2>
-    <p>Ponieważ serwis nie zbiera danych osobowych pozwalających na Twoją identyfikację, większość przepisów RODO nie ma tu bezpośredniego zastosowania. Jeśli jednak dodałeś wpis do tablicy wyników i chcesz go usunąć, skontaktuj się z administratorem przez dedykowany adres e-mail: <a href="mailto:prywatnosc@cotsozanuta.pl" style="color:var(--red);text-decoration:underline">prywatnosc@cotsozanuta.pl</a>.</p>
+    <p>Ponieważ serwis nie zbiera danych osobowych pozwalających na Twoją identyfikację, większość przepisów RODO nie ma tu bezpośredniego zastosowania. Jeśli założyłeś konto, możesz je w każdej chwili usunąć samodzielnie na swoim profilu (sekcja „ustawienia konta”) &ndash; usuwa to konto, historię gier dziennych, osiągnięcia i członkostwo w ligach; najlepsze wyniki rankingowe pozostają na tablicy jako anonimowe wpisy z samym nickiem. Jeśli dodałeś wpis do tablicy wyników i chcesz go usunąć, skontaktuj się z administratorem przez dedykowany adres e-mail: <a href="mailto:prywatnosc@cotsozanuta.pl" style="color:var(--red);text-decoration:underline">prywatnosc@cotsozanuta.pl</a>.</p>
   </div>
 
   <div class="section">

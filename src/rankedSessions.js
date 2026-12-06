@@ -36,6 +36,16 @@ function rankedTimeExpired(session) {
     return Date.now() - session.startedAt > cfg.durationMs + RANKED_GRACE_MS;
 }
 
+// A run may be finalized (leaderboard / challenge submit) once it's over:
+// sprints when the window has (nearly) elapsed or the server already flagged
+// it finished; survival at any time — its score is fully server-authoritative
+// and there's no early-submit advantage, so submitting simply ends the run.
+function runIsOver(session) {
+    const cfg = rankedModeConfig(session.mode);
+    if (cfg.kind !== "sprint") return true;
+    return session.finished || Date.now() - session.startedAt >= cfg.durationMs - 2000;
+}
+
 // Periodically evict idle sessions. Sprints finish within their window; survival
 // can run long, so expire on inactivity (last song fetch / guess) rather than
 // start time. Call once at startup.
@@ -54,6 +64,7 @@ module.exports = {
     rankedSessions,
     rankedModeConfig,
     rankedTimeExpired,
+    runIsOver,
     startSessionCleanup,
     isAtCapacity,
     MAX_SESSIONS,

@@ -4,7 +4,8 @@ const db = require("../../utils/db");
 const state = require("../state");
 const { pickSong, autoPickDaily } = require("../songPicker");
 const { getCountry } = require("../geo");
-const { rankedSessions } = require("../rankedSessions");
+const { rankedSessions, rankedTimeExpired } = require("../rankedSessions");
+const { issueRankedSong } = require("../rankedIssue");
 const { rankedSongLimiter } = require("../rateLimiters");
 const { gameResultLimiter } = require("../rateLimiters");
 const { publicGetLimiter } = require("../rateLimiters");
@@ -16,18 +17,22 @@ router.get("/endless", rankedSongLimiter, async (req, res) => {
 
     const { sessionId } = req.query;
     const rankedSession = sessionId ? rankedSessions.get(String(sessionId)) : null;
+    if (sessionId && !rankedSession) return res.status(404).json({ error: "Session not found" });
+    if (rankedSession && (rankedSession.finished || rankedTimeExpired(rankedSession))) {
+        rankedSession.finished = true;
+        return res.status(400).json({ error: "Session expired" });
+    }
     // audio=1 drives the round with a Deezer preview snippet instead of lyrics; the
     // pool is restricted to songs that carry a Deezer preview. Works for plain rounds
     // and ranked sessions alike (Endless / Daily audio use their own dedicated routes).
-    const wantAudio = req.query.audio === '1';
+    // Ranked sessions carry their own game type (challenges force it).
+    const wantAudio = rankedSession ? rankedSession.gameType === 'audio' : req.query.audio === '1';
 
     try {
         const albumsParam = !rankedSession ? String(req.query.albums || '').trim() : '';
-        const picked = await pickSong(state.otsochodziId, {
-            albumsParam,
-            usedSongs: rankedSession ? rankedSession.usedSongs : null,
-            requireAudio: wantAudio,
-        });
+        const picked = rankedSession
+            ? await issueRankedSong(rankedSession)
+            : await pickSong(state.otsochodziId, { albumsParam, requireAudio: wantAudio });
         if (!picked) return res.status(wantAudio ? 404 : 500).json({ error: wantAudio ? "Brak piosenek z audio" : "Could not find a song with lyrics" });
         const { song, moreSongInfo } = picked;
 
@@ -52,11 +57,6 @@ router.get("/endless", rankedSongLimiter, async (req, res) => {
             response.hints = { album: moreSongInfo.album?.name, releaseDate: moreSongInfo.releaseDate };
             const playUid = req.headers['x-user-id'] ? String(req.headers['x-user-id']).trim().slice(0, 128) : null;
             db.logGamePlay(wantAudio ? "audio" : "endless", playUid, null, getCountry(req));
-        } else {
-            rankedSession.pendingId = song.id;
-            rankedSession.issuedAt  = Date.now(); // starts the per-song timer (survival)
-            rankedSession.lastActivity = rankedSession.issuedAt;
-            rankedSession.wrongGuesses = 0;
         }
         res.json(response);
     } catch (error) {
@@ -109,48 +109,26 @@ router.post("/result", gameResultLimiter, (req, res) => {
         wordsRevealed: Math.max(0, Math.min(500, parseInt(wordsRevealed) || 0)),
         durationMs: Math.max(0, Math.min(600000, parseInt(durationMs) || 0)),
         userId: uid,
+        accountId: req.user ? req.user.id : null,
         country: getCountry(req),
     });
     res.json({ ok: true });
 });
 
+// Daily metadata only — the answer is never sent here. The game itself runs
+// through the server-authoritative /api/daily endpoints (src/routes/daily.js).
 router.get("/daily/:date", publicGetLimiter, async (req, res) => {
     const { date } = req.params;
     try {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-            return res.status(400).json({ error: "Invalid date format" });
-        }
-        if (date > new Date().toISOString().split("T")[0]) {
-            return res.status(400).json({ error: "Date cannot be in the future" });
-        }
-
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: "Invalid date format" });
+        const today = new Date().toISOString().split("T")[0];
+        if (date > today) return res.status(400).json({ error: "Date cannot be in the future" });
         let dailyData = db.getDailyByDate(date);
-        if (!dailyData) {
-            const today = new Date().toISOString().split("T")[0];
-            if (date === today && state.otsochodziId) {
-                dailyData = await autoPickDaily(state.otsochodziId, date, db);
-            }
-            if (!dailyData) {
-                return res.status(404).json({ error: "No game found for this date" });
-            }
-        }
-
-        const { songID, wordIndex } = dailyData;
-        const moreSongInfo = await genius.getSongById(songID);
-        const words = moreSongInfo?.lyrics ? moreSongInfo.lyrics.split(/\s+/).filter(Boolean) : null;
-        // Daily games are immutable — same date always returns same data.
-        res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=3600");
-        res.json({
-            songId: songID,
-            title: moreSongInfo.title,
-            cover: moreSongInfo.cover || null,
-            artists: moreSongInfo.artists || [],
-            featured: moreSongInfo.featured || [],
-            deezer: await genius.resolveDeezerPreview(moreSongInfo.deezerId),
-            hints: { album: moreSongInfo.album?.name, releaseDate: moreSongInfo.releaseDate },
-            wordIndex,
-            words
-        });
+        if (!dailyData && date === today && state.otsochodziId) dailyData = await autoPickDaily(state.otsochodziId, date, db);
+        if (!dailyData) return res.status(404).json({ error: "No game found for this date" });
+        const info = await genius.getSongById(dailyData.songID);
+        res.setHeader("Cache-Control", "public, max-age=300");
+        res.json({ date, hasAudio: !!info?.deezerId, hasLyrics: !!info?.lyrics });
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: "Failed to fetch daily game data" });

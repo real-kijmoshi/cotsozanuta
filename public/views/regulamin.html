@@ -198,10 +198,24 @@
     <ul>
       <li>Nick jest skracany do 32 znaków i filtrowany ze znaków specjalnych (znaki <code>&lt; &gt; &amp; "</code> są usuwane).</li>
       <li>Każda sesja rankingowa może być wysłana do tablicy wyników tylko raz.</li>
+      <li><strong>Gracze z kontem:</strong> wynik zapisuje się automatycznie pod nickiem konta, który jest zastrzeżony &ndash; inni gracze nie mogą zapisać wyniku pod tym samym nickiem. Na tablicy przechowywany jest jeden, najlepszy wynik na konto; każda zapisana gra trafia dodatkowo do miesięcznego sezonu.</li>
       <li><strong>Zasada unikalności (brak duplikatów):</strong> Tablica wyników dba o pełną unikalność – każdy fizyczny gracz przy użyciu swojego urządzenia (zabezpieczonego unikalnym, losowym tokenem UUID zapisanym lokalnie w pamięci przeglądarki) może posiadać wyłącznie jeden wpis na liście.</li>
       <li>Wpis jest powiązany z Twoim unikalnym indentyfikatorem urządzenia oraz wybranym pseudonimem. Jeśli zgłosisz lepszy wynik, Twoja pozycja na tablicy zostanie zaktualizowana do najwyższego osiągniętego poziomu punktowego.</li>
       <li>Zmiana pseudonimu na tym samym urządzeniu automatycznie aktualizuje oraz przepisuje Twój poprzedni rekord do nowej nazwy, chroniąc przedzaśmiecaniem i powstawaniem duplikatów na liście. Jeśli dany nick jest już zajęty przez inne urządzenie, system złączy Twoją tożsamość z tym rekordem na podstawie Twojego wyniku.</li>
       <li>Administrator zastrzega sobie prawo do usunięcia wpisów, które naruszają zasady lub zawierają treści nieodpowiednie.</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <div class="section-num">§ 04a</div>
+    <h2>Konta, ranking dnia, ligi i wyzwania</h2>
+    <p>Założenie konta jest dobrowolne &ndash; wszystkie tryby gry działają bez niego. Konto umożliwia udział w rankingu dnia, ligach, wyzwaniach i zbieranie osiągnięć.</p>
+    <ul>
+      <li>Nick musi mieć 3&ndash;20 znaków i nie może podszywać się pod inne osoby ani zawierać treści obraźliwych. Administrator może usunąć konto naruszające te zasady.</li>
+      <li><strong>Ranking dnia</strong> obejmuje wyłącznie gry dzienne rozegrane przez zalogowanych graczy w dniu publikacji zagadki. Kolejność: mniej odsłoniętych słów/fragmentów, a przy remisie krótszy czas od rozpoczęcia gry. Odpowiedź jest sprawdzana po stronie serwera.</li>
+      <li><strong>Ligi</strong> są prywatne i dostępne przez kod lub link. Punkty: trafienie po 1 słowie/fragmencie = 10 pkt, każde kolejne słowo &minus;1 pkt (minimum 1 pkt), poddanie = 0 pkt. Opuszczenie ligi przez jej założyciela usuwa ligę.</li>
+      <li><strong>Wyzwania</strong> to linki do rundy rankingowej z tą samą kolejnością piosenek. Liczy się tylko pierwsze podejście danego gracza, a wyniki wyzwań nie trafiają do głównej tablicy wyników.</li>
+      <li>Zabronione jest automatyzowanie gry (boty, skrypty) w celu poprawy wyników. Wyniki uzyskane w ten sposób mogą zostać usunięte.</li>
     </ul>
   </div>
 

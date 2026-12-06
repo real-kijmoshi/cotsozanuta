@@ -17,5 +17,9 @@ router.get("/polityka-prywatnosci", page("polityka-prywatnosci.html"));
 router.get("/discografia", page("discografia.html"));
 router.get("/ranking", page("ranking.html"));
 router.get("/scheduled-maintenance", page("scheduled-maintenance.html"));
+router.get("/u/:username", page("profil.html"));
+router.get("/ligi", page("ligi.html"));
+router.get("/ligi/:code", page("ligi.html"));
+router.get("/c/:code", page("index.html")); // challenge link — the game page handles it
 
 module.exports = router;

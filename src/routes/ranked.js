@@ -3,7 +3,8 @@ const crypto = require("crypto");
 const genius = require("../../utils/genius");
 const db = require("../../utils/db");
 const state = require("../state");
-const { pickSong } = require("../songPicker");
+const { issueRankedSong } = require("../rankedIssue");
+const { s: social } = require("../../utils/social");
 const { getCountry } = require("../geo");
 const {
     RANKED_MODES,
@@ -37,16 +38,13 @@ router.get("/song", rankedSongLimiter, async (req, res) => {
     }
 
     try {
-        const picked = await pickSong(state.otsochodziId, { usedSongs: session.usedSongs });
+        const picked = await issueRankedSong(session);
         if (!picked) return res.status(500).json({ error: "Could not find a song with lyrics" });
-        const { song } = picked;
-        session.pendingId = song.id;
-        session.issuedAt  = Date.now();
-        session.lastActivity = session.issuedAt;
-        session.wrongGuesses = 0;
+        const { song, moreSongInfo } = picked;
 
         // The answer (id / title / cover / artists) is never sent to the client;
         // guesses are verified server-side in POST /correct.
+        if (session.gameType === "audio") return res.json({ deezer: await genius.resolveDeezerPreview(moreSongInfo.deezerId) });
         const words = await genius.getWordArray(song.id);
         res.json({ wordCount: words.length, words });
     } catch (error) {
@@ -58,8 +56,16 @@ router.get("/song", rankedSongLimiter, async (req, res) => {
 // ── Ranked: start a session ──────────────────────────────────
 router.post("/start", rankedStartLimiter, (req, res) => {
     if (isAtCapacity()) return res.status(503).json({ error: "Server is at session capacity, try again shortly" });
-    const mode = RANKED_MODES[req.body?.mode] ? req.body.mode : DEFAULT_RANKED_MODE;
-    const gameType = db.normalizeGameType(req.body?.gameType);
+    let mode = RANKED_MODES[req.body?.mode] ? req.body.mode : DEFAULT_RANKED_MODE;
+    let gameType = db.normalizeGameType(req.body?.gameType);
+    // Challenge run: mode / game type come from the challenge itself.
+    let challenge = null;
+    if (req.body?.challenge) {
+        const ch = social.challenge.get(String(req.body.challenge).slice(0, 16));
+        if (!ch) return res.status(404).json({ error: "Wyzwanie nie istnieje" });
+        mode = ch.mode; gameType = ch.game_type;
+        challenge = { code: ch.code, idx: 0 };
+    }
     const cfg  = rankedModeConfig(mode);
     const sessionId = crypto.randomBytes(32).toString("hex");
     const now = Date.now();
@@ -74,12 +80,15 @@ router.post("/start", rankedStartLimiter, (req, res) => {
         pendingId:  null,
         finished:   false,
         submitted:  false,
+        issued:     [],           // song ids in issue order (→ challenges)
+        challenge,                // { code, idx } for challenge runs
+        accountId:  req.user ? req.user.id : null,
     });
     // Log ranked game play (all sub-modes log as "ranked" — keeps analytics stable).
     const rankedUid = req.body?.userId ? String(req.body.userId).trim().slice(0, 128)
         : (req.headers['x-user-id'] ? String(req.headers['x-user-id']).trim().slice(0, 128) : null);
     db.logGamePlay("ranked", rankedUid, null, getCountry(req));
-    res.json({ sessionId, mode, durationMs: cfg.durationMs || null, perSongMs: cfg.perSongMs || null, maxScore: cfg.maxScore });
+    res.json({ sessionId, mode, gameType, challenge: challenge ? challenge.code : null, durationMs: cfg.durationMs || null, perSongMs: cfg.perSongMs || null, maxScore: cfg.maxScore });
 });
 
 // ── Ranked: submit a guess ───────────────────────────────────

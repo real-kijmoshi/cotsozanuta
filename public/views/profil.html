@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profil gracza – Cotsozanuta</title>
+  <meta name="description" content="Profil gracza Cotsozanuta: seria, statystyki trybu dziennego, rekordy rankingowe i osiągnięcia.">
+  <meta name="robots" content="noindex, follow">
+  <meta name="theme-color" content="#060404">
+  <link rel="icon" type="image/png" href="/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/theme.css?v=1">
+  <link rel="stylesheet" href="/account.css?v=1">
+  <style>
+    .p-head{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+    .p-avatar{
+      width:84px;height:84px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+      background:var(--red);color:#fff;font-family:var(--display);font-size:3rem;line-height:1;
+      box-shadow:0 0 40px rgba(227,28,18,0.35);clip-path:polygon(0 0,100% 0,100% 82%,82% 100%,0 100%);
+    }
+    .p-actions{margin-left:auto;display:flex;gap:8px}
+    .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .dcard h3{font-family:var(--display);font-size:1.3rem;letter-spacing:.1em;text-transform:uppercase;font-weight:normal;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+    .dcard h3 small{font-family:var(--mono);font-size:.54rem;letter-spacing:.14em;color:var(--sub)}
+    .mini{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+    .mini div{text-align:center;padding:8px 2px;background:rgba(255,255,255,0.02)}
+    .mini b{display:block;font-family:var(--display);font-size:1.35rem;font-weight:normal;line-height:1}
+    .mini span{font-family:var(--mono);font-size:.46rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sub)}
+    .dist-row{display:grid;grid-template-columns:52px 1fr 26px;gap:8px;align-items:center;margin-bottom:4px}
+    .dist-lbl{font-family:var(--mono);font-size:.56rem;color:var(--sub);text-align:right}
+    .dist-track{height:14px;background:rgba(255,255,255,0.04);position:relative;overflow:hidden}
+    .dist-fill{position:absolute;inset:0 auto 0 0;background:var(--ok);opacity:.75;width:0;transition:width .6s cubic-bezier(0.15,0,0,1)}
+    .dist-cnt{font-family:var(--mono);font-size:.6rem;color:var(--sub2)}
+    .heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:3px;overflow-x:auto;padding-bottom:6px}
+    .heat i{width:13px;height:13px;background:rgba(255,255,255,0.05);display:block}
+    .heat i.correct{background:var(--ok);box-shadow:0 0 6px rgba(79,200,90,0.35)}
+    .heat i.giveup{background:rgba(227,28,18,0.6)}
+    .heat i.future{background:transparent}
+    .heat i.today{outline:1px solid rgba(255,255,255,0.5)}
+    .heat-legend{display:flex;gap:14px;margin-top:8px;font-family:var(--mono);font-size:.54rem;letter-spacing:.1em;text-transform:uppercase;color:var(--sub)}
+    .heat-legend i{display:inline-block;width:10px;height:10px;margin-right:5px;vertical-align:-1px}
+    .ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+    .ach{display:flex;gap:12px;align-items:center;padding:12px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);border-left:3px solid rgba(255,200,60,0.7)}
+    .ach.locked{opacity:.38;filter:grayscale(1);border-left-color:rgba(255,255,255,0.12)}
+    .ach-i{font-size:1.6rem;line-height:1;flex-shrink:0}
+    .ach-n{font-family:var(--display);font-size:.98rem;letter-spacing:.06em;text-transform:uppercase;line-height:1.1}
+    .ach-d{font-family:var(--mono);font-size:.56rem;letter-spacing:.03em;color:var(--sub);line-height:1.45;margin-top:2px}
+    .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+    .sbadge{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid rgba(255,200,60,0.35);background:rgba(255,200,60,0.05);font-family:var(--mono);font-size:.62rem;letter-spacing:.06em}
+    .sbadge b{font-family:var(--display);font-size:1.1rem;color:var(--gold);font-weight:normal}
+    .sbadge.live{border-style:dashed}
+    .settings{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .settings h4{font-family:var(--display);font-size:1rem;letter-spacing:.1em;text-transform:uppercase;font-weight:normal;margin-bottom:10px}
+    .settings .input{width:100%;margin-bottom:8px}
+    @media(max-width:700px){
+      .dgrid,.settings{grid-template-columns:1fr}
+      .p-avatar{width:64px;height:64px;font-size:2.3rem}
+      .p-actions{margin-left:0;width:100%}
+    }
+  </style>
+</head>
+<body>
+<div id="bg-noise"></div>
+<div id="bg-scan"></div>
+<div id="bg-tag">PROFIL</div>
+
+<nav>
+  <a class="wordmark" href="/">C<span class="wm-hl">otso</span>zanuta<span class="wm-sub">.pl</span></a>
+  <div class="nav-links">
+    <a class="nav-link" href="/ranking">Ranking</a>
+    <a class="nav-link" href="/ligi">Ligi</a>
+    <a class="nav-link" href="/">Graj</a>
+    <div data-acct-slot></div>
+  </div>
+</nav>
+
+<div class="page-header">
+  <div class="page-header-pill">profil gracza</div>
+  <div class="p-head">
+    <div class="p-avatar" id="p-avatar">?</div>
+    <div>
+      <h1 class="page-title" id="p-name">&#8230;</h1>
+      <div class="page-subtitle" id="p-sub">ładowanie&#8230;</div>
+    </div>
+    <div class="p-actions" id="p-actions"></div>
+  </div>
+</div>
+
+<main>
+  <div class="loading" id="loading"><div class="spinner"></div><div class="load-msg">ładowanie profilu&#8230;</div></div>
+  <div id="content" style="display:none">
+    <div class="section anim"><div class="kpis" id="kpis"></div></div>
+
+    <div class="section anim">
+      <div class="section-label">tryb dzienny</div>
+      <div class="section-divider"></div>
+      <div class="dgrid" id="daily"></div>
+    </div>
+
+    <div class="section anim">
+      <div class="section-label">kalendarz <span class="sl-right" id="heat-range"></span></div>
+      <div class="section-divider"></div>
+      <div class="card"><div class="heat" id="heat"></div>
+        <div class="heat-legend"><span><i style="background:var(--ok)"></i>zgadnięte</span><span><i style="background:rgba(227,28,18,0.6)"></i>poddane</span><span><i style="background:rgba(255,255,255,0.05)"></i>brak gry</span></div>
+      </div>
+    </div>
+
+    <div class="section anim">
+      <div class="section-label">rankingowy &mdash; rekordy</div>
+      <div class="section-divider"></div>
+      <div id="ranked"></div>
+      <div class="badges" id="seasons"></div>
+    </div>
+
+    <div class="section anim">
+      <div class="section-label">osiągnięcia <span class="sl-right" id="ach-count"></span></div>
+      <div class="section-divider"></div>
+      <div class="ach-grid" id="ach"></div>
+    </div>
+
+    <div class="section anim" id="settings-section" style="display:none">
+      <div class="section-label">ustawienia konta</div>
+      <div class="section-divider"></div>
+      <div class="settings">
+        <form class="card" id="pw-form">
+          <h4>Zmień hasło</h4>
+          <input class="input" type="password" id="pw-old" placeholder="obecne hasło" autocomplete="current-password">
+          <input class="input" type="password" id="pw-new" placeholder="nowe hasło (min. 6 znaków)" autocomplete="new-password">
+          <button class="btn primary" type="submit">zapisz hasło</button>
+          <div class="msg" id="pw-msg"></div>
+        </form>
+        <form class="card" id="del-form">
+          <h4>Usuń konto</h4>
+          <p class="ach-d" style="margin-bottom:10px">Usuwa konto, historię dzienną, osiągnięcia i członkostwo w ligach. Wyniki rankingowe zostają na liście jako wpisy gościa.</p>
+          <input class="input" type="password" id="del-pw" placeholder="potwierdź hasłem" autocomplete="current-password">
+          <button class="btn danger" type="submit">usuń konto na zawsze</button>
+          <div class="msg" id="del-msg"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <span class="ft-left">cotsozanuta &middot; profil</span>
+  <span class="ft-right">
+    <a class="ft-link" href="/">graj</a>
+    <a class="ft-link" href="/ranking">ranking</a>
+    <a class="ft-link" href="/ligi">ligi</a>
+    <a class="ft-link" href="/polityka-prywatnosci">prywatność</a>
+  </span>
+</footer>
+
+<script src="/utils.js"></script>
+<script src="/account.js?v=1"></script>
+<script>
+  const MODE_LABELS = { sprint60: '1 min', sprint180: '3 min', survival: 'survival' };
+  const MONTHS = ['styczeń','luty','marzec','kwiecień','maj','czerwiec','lipiec','sierpień','wrzesień','październik','listopad','grudzień'];
+  const username = decodeURIComponent(location.pathname.split('/')[2] || '');
+  const $ = (id) => document.getElementById(id);
+  const fmtDay = (ts) => new Date(ts).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
+  const fmtDur = (ms) => ms == null ? '—' : ms < 60000 ? (ms / 1000).toFixed(1) + 's' : Math.floor(ms / 60000) + 'm';
+  const plural = (n, a, b, c) => n === 1 ? a : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? b : c;
+
+  function dailyCard(title, d, unitShort) {
+    const keys = []; for (let i = 1; i <= 9; i++) if (d.dist[i]) keys.push(String(i)); if (d.dist['10+']) keys.push('10+');
+    const max = keys.reduce((m, k) => Math.max(m, d.dist[k]), 1);
+    const dist = keys.length ? keys.map(k => '<div class="dist-row"><div class="dist-lbl">' + k + ' ' + unitShort + '</div><div class="dist-track"><div class="dist-fill" data-w="' + Math.round(d.dist[k] / max * 100) + '"></div></div><div class="dist-cnt">' + d.dist[k] + '</div></div>').join('')
+      : '<div class="empty-msg" style="padding:12px 0">brak trafień</div>';
+    return '<div class="card dcard"><h3>' + title + ' <small>' + d.played + ' ' + plural(d.played, 'gra', 'gry', 'gier') + '</small></h3>'
+      + '<div class="mini"><div><b>' + d.wins + '</b><span>trafione</span></div><div><b>' + d.winRate + '%</b><span>winrate</span></div>'
+      + '<div><b>' + (d.avgWords ?? '—') + '</b><span>śr. ' + unitShort + '</span></div><div><b>' + fmtDur(d.fastestMs) + '</b><span>najszybciej</span></div></div>'
+      + dist + '</div>';
+  }
+
+  function heatmap(cal) {
+    const today = new Date(); const todayIso = today.toISOString().slice(0, 10);
+    const weeks = 26;
+    const end = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+    const dow = (end.getUTCDay() + 6) % 7; // Monday = 0
+    const start = new Date(end); start.setUTCDate(end.getUTCDate() - dow - (weeks - 1) * 7);
+    let html = '';
+    for (let i = 0; i < weeks * 7; i++) {
+      const d = new Date(start); d.setUTCDate(start.getUTCDate() + i);
+      const iso = d.toISOString().slice(0, 10);
+      const cls = iso > todayIso ? 'future' : (cal[iso] || '');
+      html += '<i class="' + cls + (iso === todayIso ? ' today' : '') + '" title="' + iso + (cal[iso] ? ' · ' + (cal[iso] === 'correct' ? 'zgadnięte' : 'poddane') : '') + '"></i>';
+    }
+    $('heat').innerHTML = html;
+    $('heat-range').textContent = 'ostatnie ' + weeks + ' tygodni';
+    $('heat').scrollLeft = 9999;
+  }
+
+  function render(p) {
+    document.title = p.username + ' – profil – Cotsozanuta';
+    $('p-avatar').textContent = p.username.charAt(0).toUpperCase();
+    $('p-name').innerHTML = esc(p.username);
+    $('p-sub').textContent = 'w grze od ' + fmtDay(p.createdAt) + (p.streak.current ? ' · seria trwa: ' + p.streak.current + ' 🔥' : '');
+    $('p-actions').innerHTML = '<button class="btn" id="share-btn">udostępnij profil</button>';
+    $('share-btn').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(location.href); CZS.toast('link do profilu skopiowany'); } catch (e) { /* ignore */ }
+    });
+
+    const wins = p.daily.tekst.wins + p.daily.audio.wins, played = p.daily.tekst.played + p.daily.audio.played;
+    const got = p.achievements.filter(a => a.unlockedAt).length;
+    $('kpis').innerHTML = [
+      ['<b class="accent">' + p.streak.current + '</b>', 'seria 🔥'],
+      ['<b>' + p.streak.best + '</b>', 'najlepsza seria'],
+      ['<b>' + wins + '</b>', 'dziennych trafień'],
+      ['<b>' + (played ? Math.round(wins / played * 100) : 0) + '%</b>', 'winrate dzienny'],
+      ['<b class="gold">' + got + '<small style="font-size:.5em;color:var(--sub)">/' + p.achievements.length + '</small></b>', 'osiągnięcia'],
+    ].map(([v, l]) => '<div class="kpi">' + v + '<span>' + l + '</span></div>').join('');
+
+    $('daily').innerHTML = dailyCard('Tekst', p.daily.tekst, 'sł.') + dailyCard('Audio', p.daily.audio, 'fr.');
+    requestAnimationFrame(() => document.querySelectorAll('.dist-fill').forEach(b => b.style.width = b.dataset.w + '%'));
+    heatmap(p.calendar);
+
+    if (!p.ranked.length) $('ranked').innerHTML = '<div class="empty-msg">brak zapisanych wyników rankingowych</div>';
+    else {
+      const rows = p.ranked.slice().sort((a, b) => a.mode.localeCompare(b.mode) || a.gameType.localeCompare(b.gameType));
+      $('ranked').innerHTML = '<table class="tbl"><thead><tr><th>tryb</th><th>rodzaj</th><th class="r">rekord</th><th class="r">gier</th></tr></thead><tbody>'
+        + rows.map(r => '<tr><td>' + MODE_LABELS[r.mode] + '</td><td class="dim">' + r.gameType + '</td><td class="r big">' + r.best + '</td><td class="r dim">' + r.runs + '</td></tr>').join('')
+        + '</tbody></table>';
+    }
+    $('seasons').innerHTML = p.seasons.map(sz => {
+      const [y, m] = sz.season.split('-');
+      return '<div class="sbadge' + (sz.live ? ' live' : '') + '" title="' + (sz.live ? 'sezon trwa' : 'sezon zakończony') + '"><b>#' + sz.rank + '</b>'
+        + (sz.rank <= 3 ? ['🥇', '🥈', '🥉'][sz.rank - 1] + ' ' : '') + MONTHS[parseInt(m) - 1] + ' ' + y + ' · ' + MODE_LABELS[sz.mode] + ' · ' + sz.gameType + (sz.live ? ' · trwa' : '') + '</div>';
+    }).join('');
+
+    $('ach-count').textContent = got + ' / ' + p.achievements.length;
+    $('ach').innerHTML = p.achievements.slice().sort((a, b) => (b.unlockedAt ? 1 : 0) - (a.unlockedAt ? 1 : 0)).map(a =>
+      '<div class="ach' + (a.unlockedAt ? '' : ' locked') + '" title="' + (a.unlockedAt ? 'odblokowane ' + fmtDay(a.unlockedAt) : 'zablokowane') + '">'
+      + '<div class="ach-i">' + a.icon + '</div><div><div class="ach-n">' + esc(a.name) + '</div><div class="ach-d">' + esc(a.desc) + '</div></div></div>').join('');
+
+    $('settings-section').style.display = p.isMe ? '' : 'none';
+    $('loading').style.display = 'none';
+    $('content').style.display = '';
+  }
+
+  async function load() {
+    const r = await CZS.api('GET', '/api/users/' + encodeURIComponent(username));
+    if (!r.ok) {
+      $('p-name').textContent = 'nie ma gracza';
+      $('p-sub').textContent = r.status === 404 ? 'konto nie istnieje lub zostało usunięte' : 'błąd ładowania';
+      $('loading').innerHTML = '<a class="btn primary big" href="/">wróć do gry &#8594;</a>';
+      return;
+    }
+    render(r.data);
+  }
+  CZS.onAuth(() => load());
+
+  $('pw-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('pw-msg');
+    const r = await CZS.api('POST', '/api/auth/password', { oldPassword: $('pw-old').value, newPassword: $('pw-new').value });
+    msg.className = 'msg ' + (r.ok ? 'ok' : 'err');
+    msg.textContent = r.ok ? 'hasło zmienione — inne urządzenia zostały wylogowane' : (r.data.error || 'błąd');
+    if (r.ok) { $('pw-old').value = ''; $('pw-new').value = ''; }
+  });
+  $('del-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.submitter, msg = $('del-msg');
+    if (btn.dataset.confirm !== '1') { btn.dataset.confirm = '1'; btn.textContent = 'na pewno? kliknij ponownie'; return; }
+    const r = await CZS.api('POST', '/api/auth/delete', { password: $('del-pw').value });
+    if (!r.ok) { msg.className = 'msg err'; msg.textContent = r.data.error || 'błąd'; btn.dataset.confirm = ''; btn.textContent = 'usuń konto na zawsze'; return; }
+    location.href = '/';
+  });
+</script>
+</body>
+</html>
