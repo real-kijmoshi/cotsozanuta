@@ -7,8 +7,9 @@ const router = express.Router();
 router.get("/:date", publicGetLimiter, (req, res) => {
     const { date } = req.params;
     try {
-        // Stats for past days never change — safe to cache for an hour.
-        res.setHeader("Cache-Control", "public, max-age=3600, stale-while-revalidate=86400");
+        // Past days never change — cache for an hour; today keeps moving (home-screen counter).
+        const isToday = date === new Date().toISOString().slice(0, 10);
+        res.setHeader("Cache-Control", isToday ? "public, max-age=30" : "public, max-age=3600, stale-while-revalidate=86400");
         const day = db.getStatsByDate(date);
         const all = [...day.correct, ...day.giveup];
         if (!all.length) return res.json({ total: 0, correctCount: 0, buckets: [] });

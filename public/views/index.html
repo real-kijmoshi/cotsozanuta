@@ -779,6 +779,80 @@
       text-shadow:3px 3px 0 rgba(0,0,0,0.4),0 0 40px rgba(227,28,18,0.2);
     }
 
+    /* ─── HERO: wow layer ─────────────────────────────────
+       intro slam (once per session), living equalizer, live line,
+       outlined album marquee, card spotlight + tilt, cursor glow. */
+    #splash h1.intro div{animation:none}
+    #splash h1 .hl{display:inline-block;will-change:transform}
+    #splash h1.intro .hl{animation:slam .55s cubic-bezier(.2,1.25,.35,1) both;animation-delay:calc(var(--i) * 42ms + 120ms)}
+    @keyframes slam{
+      0%{opacity:0;transform:translateY(-70%) scale(1.9) rotate(var(--r,0deg));filter:blur(10px)}
+      55%{opacity:1;filter:blur(0)}
+      100%{opacity:1;transform:none}
+    }
+    #splash.landed h1{animation:heroShake .32s cubic-bezier(.36,.07,.19,.97)}
+    @keyframes heroShake{
+      15%{transform:translate(-4px,2px) rotate(-.4deg)}35%{transform:translate(4px,-2px) rotate(.3deg)}
+      55%{transform:translate(-3px,1px)}75%{transform:translate(2px,-1px)}100%{transform:none}
+    }
+    #splash h1::after{
+      content:'';position:absolute;left:50%;top:50%;width:140%;height:180%;transform:translate(-50%,-50%) scale(.6);
+      background:radial-gradient(ellipse at center,rgba(227,28,18,0.38) 0%,rgba(227,28,18,0.08) 35%,transparent 65%);
+      opacity:0;pointer-events:none;z-index:-1;
+    }
+    #splash.landed h1::after{animation:heroFlash .9s ease-out}
+    @keyframes heroFlash{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}12%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.25)}}
+    /* RGB-split glitch on "otso", every few seconds */
+    #splash h1 em.glitch{animation:rgbSplit .32s steps(2) both}
+    @keyframes rgbSplit{
+      0%{text-shadow:-4px 0 rgba(0,229,255,.75),4px 0 rgba(255,0,72,.8);transform:translateX(2px) skewX(-6deg)}
+      40%{text-shadow:3px 1px rgba(0,229,255,.75),-3px -1px rgba(255,0,72,.8);transform:translateX(-2px)}
+      80%{text-shadow:-2px 0 rgba(0,229,255,.6),2px 0 rgba(255,0,72,.6);transform:skewX(4deg)}
+      100%{text-shadow:3px 3px 0 rgba(0,0,0,0.4),0 0 40px rgba(227,28,18,0.2);transform:none}
+    }
+
+    .hero-eq{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:26px;margin:6px auto 0;max-width:360px;
+      -webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+    .hero-eq i{flex:1;max-width:4px;height:100%;background:linear-gradient(to top,var(--red),rgba(227,28,18,0.35));transform-origin:bottom;
+      transform:scaleY(.15);animation:eq var(--d,1s) ease-in-out var(--dl,0s) infinite alternate;border-radius:1px}
+    @keyframes eq{0%{transform:scaleY(.12)}50%{transform:scaleY(var(--h,.7))}100%{transform:scaleY(.25)}}
+    #splash.boost .hero-eq i{animation-duration:calc(var(--d,1s) * .45)}
+
+    .hero-live{min-height:16px;margin-top:12px;font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sub);
+      display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;opacity:0;transition:opacity .5s}
+    .hero-live.show{opacity:1}
+    .hero-live b{color:var(--text);font-weight:normal}
+    .hero-live .live-dot{width:6px;height:6px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red);animation:liveDot 1.6s ease-in-out infinite}
+    @keyframes liveDot{50%{opacity:.35;transform:scale(.8)}}
+    .hero-live .sep{color:var(--sub2)}
+    .hero-live .cd{color:var(--text);font-variant-numeric:tabular-nums}
+
+    .hero-marquee{position:absolute;left:50%;top:-34px;width:100vw;transform:translateX(-50%);z-index:-1;pointer-events:none;overflow:hidden;
+      -webkit-mask-image:linear-gradient(180deg,#000 40%,transparent);mask-image:linear-gradient(180deg,#000 40%,transparent)}
+    .hm-row{overflow:hidden;white-space:nowrap;line-height:.95}
+    .hm-track{display:inline-block;font-family:var(--display);font-size:clamp(4.5rem,12vw,9.5rem);letter-spacing:.04em;text-transform:uppercase;
+      color:transparent;-webkit-text-stroke:1px rgba(227,28,18,0.16);animation:marquee var(--dur,90s) linear infinite}
+    .hm-row.rev .hm-track{-webkit-text-stroke:1px rgba(242,233,228,0.05);animation-direction:reverse;--dur:120s}
+    .hm-track span{padding:0 .35em}
+    .hm-track span.s{color:rgba(227,28,18,0.07);-webkit-text-stroke:0}
+    @keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+    /* mode cards: spotlight under the cursor + slight 3D tilt (fine pointers only, set from JS) */
+    .mode-card::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;
+      background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,0.08),transparent 60%)}
+    .mode-card.tilt:hover::after{opacity:1}
+    .mode-card.tilt:hover{transform:perspective(800px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-5px)}
+    .mode-card.tilt{transition:border-color .22s ease,background .22s ease,transform .12s ease-out,box-shadow .22s ease}
+
+    #cursor-glow{position:fixed;left:0;top:0;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;pointer-events:none;z-index:1;
+      background:radial-gradient(circle,rgba(227,28,18,0.09) 0%,rgba(227,28,18,0.03) 35%,transparent 65%);opacity:0;transition:opacity .4s;will-change:transform}
+    body.glow-on #cursor-glow{opacity:1}
+
+    @media(prefers-reduced-motion:reduce){
+      #splash h1.intro .hl,.hm-track,.hero-eq i,#splash.landed h1,#splash.landed h1::after,#splash h1 em.glitch{animation:none!important}
+      .hero-eq i{transform:scaleY(var(--h,.5))}
+    }
+
     .splash-sub{
       font-family:var(--mono);
       font-size:.58rem;
@@ -1288,7 +1362,11 @@
       main{padding:24px 16px 60px}
 
       /* splash */
-      .splash-bg-word{display:none}
+      .hm-row.rev{display:none}
+      .hm-track{font-size:4.2rem}
+      .hero-marquee{top:-14px}
+      .hero-eq{max-width:240px;height:20px}
+      .hero-live{font-size:.54rem;letter-spacing:.1em}
       #mode-cards{
         grid-template-columns:1fr 1fr;
         gap:8px;margin-top:20px;
@@ -1931,6 +2009,7 @@
 <div id="bg-scan"></div>
 <div id="bg-vignette"></div>
 <div id="bg-tag">OTSO</div>
+<div id="cursor-glow" aria-hidden="true"></div>
 <div id="bg-year">2020</div>
 
 <nav>
@@ -2178,9 +2257,14 @@
 
 <main>
   <div id="splash">
-    <div class="splash-bg-word">RAP</div>
+    <div class="hero-marquee" aria-hidden="true">
+      <div class="hm-row"><div class="hm-track" id="hm-a"></div></div>
+      <div class="hm-row rev"><div class="hm-track" id="hm-b"></div></div>
+    </div>
     <div class="splash-pill">zgadnij nute otsika</div>
-    <h1><div>C<em>otso</em></div><div>za nuta</div></h1>
+    <h1 id="hero-title"><div>C<em>otso</em></div><div>za nuta</div></h1>
+    <div class="hero-eq" id="hero-eq" aria-hidden="true"></div>
+    <div class="hero-live" id="hero-live"></div>
     <div id="mode-cards">
       <button class="mode-card" data-mode="endless">
         <span class="mc-icon"><svg width="28" height="18" viewBox="0 0 28 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 9 C5 2,9 2,14 9 S23 16,26 9"/></svg></span>
@@ -3594,7 +3678,8 @@
   // Show quickstart on first visit
   if(!localStorage.getItem('qs-seen')){
     localStorage.setItem('qs-seen','1')
-    setTimeout(openQs,400)
+    // let the intro land first; skip if the player already jumped into a mode
+    setTimeout(()=>{if(splash.style.display!=='none')openQs()},2600)
   }
 
   // ─── SPLASH LEADERBOARD ───────────────────────────────────
@@ -3667,6 +3752,122 @@
 
   // ─── SPLASH ACCOUNT CARD ──────────────────────────────
   let _meProfile=null,_meProfileAt=0
+  // ─── HERO WOW LAYER ──────────────────────────────────────
+  const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const finePointer=window.matchMedia('(pointer: fine)').matches
+  ;(function heroIntro(){
+    const h1=document.getElementById('hero-title')
+    if(!h1)return
+    // split letters (keeps the <em> for "otso")
+    let i=0
+    const split=(node)=>{
+      for(const ch of Array.from(node.childNodes)){
+        if(ch.nodeType===3){
+          const frag=document.createDocumentFragment()
+          for(const c of ch.textContent){
+            const sp=document.createElement('span');sp.className='hl';sp.textContent=c===' '?'\u00a0':c // inline-block would swallow a plain space
+            sp.style.setProperty('--i',i++);sp.style.setProperty('--r',((i%3)-1)*6+'deg')
+            frag.appendChild(sp)
+          }
+          node.replaceChild(frag,ch)
+        }else split(ch)
+      }
+    }
+    split(h1)
+    let seen=false;try{seen=sessionStorage.getItem('czs_intro')==='1';sessionStorage.setItem('czs_intro','1')}catch(e){}
+    if(!seen&&!reduceMotion){
+      h1.classList.add('intro')
+      setTimeout(()=>{splash.classList.add('landed');setTimeout(()=>splash.classList.remove('landed'),950)},120+i*42+380)
+    }
+    // occasional RGB split on "otso"
+    const em=h1.querySelector('em')
+    if(em&&!reduceMotion)setInterval(()=>{
+      if(splash.style.display==='none'||document.hidden)return
+      em.classList.remove('glitch');void em.offsetWidth;em.classList.add('glitch')
+    },5200)
+  })()
+  ;(function heroEq(){
+    const eq=document.getElementById('hero-eq')
+    if(!eq)return
+    let h=''
+    const n=window.innerWidth<520?34:56
+    for(let k=0;k<n;k++){
+      const mid=1-Math.abs(k-n/2)/(n/2)            // taller in the middle
+      const hh=(0.35+Math.random()*0.65)*(0.45+mid*0.55)
+      h+='<i style="--h:'+hh.toFixed(2)+';--d:'+(0.45+Math.random()*0.8).toFixed(2)+'s;--dl:-'+(Math.random()*1.5).toFixed(2)+'s"></i>'
+    }
+    eq.innerHTML=h
+    // bars speed up while hovering a mode
+    document.querySelectorAll('.mode-card,#duel-card').forEach(c=>{
+      c.addEventListener('mouseenter',()=>splash.classList.add('boost'))
+      c.addEventListener('mouseleave',()=>splash.classList.remove('boost'))
+    })
+  })()
+  ;(function heroMarquee(){
+    const a=document.getElementById('hm-a'),b=document.getElementById('hm-b')
+    if(!a||!b)return
+    const fill=(names)=>{
+      const row=(list)=>{const one=list.map((w,k)=>'<span'+(k%3===1?' class="s"':'')+'>'+esc(w)+'</span>').join('');return one+one}
+      a.innerHTML=row(names)
+      b.innerHTML=row(names.slice().reverse())
+    }
+    fill(['otsochodzi','zgadnij','tekst','audio','1 vs 1','rap','dzienny','ranking'])
+    fetch('/api/albums').then(r=>r.ok?r.json():null).then(list=>{
+      const names=(Array.isArray(list)?list:[]).map(x=>x&&x.name).filter(Boolean).slice(0,10)
+      if(names.length>=3)fill(names)
+    }).catch(()=>{})
+  })()
+  // live line: today's guesses + countdown to the next daily (UTC midnight, same as the server)
+  var _heroLiveAt=0,_heroCount=null,_cdTimer=0 // var: renderAccountCard may call heroLive() before this line runs
+  function heroLive(){
+    const el=document.getElementById('hero-live')
+    if(!el)return
+    const draw=()=>{
+      if(splash.style.display==='none'){clearInterval(_cdTimer);_cdTimer=0;return}
+      const now=new Date(),next=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1)
+      const t=Math.max(0,Math.floor((next-now.getTime())/1000))
+      const cd=String(Math.floor(t/3600)).padStart(2,'0')+':'+String(Math.floor(t%3600/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')
+      const c=_heroCount
+      const left=c==null?'':(c.correct>0
+        ?'<span class="live-dot"></span><span><b>'+c.correct.toLocaleString('pl-PL')+'</b> '+(c.correct===1?'osoba zgadła':(c.correct%10>=2&&c.correct%10<=4&&(c.correct%100<12||c.correct%100>14))?'osoby zgadły':'osób zgadło')+' dzisiejszą</span><span class="sep">/</span>'
+        :'<span class="live-dot"></span><span>nikt jeszcze nie zgadł dzisiejszej</span><span class="sep">/</span>')
+      el.innerHTML=left+'<span>nowa piosenka za <span class="cd">'+cd+'</span></span>'
+      el.classList.add('show')
+    }
+    if(!_cdTimer)_cdTimer=setInterval(draw,1000)
+    draw()
+    if(Date.now()-_heroLiveAt<60000)return
+    _heroLiveAt=Date.now()
+    fetch('/api/daily-stats/'+new Date().toISOString().slice(0,10)).then(r=>r.ok?r.json():null).then(d=>{
+      if(d){_heroCount={correct:d.correctCount||0,total:d.total||0};draw()}
+    }).catch(()=>{})
+  }
+  ;(function heroPointer(){
+    if(!finePointer||reduceMotion)return
+    document.querySelectorAll('.mode-card').forEach(card=>{
+      card.classList.add('tilt')
+      card.addEventListener('pointermove',e=>{
+        const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height
+        card.style.setProperty('--mx',(x*100).toFixed(1)+'%');card.style.setProperty('--my',(y*100).toFixed(1)+'%')
+        card.style.setProperty('--ry',((x-.5)*10).toFixed(2)+'deg');card.style.setProperty('--rx',((.5-y)*8).toFixed(2)+'deg')
+      })
+      card.addEventListener('pointerleave',()=>{card.style.setProperty('--rx','0deg');card.style.setProperty('--ry','0deg')})
+    })
+    // soft red glow trailing the cursor, home screen only
+    const glow=document.getElementById('cursor-glow')
+    let tx=innerWidth/2,ty=innerHeight/3,cx=tx,cy=ty,raf=0
+    const step=()=>{
+      cx+=(tx-cx)*0.12;cy+=(ty-cy)*0.12
+      glow.style.transform='translate3d('+cx.toFixed(1)+'px,'+cy.toFixed(1)+'px,0)'
+      raf=(Math.abs(tx-cx)+Math.abs(ty-cy)>0.5)?requestAnimationFrame(step):0
+    }
+    window.addEventListener('pointermove',e=>{
+      tx=e.clientX;ty=e.clientY
+      document.body.classList.toggle('glow-on',splash.style.display!=='none')
+      if(!raf)raf=requestAnimationFrame(step)
+    },{passive:true})
+  })()
+
   // 1v1 live counter on the home screen (doesn't count you as present).
   var _duelLiveAt=0 // var: renderAccountCard can run before this line
   async function refreshDuelLive(){
@@ -3684,6 +3885,7 @@
   setInterval(refreshDuelLive,20000)
   async function renderAccountCard(){
     refreshDuelLive()
+    heroLive()
     const el=document.getElementById('splash-account')
     if(!el)return
     await CZS.ready
