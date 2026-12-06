@@ -7,7 +7,7 @@
 // already-visited browsers until they clear storage. Static assets (JS,
 // images) keep cache-first since those are versioned by browser reload
 // anyway and benefit more from instant offline hits.
-const CACHE_NAME = 'cotsozanuta-v13';
+const CACHE_NAME = 'cotsozanuta-v14';
 const PRECACHE = [
   '/utils.js',
   '/calendar.js',
@@ -47,7 +47,7 @@ self.addEventListener('fetch', (e) => {
           caches.open(CACHE_NAME).then(c => c.put(request, clone));
         }
         return response;
-      }).catch(() => caches.match(request).then(cached => cached || caches.match('/')))
+      }).catch(async () => (await caches.match(request)) || (await caches.match('/')) || new Response('<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Brak połączenia</title><body><main><h1>Brak połączenia</h1><p>Połącz się z internetem i odśwież stronę, aby zagrać.</p><a href="/">Spróbuj ponownie</a></main></body></html>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8'}}))
     );
     return;
   }

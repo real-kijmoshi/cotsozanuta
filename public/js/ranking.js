@@ -68,15 +68,18 @@ function fmtDate(d){
     syncChrome();
     try {
       const q = 'mode=' + encodeURIComponent(currentMode) + '&gameType=' + encodeURIComponent(currentGt);
-      let board, unit = 'pkt', sub = null, subtitle;
+      let board, unit = 'pkt', sub = null, subtitle, me=null;
       if (view === 'daily') {
         const r = await fetch('/api/daily/leaderboard?limit=100&date=' + dailyDate + '&type=' + currentGt, { credentials: 'same-origin' });
+        if(!r.ok)throw Error('daily leaderboard');
         const d = await r.json();
+        me=d.me;
         board = (d.top || []).map(e => ({ name: e.username, username: e.username, score: e.words, date: null, sub: fmtDur(e.durationMs) }));
         unit = currentGt === 'audio' ? 'fr.' : 'sł.'; sub = 'czas';
         subtitle = d.total + ' ' + (d.total === 1 ? 'gracz' : 'graczy') + ' · dzienny · ' + GT_LABELS[currentGt];
       } else if (view === 'season') {
         const r = await fetch('/api/leaderboard/season?limit=100&' + q + (season ? '&season=' + season : ''));
+        if(!r.ok)throw Error('season leaderboard');
         const d = await r.json();
         seasons = d.seasons && d.seasons.length ? d.seasons : [d.current];
         if (!seasons.includes(d.current)) seasons.unshift(d.current);
@@ -86,12 +89,20 @@ function fmtDate(d){
         subtitle = board.length + ' ' + (board.length === 1 ? 'gracz' : 'graczy') + ' · ' + seasonLabel(season) + ' · ' + MODE_LABELS[currentMode] + ' · ' + GT_LABELS[currentGt];
       } else {
         const [lbRes, monthlyRes] = await Promise.all([fetch('/api/leaderboard?limit=100&' + q), fetch('/api/leaderboard/monthly?' + q)]);
+        if(!lbRes.ok||!monthlyRes.ok)throw Error('leaderboard');
         board = await lbRes.json();
         renderMonthly(await monthlyRes.json());
         const total = Array.isArray(board) ? board.length : 0;
         subtitle = total + ' ' + (total === 1 ? 'wynik' : total < 5 ? 'wyniki' : 'wyników') + ' · ' + MODE_LABELS[currentMode] + ' · ' + GT_LABELS[currentGt];
       }
+      if(view!=='daily'){
+        const own=await CZS.api('GET','/api/leaderboard/personal?'+q+'&view='+view+(season?'&season='+encodeURIComponent(season):''));
+        if(own.ok)me=own.data.me;
+      }
       if (seq !== loadSeq) return;
+      const personal=document.getElementById('personal-rank');
+      personal.hidden=!me;
+      if(me)personal.textContent=me.rank?'Twoja pozycja: #'+me.rank+' · '+(view==='daily'?me.words+' '+unit:me.best+' pkt'):'Twój wynik: '+(me.outcome==='giveup'?'poddano':'poza rankingiem');
       loadingEl.style.display = 'none';
       contentEl.style.display = 'block';
       syncChrome();
@@ -124,7 +135,7 @@ function fmtDate(d){
     load();
   });
   document.getElementById('rank-cta-btn').addEventListener('click', () => CZS.openAuth('register'));
-  CZS.onAuth(() => syncChrome());
+  CZS.onAuth(() => { syncChrome(); load(); });
   document.querySelectorAll('#rank-mode-tabs .rank-mode-tab').forEach(tab => {
     tab.addEventListener('click', () => {
       if (tab.classList.contains('active')) return;

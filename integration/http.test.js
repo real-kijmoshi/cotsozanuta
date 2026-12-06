@@ -37,6 +37,8 @@ test("isolated HTTP production-route regression matrix", async t=>{
         const result=await a.post("/api/leaderboard",{sessionId:sid,name:"FixtureGuest"});assert.equal(result.data.score,1);
         assert.deepEqual((await a.post("/api/leaderboard",{sessionId:sid,name:"FixtureGuest"})).data,result.data);
         assert.equal(f.db.raw.prepare("SELECT count(*) n FROM ranked_runs").get().n,1);
+        assert.equal((await a.get("/api/leaderboard/personal?mode=survival")).data.me.best,1);
+        assert.equal((await b.get("/api/leaderboard/personal?mode=survival")).data.me,null);
         const challenge=await a.post("/api/challenges",{sessionId:sid,name:"FixtureGuest"});assert.equal(challenge.status,200);
         assert.equal((await b.get("/api/challenges/"+challenge.data.code)).status,200);
     });

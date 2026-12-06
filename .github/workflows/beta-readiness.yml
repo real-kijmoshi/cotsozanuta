@@ -2,6 +2,7 @@ name: Beta production readiness
 on:
   push:
     branches: [beta-2.0.1]
+    paths-ignore: ['**.md']
   pull_request:
     branches: [beta-2.0.1]
   workflow_dispatch:
@@ -20,7 +21,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run test:integration
-      - run: npm install --no-save --package-lock=false @playwright/test@1.58.2
+      - run: npm install --no-save --package-lock=false @playwright/test@1.58.2 @axe-core/playwright@4.10.2
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v6
@@ -32,3 +33,4 @@ jobs:
             test-results/
           if-no-files-found: ignore
       - run: npm audit --omit=dev --audit-level=high
+        if: always()

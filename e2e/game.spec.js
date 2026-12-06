@@ -15,8 +15,8 @@ test("public routes render without horizontal viewport overflow",async({page})=>
     for(const path of ["/","/ranking","/discografia","/ligi","/pojedynek","/regulamin","/polityka-prywatnosci","/admin","/admin/stats","/scheduled-maintenance","/u/not-a-user","/unknown-fixture"]){
         await page.goto(path);
         await expect(page.locator("body")).toBeVisible();
-        const width=await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth);
-        expect(width,path).toBeLessThanOrEqual(2);
+        const layout=await page.evaluate(()=>({width:document.documentElement.scrollWidth-window.innerWidth,offenders:[...document.querySelectorAll("body *")].filter(el=>el.getBoundingClientRect().right>window.innerWidth+2 && el.getBoundingClientRect().width>0).slice(0,12).map(el=>el.tagName+"#"+el.id+"."+String(el.className).slice(0,80))}));
+        expect(layout.width,path+" "+layout.offenders.join(", ")).toBeLessThanOrEqual(2);
     }
 });
 test("two isolated browser contexts join the same private duel",async({browser,baseURL})=>{

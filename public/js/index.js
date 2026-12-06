@@ -26,7 +26,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   // nearly half of the 30s preview (see AUDIO_FULL_MS) never reachable via hints.
   const AUDIO_SNIPPETS=[1000,2000,3500,6000,10000,16000,24000]
   const AUDIO_FULL_MS=30*1000                                // Deezer previews are 30s — that's the whole track available
-  let userId=localStorage.getItem('czs_userId')
+  let userId=CZS.uid()
   if(!userId){
     if(typeof crypto!=='undefined'&&typeof crypto.randomUUID==='function'){userId=crypto.randomUUID()}
     else{userId='usr_'+Math.random().toString(36).slice(2,11)+'_'+Date.now().toString(36)}
@@ -826,8 +826,10 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       const sid=rankedSessionId,round=rankedRoundId
       let d=null
       try{
-        const r=await fetch('/api/ranked/correct',{method:'POST',headers:{'Content-Type':'application/json','X-User-Id':CZS.uid()},body:JSON.stringify({sessionId:sid,roundId:round,actionId:crypto.randomUUID(),guessId:id})})
-        d=await r.json()
+        const body={sessionId:sid,roundId:round,actionId:crypto.randomUUID(),guessId:id}
+        let r=await CZS.api('POST','/api/ranked/correct',body)
+        if(r.status===0)r=await CZS.api('POST','/api/ranked/correct',body)
+        d=r.status===0?null:r.data
       }catch(e){console.warn('[ranked] guess POST failed',e)}
       finally{guessPending=false}
       if(!rankedActive||solved||sid!==rankedSessionId||round!==rankedRoundId)return
@@ -1087,7 +1089,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     const r=await CZS.api("GET",rankedSongUrl(sid))
     if(seq!==rankedLoadSeq||sid!==rankedSessionId||activeMode!=="ranked")return
     if(!r.ok){
-      if(r.status===400&&rankedActive){endRankedRound();return}
+      if(r.status===400&&rankedActive){if(typeof r.data?.score==='number')rankedScore=r.data.score;endRankedRound();return}
       showError(r.data?.error||"Nie udało się załadować rundy — spróbuj ponownie.");return
     }
     const d=r.data

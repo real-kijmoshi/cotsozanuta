@@ -46,6 +46,20 @@ router.get("/season", leaderboardGetLimiter, (req, res) => {
     }
 });
 
+// Personal rank is independent of the public top-N response and never cached.
+router.get("/personal", leaderboardGetLimiter, (req, res) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    const mode = db.normalizeMode(req.query.mode), gameType = db.normalizeGameType(req.query.gameType);
+    if (req.query.view === "season") {
+        const season = /^\d{4}-\d{2}$/.test(String(req.query.season || "")) ? req.query.season : seasonOf();
+        const id = req.user?.id || null;
+        const row = s.seasonPersonal.get(season, mode, gameType, id, id, req.uid);
+        return res.json({ me: row.best == null ? null : { best: row.best, runs: row.runs, rank: s.seasonRankOf.get(season, mode, gameType, row.best).rank } });
+    }
+    const row = req.user ? s.lbByAccount.get(mode, gameType, req.user.id) : s.lbByGuestDevice.get(mode, gameType, req.uid);
+    res.json({ me: row ? { best: row.score, rank: s.lbRank.get(mode, gameType, row.score).rank } : null });
+});
+
 router.get("/", leaderboardGetLimiter, (req, res) => {
     try {
         const mode = db.normalizeMode(req.query.mode);

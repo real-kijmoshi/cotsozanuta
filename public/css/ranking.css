@@ -303,3 +303,6 @@
   
 
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+.personal-rank{padding:14px 16px;margin-bottom:20px;border:1px solid rgba(227,28,18,.4);border-left:3px solid var(--red);background:rgba(227,28,18,.06);color:var(--text);font-family:var(--mono);font-size:.85rem}
+.personal-rank b{color:var(--red);font-size:1.15rem}

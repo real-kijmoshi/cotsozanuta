@@ -248,6 +248,7 @@ const s = {
                                FROM ranked_runs WHERE season = ? AND mode = ? AND game_type = ?
                                GROUP BY COALESCE('u' || user_id, 'g' || guest_id, 'n' || LOWER(name))
                                ORDER BY score DESC, MIN(created_at) ASC LIMIT ?`),
+  seasonPersonal: db.prepare("SELECT MAX(score) AS best, COUNT(*) AS runs FROM ranked_runs WHERE season = ? AND mode = ? AND game_type = ? AND (CASE WHEN ? IS NOT NULL THEN user_id = ? ELSE user_id IS NULL AND guest_id = ? END)"),
   seasonList:      db.prepare("SELECT DISTINCT season FROM ranked_runs ORDER BY season DESC LIMIT 24"),
   userBests:       db.prepare("SELECT mode, game_type, MAX(score) AS best, COUNT(*) AS runs FROM ranked_runs WHERE user_id = ? GROUP BY mode, game_type"),
   userSeasonBests: db.prepare("SELECT season, mode, game_type, MAX(score) AS best FROM ranked_runs WHERE user_id = ? GROUP BY season, mode, game_type"),
