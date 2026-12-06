@@ -92,9 +92,9 @@ async function autoPickDaily(artistId, date, db) {
         const words = info?.lyrics ? info.lyrics.split(/\s+/).filter(Boolean) : null;
         if (!words || !words.length) continue;
         const wordIndex = Math.floor(rand() * words.length);
-        db.upsertDaily({ date, songID: candidate.id, wordIndex });
+        const saved = db.insertDailyIfAbsent({ date, songID: candidate.id, wordIndex });
         console.log(`[AUTO-DAILY] No daily set for ${date} — auto-picked "${info.title}" (song ${candidate.id}, word ${wordIndex})`);
-        return { songID: candidate.id, wordIndex };
+        return saved;
     }
     return null;
 }

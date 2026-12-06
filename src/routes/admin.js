@@ -1,6 +1,8 @@
 const express = require("express");
 const genius = require("../../utils/genius");
 const db = require("../../utils/db");
+const { s } = require("../../utils/social");
+const { validDay } = require("../../public/calendar");
 const state = require("../state");
 const { adminAuth, timingSafeEqual } = require("../middleware/adminAuth");
 const { loginLimiter } = require("../rateLimiters");
@@ -65,9 +67,10 @@ router.get("/daily", adminAuth, (req, res) => {
 router.post("/daily", adminAuth, (req, res) => {
     const { date, songID, wordIndex } = req.body;
     if (!date || !songID || typeof wordIndex !== "number") return res.status(400).json({ error: "Missing fields" });
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: "Invalid date format" });
+    if (!validDay(date)) return res.status(400).json({ error: "Invalid date format" });
     if (wordIndex < 0 || !Number.isInteger(wordIndex)) return res.status(400).json({ error: "Invalid wordIndex" });
     try {
+        if (s.hasDailyPlay.get(date)) return res.status(409).json({ error: "Daily has already been played; existing results must be preserved" });
         db.upsertDaily({ date, songID, wordIndex });
         res.json({ ok: true });
     } catch (e) {
@@ -78,6 +81,8 @@ router.post("/daily", adminAuth, (req, res) => {
 
 router.delete("/daily/:date", adminAuth, (req, res) => {
     try {
+        if (!validDay(req.params.date)) return res.status(400).json({ error: "Invalid date format" });
+        if (s.hasDailyPlay.get(req.params.date)) return res.status(409).json({ error: "Daily has already been played; existing results must be preserved" });
         db.deleteDaily(req.params.date);
         res.json({ ok: true });
     } catch (e) {

@@ -184,6 +184,8 @@ const s = {
 
   // daily plays
   getPlay:         db.prepare("SELECT * FROM daily_plays WHERE player_key = ? AND date = ? AND game_type = ?"),
+  getPlayById:     db.prepare("SELECT * FROM daily_plays WHERE id = ?"),
+  hasDailyPlay:    db.prepare("SELECT 1 FROM daily_plays WHERE date = ? AND imported = 0 LIMIT 1"),
   insertPlay:      db.prepare("INSERT INTO daily_plays (player_key, user_id, date, game_type, song_id, started_at, on_time) VALUES (?, ?, ?, ?, ?, ?, ?)"),
   insertImported:  db.prepare("INSERT OR IGNORE INTO daily_plays (player_key, user_id, date, game_type, started_at, finished_at, revealed, outcome, on_time, imported) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 1)"),
   setRevealed:     db.prepare("UPDATE daily_plays SET revealed = ? WHERE id = ? AND outcome IS NULL"),

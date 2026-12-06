@@ -3,7 +3,7 @@
 // plays the same songs in the same order and lands on a shared mini-board.
 const express = require("express");
 const crypto = require("crypto");
-const { s } = require("../../utils/social");
+const { db, s } = require("../../utils/social");
 const { rankedSessions, runIsOver } = require("../rankedSessions");
 const { resolveDisplayName, playerKey } = require("../auth");
 const { ownsSession } = require("../rankedLifecycle");
@@ -52,9 +52,11 @@ router.post("/", socialWriteLimiter, (req, res) => {
         session.finished = true;
         const code = newCode();
         const now = Date.now();
-        s.insertChallenge.run(code, session.mode, session.gameType || "tekst", JSON.stringify(session.issued), who.userId, who.name, session.score, now);
         const key = playerKey(req) || "s:" + code;
-        s.insertChResult.run(code, key, who.userId, who.name, session.score, now);
+        db.transaction(() => {
+            s.insertChallenge.run(code, session.mode, session.gameType || "tekst", JSON.stringify(session.issued), who.userId, who.name, session.score, now);
+            s.insertChResult.run(code, key, who.userId, who.name, session.score, now);
+        })();
         session.createdChallenge = code;
         res.json({ code });
     } catch (e) {
@@ -83,12 +85,21 @@ router.post("/:code/result", socialWriteLimiter, (req, res) => {
     const who = resolveDisplayName(req, req.body?.name);
     if (who.error) return res.status(who.taken ? 409 : 400).json({ error: who.error });
 
-    session.submitted = true;
     session.finished = true;
     const key = playerKey(req) || "s:" + req.body.sessionId.slice(0, 24);
-    // First attempt counts — replays can't farm a better score off a known list.
-    const inserted = s.insertChResult.run(code, key, who.userId, who.name, session.score, Date.now()).changes > 0;
-    const unlocked = who.userId && inserted ? achievements.check(who.userId, { challenge: true }) : [];
+    // Mark submitted only after the database write succeeds.
+    let inserted;
+    try {
+        inserted = s.insertChResult.run(code, key, who.userId, who.name, session.score, Date.now()).changes > 0;
+    } catch (e) {
+        console.error("[challenges] result:", e.message);
+        return res.status(500).json({ error: "Nie udało się zapisać wyniku — spróbuj ponownie" });
+    }
+    session.submitted = true;
+    if (who.userId) session.accountId = who.userId;
+    let unlocked = [];
+    try { if (who.userId && inserted) unlocked = achievements.check(who.userId, { challenge: true }); }
+    catch (e) { console.error("[challenges] achievements:", e.message); }
     res.json({
         ...standings(code, req),
         score: session.score,

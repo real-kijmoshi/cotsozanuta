@@ -429,6 +429,7 @@
 <div id="toast"></div>
 
 <script src="/utils.js"></script>
+<script src="/calendar.js"></script>
 <script>
   const API = async (path, opts) => {
     const r = await fetch(path, { headers: { 'Authorization': (localStorage.getItem('admToken') ? 'Bearer ' + localStorage.getItem('admToken') : ''), 'Content-Type': 'application/json', ...(opts?.headers || {}) }, ...opts });
@@ -469,7 +470,7 @@
   pwdInput.addEventListener('keydown', e => e.key === 'Enter' && tryLogin(pwdInput.value))
   document.getElementById('logout-btn').addEventListener('click', () => { localStorage.removeItem('admToken'); location.reload() })
 
-  const today = new Date().toISOString().split('T')[0]
+  const today = CZSCalendar.dayKey()
 
   // auto-login if token stored
   if (localStorage.getItem('admToken')) {

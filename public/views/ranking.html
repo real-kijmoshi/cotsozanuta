@@ -406,6 +406,7 @@
 </footer>
 
 <script src="/utils.js"></script>
+<script src="/calendar.js"></script>
 <script src="/account.js?v=3"></script>
 <script>
   function fmtDate(d){
@@ -427,7 +428,7 @@
   let view = (new URLSearchParams(location.search).get('view')) || 'all';
   if (!['all','season','daily'].includes(view)) view = 'all';
   let seasons = [], season = null;
-  const todayISO = () => new Date().toISOString().slice(0, 10);
+  const todayISO = () => CZSCalendar.dayKey();
   let dailyDate = todayISO();
   let loadSeq = 0;
 

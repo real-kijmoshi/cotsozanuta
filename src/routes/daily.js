@@ -11,6 +11,7 @@
 //   GET  /history                           → own plays (calendar), login required
 const express = require("express");
 const { validDay } = require("../../public/calendar");
+const { makeDailyFinisher } = require("../dailyPersistence");
 const genius = require("../../utils/genius");
 const base = require("../../utils/db");
 const { s, today } = require("../../utils/social");
@@ -89,8 +90,14 @@ async function loadPlay(req, res, { create }) {
     } else if (!d.words.length) {
         res.status(404).json({ error: "Brak tekstu dla tej piosenki" }); return null;
     }
+    const currentEntry = base.getDailyByDate(date);
+    if (!currentEntry || currentEntry.songID !== d.entry.songID || currentEntry.wordIndex !== d.entry.wordIndex) {
+        res.status(409).json({ error: "Daily changed — reload" }); return null;
+    }
     let play = s.getPlay.get(key, date, type);
-    if (play && play.song_id && play.song_id !== d.entry.songID) play = null; // admin changed the daily — ignore stale play
+    if (play && play.song_id && play.song_id !== d.entry.songID) {
+        res.status(409).json({ error: "Daily changed — previous result preserved" }); return null;
+    }
     if (!play && create) {
         try {
             s.insertPlay.run(key, req.user ? req.user.id : null, date, type, d.entry.songID, Date.now(), date === today() ? 1 : 0);
@@ -121,14 +128,11 @@ function statePayload(ctx, userId) {
     return out;
 }
 
+const persistFinish = makeDailyFinisher(base.raw, s, base.addStat);
 const finish = (ctx, outcome) => {
-    const now = Date.now();
-    const changed = s.finishPlay.run(outcome, now, ctx.play.id).changes;
-    if (changed) {
-        base.addStat(ctx.date, outcome, ctx.play.revealed + 1); // public "dzisiejsze próby" chart
-        ctx.play = { ...ctx.play, outcome, finished_at: now };
-    }
-    return changed;
+    const result = persistFinish(ctx.play.id, outcome);
+    ctx.play = result.play;
+    return result.changed;
 };
 
 router.post("/start", dailyActionLimiter, async (req, res) => {
@@ -146,6 +150,8 @@ router.post("/reveal", dailyActionLimiter, async (req, res) => {
     try {
         const ctx = await loadPlay(req, res, { create: false });
         if (!ctx) return;
+        ctx.play = s.getPlayById.get(ctx.play.id);
+        if (!ctx.play) return res.status(409).json({ error: "Daily play no longer exists" });
         const { play, type, words, entry } = ctx;
         if (play.outcome) return res.status(400).json({ error: "Gra zakończona" });
         if (type === "audio") {
@@ -169,6 +175,8 @@ router.post("/guess", dailyActionLimiter, async (req, res) => {
     try {
         const ctx = await loadPlay(req, res, { create: false });
         if (!ctx) return;
+        ctx.play = s.getPlayById.get(ctx.play.id);
+        if (!ctx.play) return res.status(409).json({ error: "Daily play no longer exists" });
         const { play, type, entry, info } = ctx;
         if (play.outcome) return res.status(400).json({ error: "Gra zakończona" });
         const guess = parseInt(req.body?.guessId, 10);
@@ -201,7 +209,7 @@ router.post("/giveup", dailyActionLimiter, async (req, res) => {
     try {
         const ctx = await loadPlay(req, res, { create: false });
         if (!ctx) return;
-        if (!ctx.play.outcome) finish(ctx, "giveup");
+        finish(ctx, "giveup");
         res.json({ song: songPayload(ctx.entry, ctx.info), result: resultPayload(ctx.play, req.user?.id) });
     } catch (e) {
         console.error("[daily] giveup:", e.message);
@@ -210,7 +218,8 @@ router.post("/giveup", dailyActionLimiter, async (req, res) => {
 });
 
 router.get("/leaderboard", publicGetLimiter, (req, res) => {
-    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(req.query.date || "")) ? req.query.date : today();
+    const date = validDay(req.query.date) ? req.query.date : today();
+    if (date > today()) return res.status(400).json({ error: "Date cannot be in the future" });
     const type = normType(req.query.type);
     const lim = Math.max(1, Math.min(100, parseInt(req.query.limit, 10) || 20));
     try {

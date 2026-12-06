@@ -242,6 +242,7 @@ const stmts = {
   getAllDaily:     db.prepare("SELECT date, song_id AS songID, word_index AS wordIndex FROM daily ORDER BY date"),
   getDailyByDate:  db.prepare("SELECT date, song_id AS songID, word_index AS wordIndex FROM daily WHERE date = ?"),
   upsertDaily:     db.prepare("INSERT OR REPLACE INTO daily (date, song_id, word_index) VALUES (?, ?, ?)"),
+  insertDailyIfAbsent: db.prepare("INSERT OR IGNORE INTO daily (date, song_id, word_index) VALUES (?, ?, ?)"),
   deleteDaily:     db.prepare("DELETE FROM daily WHERE date = ?"),
 
   getTopLb:        db.prepare("SELECT name, score, date FROM leaderboard WHERE mode = ? AND game_type = ? ORDER BY score DESC, date ASC LIMIT ?"),
@@ -321,6 +322,7 @@ module.exports = {
   getDaily()            { return stmts.getAllDaily.all(); },
   getDailyByDate(date)  { return stmts.getDailyByDate.get(date) || null; },
   upsertDaily({ date, songID, wordIndex }) { stmts.upsertDaily.run(date, songID, wordIndex); },
+  insertDailyIfAbsent({ date, songID, wordIndex }) { stmts.insertDailyIfAbsent.run(date, songID, wordIndex); return stmts.getDailyByDate.get(date); },
   deleteDaily(date)     { stmts.deleteDaily.run(date); },
 
   // ── Leaderboard ──────────────────────────────────────────────
