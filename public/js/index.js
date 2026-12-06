@@ -357,13 +357,13 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   audioEl.addEventListener('ended',()=>{stopAudioPoll();setAudioPlayingUI(false)})
   audioEl.addEventListener('error',()=>{setFeedback('błąd audio','info');setAudioPlayingUI(false)})
   async function setupAudioRound(previewUrl){
-    audioSnippetIdx=0;audioLimitMs=AUDIO_SNIPPETS[0]
+    audioSnippetIdx=0;audioLimitMs=AUDIO_SNIPPETS[0];audioContinueFromPrev=false
     stopAudioPoll()
     buildAudioSegments();refreshAudioSegments()
     updateAudioLabel();setAudioPlayhead(0);setAudioPlayingUI(false)
     revealBtn.textContent='+ dźwięk'
     _audioReady=false
-    if(!previewUrl){setFeedback('audio niedostępne','info');return}
+    if(!previewUrl){audioEl.removeAttribute('src');audioEl.load();setFeedback('audio niedostępne','info');return}
     audioEl.src=previewUrl
     audioEl.load()
     _audioReady=true
@@ -400,7 +400,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     try{
       const r=await CZS.api('POST','/api/ranked/audio/reveal',{sessionId:sid,roundId:round,target})
       if(sid!==rankedSessionId||round!==rankedRoundId||!rankedActive||solved)return
-      if(!r.ok){setFeedback('Nie udało się odblokować dźwięku — spróbuj ponownie.','wrong');return}
+      if(!r.ok){if(r.status===409&&Number.isInteger(r.data?.revealed))return fetchRankedRound(sid);setFeedback('Nie udało się odblokować dźwięku — spróbuj ponownie.','wrong');return}
       applyDailyAudioReveal(r.data.revealed,true,r.data.deezer)
     }catch(e){setFeedback('Brak połączenia — spróbuj ponownie.','wrong')}
     finally{delete revealBtn.dataset.busy;if(!solved)revealBtn.disabled=false}

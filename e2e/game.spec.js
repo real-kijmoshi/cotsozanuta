@@ -43,12 +43,10 @@ test("Daily Audio unlock waits for server and recovers from failed request",asyn
     const reveal=page.locator("#reveal-btn"),audio=page.locator("#audio-player");
     await expect(reveal).toBeVisible();
     await expect(audio).toHaveAttribute("src",/step=0$/);
-    let fail=true;
-    await page.route("**/api/daily/reveal",async route=>{
-        if(fail){fail=false;return route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({error:"fixture error"})})}
-        return route.continue();
-    });
+    expect((await page.request.post("/fixture-fail-next-daily-reveal")).status()).toBe(204);
+    const failed=page.waitForResponse(r=>r.url().endsWith("/api/daily/reveal")&&r.request().method()==="POST");
     await reveal.click();
+    expect((await failed).status()).toBe(503);
     await expect(audio).toHaveAttribute("src",/step=0$/);
     await expect(reveal).toBeEnabled();
     await reveal.click();

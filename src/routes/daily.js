@@ -25,7 +25,7 @@ const router = express.Router();
 const { STEPS, sendClip } = require("../audioClip");
 const audioUrl=(date,step)=>"/api/daily/audio?date="+encodeURIComponent(date)+"&step="+step;
 
-const AUDIO_STEPS = 7;      // client-side AUDIO_SNIPPETS length → max revealed = 6
+const AUDIO_STEPS = STEPS.length; // server-owned fragment policy
 const MAX_WRONG = 25;       // brute-force guard: then the play is closed as a give-up
 const MAX_REVEAL_BATCH = 3; // "słowa naraz" setting
 

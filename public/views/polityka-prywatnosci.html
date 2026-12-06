@@ -125,35 +125,35 @@
         <tr>
           <td>Postęp dzisiejszej gry dziennej (data, nr słowa, wynik)</td>
           <td>Zapamiętanie, że grałeś dziś</td>
-          <td>Tylko w localStorage Twojej przeglądarki</td>
+          <td>W localStorage; wyniki Daily są także zapisywane przez serwer w zakresie potrzebnym do wznowienia gry i rankingu</td>
         </tr>
         <tr>
           <td>Osobiste statystyki gry (winrate, seria, rozkład wyników)</td>
           <td>Wyświetlanie twoich statystyk</td>
-          <td>Tylko w localStorage Twojej przeglądarki</td>
+          <td>W localStorage; wyniki Daily są także zapisywane przez serwer w zakresie potrzebnym do wznowienia gry i rankingu</td>
         </tr>
         <tr>
-          <td>Fragmenty audio (identyfikatory YouTube, pliki MP3)</td>
+          <td>Fragmenty audio (identyfikatory Deezer, tymczasowe MP3)</td>
           <td>Odtwarzanie 30-sekundowych fragmentów utworów w trybach z audio</td>
-          <td>Na serwerze w pamięci podręcznej (cache) – pliki MP3 są przechowywane tymczasowo i usuwane przy restarcie serwera</td>
+          <td>W trybach rywalizacyjnych w ograniczonej pamięci operacyjnej serwera; cache wygasa lub jest usuwany przy restarcie</td>
         </tr>
         <tr>
           <td>Ustawienia gry (tryb, filtr albumów, słowa na rundę)</td>
           <td>Zapamiętanie Twoich preferencji</td>
-          <td>Tylko w localStorage Twojej przeglądarki</td>
+          <td>W localStorage; wyniki Daily są także zapisywane przez serwer w zakresie potrzebnym do wznowienia gry i rankingu</td>
         </tr>
       </tbody>
     </table>
-    <div class="note">Serwis nie zbiera adresów IP w sposób trwały, nie tworzy profili użytkowników ani nie stosuje plików cookies do śledzenia. Kraj pochodzenia (określany automatycznie na podstawie nagłówków żądania) jest zapisywany wyłącznie w kontekście wyników gry i używany wyłącznie do generowania anonimowych statystyk geograficznych.</div>
+    <div class="note">Serwis nie używa plików cookie do reklam ani do śledzenia między witrynami. Profile kont i wyniki rozgrywek są przechowywane w bazie danych. Kraj pochodzenia (określany automatycznie na podstawie nagłówków żądania) jest zapisywany wyłącznie w kontekście wyników gry i używany wyłącznie do generowania anonimowych statystyk geograficznych.</div>
   </div>
 
   <div class="section">
     <div class="section-num">03</div>
     <h2>Pliki cookie i localStorage</h2>
     <p>Serwis nie korzysta z plików cookies do celów analitycznych ani reklamowych.</p>
-    <p>Po zalogowaniu ustawiane jest jedno niezbędne ciasteczko sesyjne <strong>czs_sess</strong> (HttpOnly, ważne do 90 dni), które utrzymuje zalogowanie. Na serwerze przechowywany jest wyłącznie skrót (hash) tego tokenu. Wylogowanie usuwa ciasteczko i sesję.</p>
-    <p>Przy zakładaniu konta lub logowaniu historia gier dziennych zapisana w localStorage tej przeglądarki jest jednorazowo przesyłana na serwer i dołączana do konta.</p>
-    <p><strong>localStorage</strong> przeglądarki jest używane wyłącznie do przechowywania lokalnego postępu gry (np. czy dziś już grałeś, ile słów odsłoniłeś). Dane te nie są wysyłane do serwera i pozostają wyłącznie na Twoim urządzeniu. Możesz je usunąć w dowolnej chwili, czyszcząc dane strony w ustawieniach przeglądarki.</p>
+    <p>Serwer nadaje gościom podpisany identyfikator <strong>czs_guest_v2</strong> (HttpOnly, do roku), służący do rozpoznawania rozgrywki i przypisania wyników. Po zalogowaniu ustawiane jest niezbędne ciasteczko sesyjne <strong>czs_sess</strong> (HttpOnly, ważne do 90 dni), które utrzymuje zalogowanie. Na serwerze przechowywany jest wyłącznie skrót (hash) tego tokenu. Wylogowanie usuwa ciasteczko i sesję.</p>
+    <p>Przy zakładaniu konta lub logowaniu lokalna historia gier dziennych może zostać przesłana na serwer. Importowane wyniki są odróżniane od wyników potwierdzonych przez serwer i nie są traktowane jako zweryfikowane osiągnięcia.</p>
+    <p><strong>localStorage</strong> przeglądarki jest używane wyłącznie do przechowywania lokalnego postępu gry (np. czy dziś już grałeś, ile słów odsłoniłeś). Część lokalnej historii może zostać przesłana przy powiązaniu konta, a serwer utrwala bieżący stan rozgrywek rywalizacyjnych. Możesz je usunąć w dowolnej chwili, czyszcząc dane strony w ustawieniach przeglądarki.</p>
   </div>
 
   <div class="section">

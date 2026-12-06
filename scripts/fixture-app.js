@@ -46,7 +46,16 @@ function fixture() {
     const discord=require("../src/discord");
     discord.fetchUser=async (_req,code)=>({id: code==="other"?"12345678902":"12345678901",name:"FixtureDiscord",username:"FixtureDiscord"});
     const app=createApp();
+    const failNextReveal=new Set();
     const server=http.createServer((req,res)=>{
+        const guest=String(req.headers.cookie||"").match(/(?:^|;\s*)czs_guest_v2=([^;]+)/)?.[1];
+        if(req.method==="POST"&&req.url==="/fixture-fail-next-daily-reveal"){
+            if(!guest){res.writeHead(400);return res.end()}
+            failNextReveal.add(guest);res.writeHead(204);return res.end();
+        }
+        if(req.method==="POST"&&req.url==="/api/daily/reveal"&&failNextReveal.delete(guest)){
+            res.writeHead(503,{"Content-Type":"application/json","Cache-Control":"no-store"});return res.end(JSON.stringify({error:"fixture network failure"}));
+        }
         if(req.url?.startsWith("/fixture-audio.wav")){
             const samples=8000*30, buf=Buffer.alloc(44+samples*2);
             buf.write("RIFF",0);buf.writeUInt32LE(buf.length-8,4);buf.write("WAVEfmt ",8);
