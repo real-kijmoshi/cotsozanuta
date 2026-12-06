@@ -1,6 +1,7 @@
 // ── /api/duels — live 1 vs 1 ─────────────────────────────────────
 //   POST /                { type, name? }          → { code, token }   private room (share the link)
 //   POST /quick           { type, name? }          → { code, token }   join a waiting stranger or open a public room
+//   GET  /stats?watch=1                            → { online, waiting: {tekst, audio}, playing }
 //   GET  /:code                                    → room preview (for the join screen)
 //   POST /:code/join      { name? }                → { token }
 //   GET  /:code/events?token=                      → SSE: "state" snapshots, "miss", "achievements"
@@ -56,6 +57,16 @@ function open(req, res, isPublic) {
     const p = duels.addPlayer(room, who);
     res.json({ code: room.code, token: p.token, matched: false });
 }
+
+// Live counter. ?watch=1 marks the caller as present on the 1v1 screen (polled ~every 10 s).
+router.get("/stats", socialLimiter, (req, res) => {
+    const key = auth.playerKey(req);
+    if (req.query.watch === "1") duels.touchViewer(key);
+    else if (req.query.watch === "0") duels.dropViewer(key);
+    res.setHeader("Cache-Control", "no-store");
+    const st = duels.stats();
+    res.json({ ...st, you: req.query.watch === "1" && !!key });
+});
 
 router.post("/", socialWriteLimiter, (req, res) => open(req, res, false));
 router.post("/quick", socialWriteLimiter, (req, res) => open(req, res, true));

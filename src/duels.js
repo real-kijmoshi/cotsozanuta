@@ -29,6 +29,8 @@ const CFG = {
 };
 
 const rooms = new Map();
+const viewers = new Map(); // playerKey → last seen on the 1v1 start screen (presence for the counter)
+const VIEWER_TTL_MS = 30000;
 
 const newCode = () => {
     const abc = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -345,6 +347,30 @@ function attachStream(room, idx, res) {
     };
 }
 
+// ── presence counter ─────────────────────────────────────────────
+function touchViewer(key) {
+    if (!key) return;
+    if (viewers.size > 20000 && !viewers.has(key)) return;
+    viewers.set(key, Date.now());
+}
+function dropViewer(key) { if (key) viewers.delete(key); }
+
+// online = unique people on the 1v1 screen or connected to a room;
+// waiting = public lobbies where someone is looking for an opponent right now.
+function stats() {
+    const now = Date.now();
+    const online = new Set();
+    for (const [k, t] of viewers) { if (now - t < VIEWER_TTL_MS) online.add(k); else viewers.delete(k); }
+    const waiting = { tekst: 0, audio: 0 };
+    let playing = 0;
+    for (const room of rooms.values()) {
+        for (const p of room.players) if (p.streams.size && !p.gone) online.add(p.key);
+        if (room.public && room.status === "lobby" && room.players.length === 1 && room.players[0].streams.size) waiting[room.type]++;
+        if (["countdown", "round", "between"].includes(room.status)) playing++;
+    }
+    return { online: online.size, waiting, playing };
+}
+
 // Housekeeping: drop stale lobbies and idle rooms; keep SSE connections alive.
 setInterval(() => {
     const now = Date.now();
@@ -357,6 +383,6 @@ setInterval(() => {
 }, 25000).unref();
 
 module.exports = {
-    CFG, rooms, createRoom, addPlayer, findPlayer, quickMatch, snapshot, send,
+    CFG, rooms, stats, touchViewer, dropViewer, createRoom, addPlayer, findPlayer, quickMatch, snapshot, send,
     attachStream, setReady, guess, rematch, leave, destroy,
 };

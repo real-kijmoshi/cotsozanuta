@@ -390,18 +390,29 @@
     .mode-card:nth-child(2){animation:cardIn .38s .11s cubic-bezier(0.15,0,0,1) both}
     .mode-card:nth-child(3){animation:cardIn .38s .18s cubic-bezier(0.15,0,0,1) both}
     #duel-card{
-      display:flex;align-items:center;gap:14px;width:100%;max-width:640px;margin-top:12px;padding:14px 20px;
+      display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;width:100%;max-width:640px;margin-top:12px;padding:14px 18px;
       background:rgba(10,6,6,0.85);border:1px solid rgba(255,255,255,0.06);border-left:2px solid var(--red);
-      text-decoration:none;color:var(--text);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+      text-decoration:none;color:var(--text);text-align:left;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
       transition:border-color .2s,background .2s;animation:cardIn .38s .25s cubic-bezier(0.15,0,0,1) both;
     }
     #duel-card:hover{border-color:rgba(227,28,18,0.45);background:rgba(18,10,10,0.95)}
-    #duel-card:hover .dc-arrow{transform:translateX(5px);opacity:1}
-    .dc-ico{color:var(--red);display:flex;flex-shrink:0}
-    .dc-name{font-family:var(--display);font-size:1.2rem;letter-spacing:.1em;text-transform:uppercase;flex-shrink:0}
-    .dc-desc{font-family:var(--mono);font-size:.62rem;letter-spacing:.05em;color:rgba(242,233,228,0.5);flex:1;min-width:0;text-align:left}
-    .dc-arrow{font-family:var(--mono);font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--red);opacity:.4;transition:transform .18s,opacity .18s;flex-shrink:0}
-    @media(max-width:600px){#duel-card{margin-top:8px;padding:12px 14px;gap:10px}.dc-name{font-size:1rem}.dc-desc{font-size:.56rem}.dc-arrow{display:none}}
+    #duel-card:hover .dc-arrow{transform:translateX(4px);opacity:1}
+    .dc-ico{color:var(--red);display:flex}
+    .dc-text{min-width:0;display:flex;flex-direction:column;gap:3px}
+    .dc-name{font-family:var(--display);font-size:1.2rem;letter-spacing:.1em;text-transform:uppercase;line-height:1}
+    .dc-desc{font-family:var(--mono);font-size:.6rem;letter-spacing:.04em;color:rgba(242,233,228,0.5);line-height:1.5}
+    .dc-side{display:flex;align-items:center;gap:12px}
+    .dc-live{display:none;align-items:center;gap:6px;font-family:var(--mono);font-size:.56rem;letter-spacing:.08em;color:var(--sub);white-space:nowrap}
+    .dc-live.show{display:flex}
+    .dc-live i{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px rgba(79,200,90,0.6)}
+    .dc-live.hot{color:var(--text)}
+    .dc-arrow{font-family:var(--mono);font-size:.8rem;color:var(--red);opacity:.5;transition:transform .18s,opacity .18s}
+    @media(max-width:600px){
+      #duel-card{margin-top:8px;padding:12px 14px;gap:12px}
+      .dc-name{font-size:1rem}
+      .dc-desc{font-size:.56rem}
+      .dc-arrow{display:none}
+    }
 
     #settings-btn{
       background:none;border:1px solid var(--line2);
@@ -1815,26 +1826,27 @@
     .slb-more{display:block;margin-top:10px;text-align:right;font-family:var(--mono);font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sub);text-decoration:none}
     .slb-more:hover{color:var(--red)}
 
-    #splash-account{width:100%;max-width:640px;margin-top:28px;text-align:left}
+    #splash-account{width:100%;max-width:640px;margin-top:12px;text-align:left}
     .sa-card{
-      position:relative;overflow:hidden;
-      background:linear-gradient(135deg,rgba(227,28,18,0.10) 0%,rgba(10,6,6,0.88) 55%);
-      border:1px solid rgba(227,28,18,0.25);border-left:3px solid var(--red);
-      padding:18px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;
-      animation:cardIn .4s .2s cubic-bezier(0.15,0,0,1) both;
+      display:grid;grid-template-columns:1fr auto auto;grid-template-areas:"main kpis actions";align-items:center;gap:20px;
+      background:rgba(10,6,6,0.85);border:1px solid rgba(255,255,255,0.06);border-left:2px solid rgba(255,255,255,0.18);
+      padding:14px 18px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+      animation:cardIn .4s .3s cubic-bezier(0.15,0,0,1) both;
     }
-    .sa-card::after{content:'';position:absolute;right:-30px;top:-30px;width:140px;height:140px;background:radial-gradient(circle,rgba(227,28,18,0.18),transparent 70%);pointer-events:none}
-    .sa-main{flex:1;min-width:200px}
-    .sa-eyebrow{font-family:var(--mono);font-size:.54rem;letter-spacing:.2em;text-transform:uppercase;color:var(--red);margin-bottom:4px}
-    .sa-title{font-family:var(--display);font-size:1.5rem;letter-spacing:.06em;text-transform:uppercase;line-height:1}
+    .sa-card.guest{grid-template-columns:1fr auto;grid-template-areas:"main actions"}
+    .sa-main{grid-area:main;min-width:0}
+    .sa-eyebrow{font-family:var(--mono);font-size:.5rem;letter-spacing:.2em;text-transform:uppercase;color:var(--sub2);margin-bottom:4px}
+    .sa-title{font-family:var(--display);font-size:1.2rem;letter-spacing:.08em;text-transform:uppercase;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .sa-title a{color:var(--text);text-decoration:none}
     .sa-title a:hover{color:var(--red)}
-    .sa-sub{font-family:var(--mono);font-size:.62rem;letter-spacing:.04em;color:var(--sub);line-height:1.6;margin-top:6px}
-    .sa-kpis{display:flex;gap:18px}
-    .sa-kpi{text-align:center;min-width:52px}
-    .sa-kpi b{display:block;font-family:var(--display);font-size:1.7rem;letter-spacing:.04em;line-height:1;font-weight:normal}
-    .sa-kpi span{font-family:var(--mono);font-size:.5rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sub)}
-    .sa-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .sa-sub{font-family:var(--mono);font-size:.58rem;letter-spacing:.04em;color:var(--sub);line-height:1.6;margin-top:4px}
+    .sa-kpis{grid-area:kpis;display:flex;gap:18px}
+    .sa-kpi{text-align:center;min-width:44px}
+    .sa-kpi b{display:block;font-family:var(--display);font-size:1.25rem;letter-spacing:.04em;line-height:1;font-weight:normal}
+    .sa-kpi span{display:block;margin-top:3px;font-family:var(--mono);font-size:.46rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sub2)}
+    .sa-actions{grid-area:actions;display:flex;gap:6px}
+    .sa-link{font-family:var(--mono);font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--sub);text-decoration:none;padding:6px 8px;transition:color .14s}
+    .sa-link:hover{color:var(--red)}
     .sa-btn{
       font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;
       padding:9px 14px;border:1px solid rgba(255,255,255,0.14);color:var(--text);background:rgba(6,4,4,0.5);cursor:pointer;
@@ -1900,8 +1912,11 @@
       #cal-btn{font-size:0;gap:0;padding:8px 11px}
       .acct-btn .acct-name{display:none}
       .acct-btn{padding:7px 10px}
-      .sa-card{padding:14px}
-      .sa-kpis{gap:12px}
+      .sa-card{grid-template-columns:1fr auto;grid-template-areas:"main actions" "kpis kpis";gap:12px;padding:12px 14px}
+      .sa-card.guest{grid-template-areas:"main" "actions";grid-template-columns:1fr}
+      .sa-kpis{justify-content:space-around;padding-top:10px;border-top:1px solid rgba(255,255,255,0.05)}
+      .sa-actions{flex-direction:column;align-items:flex-end;gap:0}
+      .sa-card.guest .sa-actions{flex-direction:row;align-items:center;gap:6px}
       .re-acct-row,.re-challenge,.re-vs{padding-left:16px;padding-right:16px}
       .ci-score,.ci-meta{padding-left:16px;padding-right:16px}
     }
@@ -2188,9 +2203,8 @@
     </div>
     <a id="duel-card" href="/pojedynek">
       <span class="dc-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/><path d="M9.5 6.5L13 3h3v3l-3.5 3.5"/><path d="M5 14l4 4"/><path d="M7 17l-3 3"/><path d="M3 19l2 2"/></svg></span>
-      <span class="dc-name">1 vs 1</span>
-      <span class="dc-desc">pojedynek na żywo &mdash; ta sama piosenka, kto pierwszy</span>
-      <span class="dc-arrow">zagraj &#8594;</span>
+      <span class="dc-text"><span class="dc-name">1 vs 1</span><span class="dc-desc">pojedynek na żywo &mdash; kto pierwszy zgadnie, ten wygrywa</span></span>
+      <span class="dc-side"><span class="dc-live" id="dc-live"></span><span class="dc-arrow">&#8594;</span></span>
     </a>
     <div id="splash-account"></div>
     <div id="splash-stats"></div>
@@ -3653,14 +3667,30 @@
 
   // ─── SPLASH ACCOUNT CARD ──────────────────────────────
   let _meProfile=null,_meProfileAt=0
+  // 1v1 live counter on the home screen (doesn't count you as present).
+  var _duelLiveAt=0 // var: renderAccountCard can run before this line
+  async function refreshDuelLive(){
+    const el=document.getElementById('dc-live')
+    if(!el||splash.style.display==='none'||document.hidden)return
+    if(Date.now()-_duelLiveAt<15000)return
+    _duelLiveAt=Date.now()
+    const r=await CZS.api('GET','/api/duels/stats')
+    if(!r.ok)return
+    const w=r.data.waiting.tekst+r.data.waiting.audio,on=r.data.online
+    el.classList.toggle('show',on>0)
+    el.classList.toggle('hot',w>0)
+    el.innerHTML='<i></i>'+(w>0?(w===1?'ktoś czeka':w+' czeka'):on+' online')
+  }
+  setInterval(refreshDuelLive,20000)
   async function renderAccountCard(){
+    refreshDuelLive()
     const el=document.getElementById('splash-account')
     if(!el)return
     await CZS.ready
     if(!CZS.me){
-      el.innerHTML='<div class="sa-card"><div class="sa-main"><div class="sa-eyebrow">rywalizacja</div>'
+      el.innerHTML='<div class="sa-card guest"><div class="sa-main"><div class="sa-eyebrow">konto</div>'
         +'<div class="sa-title">Graj o coś więcej</div>'
-        +'<div class="sa-sub">Ranking dnia, ligi ze znajomymi, wyzwania 1 na 1, osiągnięcia i profil z serią.</div></div>'
+        +'<div class="sa-sub">Ranking dnia, ligi, historia pojedynków, odznaki i seria.</div></div>'
         +'<div class="sa-actions"><button class="sa-btn primary" id="sa-register">załóż konto</button><button class="sa-btn" id="sa-login">zaloguj</button></div></div>'
       document.getElementById('sa-register').addEventListener('click',()=>CZS.openAuth('register'))
       document.getElementById('sa-login').addEventListener('click',()=>CZS.openAuth('login'))
@@ -3677,11 +3707,11 @@
     const ach=p?p.achievements.filter(a=>a.unlockedAt).length:0
     el.innerHTML='<div class="sa-card"><div class="sa-main"><div class="sa-eyebrow">twoje konto</div>'
       +'<div class="sa-title"><a href="'+CZS.profileUrl(name)+'">'+esc(name)+'</a></div>'
-      +'<div class="sa-sub">'+(p&&p.streak.current?'seria trwa &mdash; nie przerwij jej dziś!':'zagraj dzienną i zacznij serię')+'</div></div>'
+      +'<div class="sa-sub">'+(p&&p.streak.current?'seria trwa &mdash; nie przerwij jej dziś':'zagraj dzienną i zacznij serię')+'</div></div>'
       +'<div class="sa-kpis"><div class="sa-kpi"><b>'+(p?p.streak.current:0)+'</b><span>seria 🔥</span></div>'
       +'<div class="sa-kpi"><b>'+wins+'</b><span>dziennych</span></div>'
       +'<div class="sa-kpi"><b>'+ach+'</b><span>odznak</span></div></div>'
-      +'<div class="sa-actions"><a class="sa-btn" href="'+CZS.profileUrl(name)+'">profil</a><a class="sa-btn" href="/ligi">ligi</a></div></div>'
+      +'<div class="sa-actions"><a class="sa-link" href="'+CZS.profileUrl(name)+'">profil &#8594;</a><a class="sa-link" href="/ligi">ligi &#8594;</a></div></div>'
   }
   CZS.onAuth(()=>{
     _meProfile=null;_serverDaily=null

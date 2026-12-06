@@ -27,6 +27,12 @@
     .seg button:last-child{border-right:none}
     .seg button.active{background:var(--red);color:#fff}
 
+    .live{display:flex;align-items:center;justify-content:center;gap:8px;min-height:18px;margin:-10px auto 22px;font-family:var(--mono);font-size:.6rem;letter-spacing:.08em;color:var(--sub);max-width:440px;line-height:1.5}
+    .live .dot{width:7px;height:7px;border-radius:50%;background:var(--sub2);flex-shrink:0}
+    .live .dot.on{background:var(--ok);box-shadow:0 0 8px rgba(79,200,90,0.6);animation:blink 2s ease-in-out infinite}
+    .live b{color:var(--text);font-weight:normal}
+    .live.hot{color:var(--text)}
+    @keyframes blink{50%{opacity:.45}}
     .start-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
     .nick{display:flex;flex-direction:column;gap:6px;max-width:280px;margin:0 auto 6px}
     .nick .input{width:100%;text-align:center}
@@ -126,6 +132,7 @@
     <div class="page-header-pill">na żywo</div>
     <h1 class="page-title">1 <em>vs</em> 1</h1>
     <p class="hint" style="margin:12px auto 26px;max-width:420px">Ta sama piosenka, ten sam moment. Kto pierwszy zgadnie, bierze rundę. Gra do <b>3 wygranych</b>.</p>
+    <div class="live" id="live"></div>
     <div class="seg" id="type-seg"><button data-t="tekst" class="active">tekst</button><button data-t="audio">audio</button></div>
     <div class="nick" id="nick-box">
       <input class="input" id="nick" maxlength="20" placeholder="twój nick" autocomplete="nickname">
@@ -164,7 +171,14 @@
       <div class="invite"><input id="invite-url" readonly><button id="copy-btn">kopiuj</button></div>
       <p class="hint">Wyślij link znajomemu &mdash; mecz ruszy, gdy obaj klikniecie &bdquo;gotowy&rdquo;.</p>
     </div>
-    <p class="hint" id="lobby-searching" style="display:none"><span class="dots">szukam przeciwnika</span></p>
+    <div id="lobby-searching" style="display:none">
+      <p class="hint"><span class="dots">szukam przeciwnika</span></p>
+      <div class="live" id="lobby-live" style="margin:10px auto 0"></div>
+      <div id="lobby-share" style="display:none;margin-top:16px">
+        <p class="hint" style="margin-bottom:8px">Nikt nie wpada? Wyślij komuś link do tego pokoju:</p>
+        <div class="invite"><input id="share-url" readonly><button id="share-copy">kopiuj</button></div>
+      </div>
+    </div>
     <div class="end-btns">
       <button class="btn primary big" id="ready-btn" style="display:none">gotowy</button>
       <button class="btn" id="lobby-leave">wyjdź</button>
@@ -216,7 +230,7 @@
   let lastWordCount = 0, lastStep = -1, lastRound = 0, lastStatus = null, rafId = 0, feedTimer = 0;
 
   const views = ['v-start', 'v-join', 'v-lobby', 'v-match', 'v-loading'];
-  function show(id) { views.forEach(v => $(v).classList.toggle('show', v === id)); }
+  function show(id) { views.forEach(v => $(v).classList.toggle('show', v === id)); if (typeof livePolling === 'function') setTimeout(livePolling, 0); }
   const serverNow = () => Date.now() + offset;
   const tokKey = (c) => 'czs_duel_' + c;
 
@@ -311,7 +325,15 @@
     $('slot-1').className = 'slot' + (opp ? '' : ' empty'); $('slot-1').innerHTML = slotHtml(opp, false);
     $('lobby-pill').textContent = (s.public ? 'szybka gra' : 'pokój prywatny') + ' · ' + s.type;
     $('lobby-invite').style.display = !s.public && !opp ? '' : 'none';
-    $('lobby-searching').style.display = s.public && !opp ? '' : 'none';
+    const searching = s.public && !opp;
+    $('lobby-searching').style.display = searching ? '' : 'none';
+    if (searching) {
+      if (!searchingSince) searchingSince = Date.now();
+      $('share-url').value = location.origin + '/d/' + s.code;
+      const reveal = () => { if (st && st.status === 'lobby' && st.public && st.players.length < 2) $('lobby-share').style.display = ''; };
+      if (Date.now() - searchingSince > 15000) reveal(); else setTimeout(reveal, 15000 - (Date.now() - searchingSince));
+      drawLive();
+    } else { searchingSince = 0; $('lobby-share').style.display = 'none'; }
     $('invite-url').value = location.origin + '/d/' + s.code;
     const rb = $('ready-btn');
     rb.style.display = opp ? '' : 'none';
@@ -532,6 +554,49 @@
   });
   window.addEventListener('beforeunload', (e) => {
     if (st && ['countdown', 'round', 'between'].includes(st.status)) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  // ── live counter ───────────────────────────────────────────
+  // Polled while on the start screen or searching in a public lobby; keeps us
+  // counted as present so others see someone is around.
+  const plural = (n, a, b, c) => n === 1 ? a : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? b : c;
+  let liveTimer = 0, liveData = null, searchingSince = 0;
+  function livePolling() {
+    const want = $('v-start').classList.contains('show') || (st && st.status === 'lobby' && st.public && st.players.length < 2);
+    clearTimeout(liveTimer);
+    if (!want || document.hidden) return;
+    CZS.api('GET', '/api/duels/stats?watch=1').then(r => { if (r.ok) { liveData = r.data; drawLive(); } });
+    liveTimer = setTimeout(livePolling, 10000);
+  }
+  function drawLive() {
+    const d = liveData; if (!d) return;
+    const inLobby = st && st.status === 'lobby';
+    const others = Math.max(0, d.online - 1);
+    const waitHere = d.waiting[type] - (inLobby && st.public ? 1 : 0);
+    const otherType = type === 'audio' ? 'tekst' : 'audio';
+    let html, hot = false;
+    if (!inLobby && waitHere > 0) {
+      hot = true;
+      html = '<span class="dot on"></span><span><b>' + waitHere + '</b> ' + plural(waitHere, 'osoba czeka', 'osoby czekają', 'osób czeka') + ' na rywala &mdash; szybka gra połączy cię od razu</span>';
+    } else if (others > 0) {
+      html = '<span class="dot on"></span><span><b>' + others + '</b> ' + plural(others, 'inna osoba', 'inne osoby', 'innych osób') + ' w 1 vs 1'
+        + (d.playing ? ' &middot; ' + d.playing + ' ' + plural(d.playing, 'mecz trwa', 'mecze trwają', 'meczów trwa') : '')
+        + (!inLobby && d.waiting[otherType] ? ' &middot; w trybie ' + otherType + ' ktoś czeka' : '') + '</span>';
+    } else {
+      html = '<span class="dot"></span><span>' + (inLobby ? 'na razie nikogo więcej tu nie ma' : 'na razie jesteś tu sam &mdash; najlepiej zaproś kogoś linkiem') + '</span>';
+    }
+    const el = inLobby ? $('lobby-live') : $('live');
+    el.innerHTML = html; el.classList.toggle('hot', hot);
+  }
+  document.addEventListener('visibilitychange', livePolling);
+  window.addEventListener('pagehide', () => {
+    try { fetch('/api/duels/stats?watch=0', { keepalive: true, headers: { 'X-User-Id': CZS.uid() } }); } catch (e) { /* ignore */ }
+  });
+  document.querySelectorAll('#type-seg button').forEach(b => b.addEventListener('click', drawLive));
+  $('share-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('share-url').value); $('share-copy').textContent = 'skopiowano'; }
+    catch (e) { $('share-url').select(); }
+    setTimeout(() => { $('share-copy').textContent = 'kopiuj'; }, 1600);
   });
 
   // ── boot ───────────────────────────────────────────────────
