@@ -13,4 +13,4 @@ db/audio/
 db/audio-failures.json
 
 
-.claude/
+.claude/promo/out/
