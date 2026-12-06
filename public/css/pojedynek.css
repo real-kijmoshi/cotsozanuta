@@ -9,7 +9,7 @@ main{max-width:640px;display:flex;flex-direction:column}
     .seg{display:flex;border:1px solid rgba(255,255,255,0.1);max-width:280px;margin:0 auto 18px}
     .seg button{flex:1;background:none;border:none;border-right:1px solid rgba(255,255,255,0.1);padding:9px;font-family:var(--mono);font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sub);cursor:pointer}
     .seg button:last-child{border-right:none}
-    .seg button.active{background:var(--red);color:#fff}
+    .seg button.active{background:#b91b12;color:#fff}
 
     .live{display:flex;align-items:center;justify-content:center;gap:8px;min-height:18px;margin:-10px auto 22px;font-family:var(--mono);font-size:.6rem;letter-spacing:.08em;color:var(--sub);max-width:440px;line-height:1.5}
     .live .dot{width:7px;height:7px;border-radius:50%;background:var(--sub2);flex-shrink:0}

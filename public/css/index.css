@@ -1123,7 +1123,7 @@
     .slb-title::before{content:'■ ';color:var(--red);opacity:.6}
     .slb-subtitle{
       font-family:var(--mono);font-size:.55rem;letter-spacing:.12em;text-transform:uppercase;
-      color:rgba(242,233,228,0.2);
+      color:#b8ada7;
     }
     .slb-rows{display:flex;flex-direction:column;gap:2px}
     .slb-row{
@@ -1194,7 +1194,7 @@
     .ft-left{font-family:var(--mono);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:var(--sub)}
     .ft-right{
       font-family:var(--display);font-size:.9rem;letter-spacing:.15em;
-      color:rgba(227,28,18,0.28);
+      color:#c3b4ad;
     }
     .ft-link{font-family:var(--mono);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--sub);text-decoration:none;transition:color .14s}
     .ft-link:hover{color:rgba(227,28,18,0.8)}

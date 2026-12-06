@@ -181,9 +181,9 @@ html{-webkit-tap-highlight-color:transparent}
   body.has-tabbar footer .ft-left { display: none; }
   body.has-tabbar footer .ft-right, body.has-tabbar footer .ft-links {
     display: flex !important; flex-wrap: wrap; justify-content: center; gap: 6px 14px !important;
-    font-family: var(--mono) !important; font-size: .54rem !important; letter-spacing: .12em; text-transform: uppercase; color: rgba(242,233,228,0.32);
+    font-family: var(--mono) !important; font-size: .54rem !important; letter-spacing: .12em; text-transform: uppercase; color: #b8ada7;
   }
-  body.has-tabbar footer .ft-right a, body.has-tabbar footer .ft-links a { font-size: .54rem !important; font-family: var(--mono) !important; color: rgba(242,233,228,0.45) !important; }
+  body.has-tabbar footer .ft-right a, body.has-tabbar footer .ft-links a { font-size: .54rem !important; font-family: var(--mono) !important; color: #b8ada7 !important; }
   body.has-tabbar footer a[href="/"], body.has-tabbar footer a[href="/ranking"], body.has-tabbar footer a[href="/pojedynek"],
   body.has-tabbar footer a[href="/ligi"], body.has-tabbar footer a[href="/profil"] { display: none !important; }
   body.has-tabbar footer .ft-social { gap: 18px; }

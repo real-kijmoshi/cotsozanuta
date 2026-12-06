@@ -46,3 +46,6 @@
   
 
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+/* Guest signup action retains the red brand with readable white type. */
+#g-reg{background:#b91b12;color:#fff;border-color:#b91b12}

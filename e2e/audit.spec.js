@@ -13,6 +13,7 @@ test("fixture accessibility and navigation performance audit",async({page},info)
         if(violations.length)console.log("AUDIT_SELECTORS "+JSON.stringify({path,violations}));
     }
     await info.attach("fixture-audit.json",{body:JSON.stringify(results,null,2),contentType:"application/json"});
-    // Audit is evidence, not a claim that all WCAG issues are closed.
+    // Fixture gate only: this is not full WCAG certification.
     expect(results).toHaveLength(7);
+    expect(results.flatMap(r=>r.violations.map(v=>({path:r.path,...v})))).toEqual([]);
 });
