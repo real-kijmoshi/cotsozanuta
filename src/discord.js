@@ -42,6 +42,8 @@ function begin(req, res, { next, mode }) {
     const c = cfg();
     const state = crypto.randomBytes(18).toString("base64url");
     const payload = seal({ state, next: safeNext(next), mode: mode === "link" ? "link" : "login", account: req.user?.id || null, guest: req.uid, expires: Date.now() + STATE_TTL_S * 1000 }, stateSecret(), "oauth");
+    s.purgeOAuthStates.run(Date.now());
+    s.insertOAuthState.run(state, Date.now() + STATE_TTL_S * 1000);
     setStateCookie(res, payload, STATE_TTL_S);
     const q = new URLSearchParams({
         response_type: "code", client_id: c.id, scope: "identify", state,
@@ -60,6 +62,7 @@ function consumeState(req, res, state) {
         if (!p || p.expires < Date.now() || p.guest !== req.uid || (p.mode === "link" && (!req.user || p.account !== req.user.id))) return null;
         const a = Buffer.from(String(p.state || "")), b = Buffer.from(String(state || ""));
         if (!a.length || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+        if (!s.consumeOAuthState.run(p.state, Date.now()).changes) return null;
         return { next: safeNext(p.next), mode: p.mode === "link" ? "link" : "login", account: p.account };
     } catch { return null; }
 }

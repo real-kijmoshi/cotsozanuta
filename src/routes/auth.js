@@ -37,7 +37,9 @@ const linkDevice = db.transaction((user, uid, history) => {
             const gt = h.type === "audio" ? "audio" : "tekst";
             const rev = Math.max(0, Math.min(500, parseInt(h.revealCount, 10) || 0));
             const ts = Date.parse(h.date + "T12:00:00Z");
-            s.insertImported.run("u:" + user.id, user.id, h.date, gt, ts, ts, rev, h.outcome);
+            // Imported records are display-only and must never impersonate a playable server row.
+            if (h.date === t) continue;
+            s.insertImported.run("i:" + user.id, user.id, h.date, gt, ts, ts, rev, h.outcome);
         }
     }
 });
@@ -171,7 +173,9 @@ router.post("/login", loginLimiter, async (req, res) => {
         const ok = await auth.verifyPassword(password, row ? row.pass_hash : auth.DUMMY_HASH);
         if (!row || !ok) return res.status(401).json({ error: "Nieprawidłowy nick lub hasło" });
         const user = { id: row.id, username: row.username, createdAt: row.created_at };
-        linkDevice(user, req.uid, req.body?.history);
+        const deviceOwner = s.deviceOwner.get(req.uid);
+        if (deviceOwner && deviceOwner.user_id !== user.id) auth.rotateGuest(req, res);
+        else linkDevice(user, req.uid, req.body?.history);
         auth.createSession(res, user.id);
         const unlocked = achievements.check(user.id, { daily: {} });
         res.json({ user: publicUser(user), achievements: unlocked });

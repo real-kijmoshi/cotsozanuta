@@ -24,6 +24,7 @@ test("isolated HTTP production-route regression matrix", async t=>{
     await t.test("guest identity, ranked repeat/skip/duplicate and Survival finish",async()=>{
         const r=await a.post("/api/ranked/start",{mode:"survival",gameType:"tekst"});assert.equal(r.status,200);
         const sid=r.data.sessionId;
+        assert.equal((await a.post("/api/ranked/start",{mode:"survival",gameType:"tekst"})).data.sessionId,sid);
         const [one,two]=await Promise.all([a.get("/api/ranked/song?sessionId="+sid),a.get("/api/game/endless?sessionId="+sid)]);
         assert.equal(one.status,200);assert.equal(two.status,200);assert.equal(one.data.roundId,two.data.roundId);assert.equal(one.data.deadline,two.data.deadline);
         assert.equal((await b.get("/api/ranked/song?sessionId="+sid,{"X-User-Id":"forged"})).status,403);
@@ -48,6 +49,8 @@ test("isolated HTTP production-route regression matrix", async t=>{
         assert.equal((await a.post("/api/daily-stats/"+f.day,{wordsRevealed:1,outcome:"correct"})).status,410);
         const reg=await a.post("/api/auth/register",{username:"FixtureA",password:"Fixture-pass-123",history:[{date:"2020-01-01",type:"audio",outcome:"correct",revealCount:0}]});assert.equal(reg.status,200);
         assert.equal((await b.post("/api/auth/register",{username:"FixtureB",password:"Fixture-pass-123"})).status,200);
+        // A crafted local history cannot finish today's server-authoritative game.
+        await b.post("/api/auth/import",{history:[{date:f.day,type:"audio",outcome:"correct",revealCount:0}]});
         const profile=await a.get("/api/users/FixtureA");assert.equal(profile.data.importedDailyCount,1);assert.equal(profile.data.daily.audio.wins,0);
         assert.equal(profile.data.ranked[0].best,1);
         const league=await a.post("/api/leagues",{name:"Fixture League"});assert.equal(league.status,200);
@@ -58,7 +61,7 @@ test("isolated HTTP production-route regression matrix", async t=>{
         assert.equal((await a.post("/api/leagues/"+code+"/leave",{})).data.transferred,true);
         assert.equal((await b.get("/api/leagues/"+code)).data.isOwner,true);
         assert.equal((await b.post("/api/auth/logout",{},{"Origin":"https://unrelated.example"})).status,403);
-        const audio=await b.post("/api/daily/start",{date:f.day,type:"audio"});assert.equal(audio.status,200);assert.ok(audio.data.deezer);
+        const audio=await b.post("/api/daily/start",{date:f.day,type:"audio"});assert.equal(audio.status,200);assert.ok(audio.data.deezer);assert.equal(audio.data.state,"playing");
         assert.equal((await b.get("/api/game/endless")).status,200);
         assert.equal((await b.get("/api/game/audio/endless")).status,200);
     });
@@ -76,9 +79,12 @@ test("isolated HTTP production-route regression matrix", async t=>{
         const begin=await c.get("/api/auth/discord?next=/");
         assert.equal(begin.status,302);
         const state=new URL(begin.headers.get("location")).searchParams.get("state");
+        const oldCookie=c.jar.get("czs_oauth");
         const cb=await c.get("/api/auth/discord/callback?state="+encodeURIComponent(state)+"&code=fixture");
         assert.equal(cb.status,302);assert.match(cb.headers.get("location"),/#auth=discord-new$/);
         assert.ok((await c.get("/api/auth/me")).data.user);
+        c.jar.set("czs_oauth",oldCookie);
+        const replay=await c.get("/api/auth/discord/callback?state="+encodeURIComponent(state)+"&code=other");assert.match(replay.headers.get("location"),/#auth=discord-error$/);
         const bad=await c.get("/api/auth/discord/callback?state=forged&code=other");
         assert.match(bad.headers.get("location"),/#auth=discord-error$/);
     });

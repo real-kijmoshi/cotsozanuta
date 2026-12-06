@@ -95,6 +95,11 @@ async function loadPlay(req, res, { create }) {
         res.status(409).json({ error: "Daily changed — reload" }); return null;
     }
     let play = s.getPlay.get(key, date, type);
+    if (play?.imported) {
+        // Preserve the historical row, but remove it from the playable namespace.
+        if (create) s.archiveImportedPlay.run("i:" + play.user_id + ":" + play.id, play.id);
+        play = null;
+    }
     if (play && play.song_id && play.song_id !== d.entry.songID) {
         res.status(409).json({ error: "Daily changed — previous result preserved" }); return null;
     }

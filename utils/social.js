@@ -164,6 +164,7 @@ for (const [table, column, type] of [["ranked_runs", "guest_id", "TEXT"], ["duel
 }
 db.exec("CREATE INDEX IF NOT EXISTS idx_rr_guest ON ranked_runs(guest_id)");
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_duel_match ON duels(match_id) WHERE match_id IS NOT NULL");
+db.exec("CREATE TABLE IF NOT EXISTS oauth_states (state TEXT PRIMARY KEY, expires_at INTEGER NOT NULL)");
 const { dayKey: today } = require("../public/calendar");
 const seasonOf = (d = today()) => d.slice(0, 7);
 // Daily points (leagues): 1 word → 10 pts … 10+ words → 1 pt; give-up → 0.
@@ -185,6 +186,9 @@ const s = {
   countUsers:      db.prepare("SELECT COUNT(*) AS n FROM users"),
 
   // sessions
+  insertOAuthState: db.prepare("INSERT INTO oauth_states(state,expires_at) VALUES (?,?)"),
+  consumeOAuthState: db.prepare("DELETE FROM oauth_states WHERE state = ? AND expires_at >= ?"),
+  purgeOAuthStates: db.prepare("DELETE FROM oauth_states WHERE expires_at < ?"),
   insertSession:   db.prepare("INSERT INTO auth_sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)"),
   sessionUser:     db.prepare("SELECT u.id, u.username, u.created_at, u.last_seen, s.expires_at FROM auth_sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?"),
   deleteSession:   db.prepare("DELETE FROM auth_sessions WHERE token_hash = ?"),
@@ -194,6 +198,7 @@ const s = {
   // daily plays
   getPlay:         db.prepare("SELECT * FROM daily_plays WHERE player_key = ? AND date = ? AND game_type = ?"),
   getPlayById:     db.prepare("SELECT * FROM daily_plays WHERE id = ?"),
+  archiveImportedPlay: db.prepare("UPDATE daily_plays SET player_key = ? WHERE id = ? AND imported = 1"),
   hasDailyPlay:    db.prepare("SELECT 1 FROM daily_plays WHERE date = ? AND imported = 0 LIMIT 1"),
   insertPlay:      db.prepare("INSERT INTO daily_plays (player_key, user_id, date, game_type, song_id, started_at, on_time) VALUES (?, ?, ?, ?, ?, ?, ?)"),
   insertImported:  db.prepare("INSERT OR IGNORE INTO daily_plays (player_key, user_id, date, game_type, started_at, finished_at, revealed, outcome, on_time, imported) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, 1)"),

@@ -31,7 +31,11 @@ function deadlineOf(session) {
 function songResponse(session, payload) { return { ...payload, roundId: session.roundId, deadline: deadlineOf(session), serverNow: Date.now(), score: session.score }; }
 
 function isAtCapacity() {
-    return rankedSessions.size >= MAX_SESSIONS;
+    let active = 0;
+    for (const session of rankedSessions.values()) {
+        if (!session.finished && !rankedTimeExpired(session) && ++active >= MAX_SESSIONS) return true;
+    }
+    return false;
 }
 
 // True when the time available to answer the CURRENT pending song has run out.

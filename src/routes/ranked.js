@@ -65,6 +65,16 @@ router.post("/start", rankedStartLimiter, (req, res) => {
         challenge = { code: ch.code, idx: 0 };
     }
     const cfg  = rankedModeConfig(mode);
+    // Repeated start requests from one player resume the same matching run.
+    for (const existing of rankedSessions.values()) {
+        if (!ownsSession(existing, req) || existing.finished || rankedTimeExpired(existing)) continue;
+        if (existing.mode === mode && existing.gameType === gameType && (existing.challenge?.code || null) === (challenge?.code || null)) {
+            return res.json({sessionId:existing.id,mode,gameType,challenge:challenge?.code || null,durationMs:cfg.durationMs || null,perSongMs:cfg.perSongMs || null,maxScore:cfg.maxScore,resumed:true});
+        }
+        existing.finished = true;
+        existing.abandoned = true;
+        saveSession(existing);
+    }
     const sessionId = crypto.randomBytes(32).toString("hex");
     const now = Date.now();
     const session = {

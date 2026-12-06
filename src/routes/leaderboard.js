@@ -83,6 +83,7 @@ router.post("/", leaderboardLimiter, (req, res) => {
     const session = rankedSessions.get(String(sessionId));
     if (!session) return res.status(404).json({ error: "Session not found" });
     if (!ownsSession(session, req)) return res.status(403).json({ error: "Not your session" });
+    if (session.abandoned) return res.status(409).json({ error: "Run was abandoned" });
     if (session.challenge) return res.status(400).json({ error: "Wyniki wyzwań nie trafiają do rankingu" });
     if (!runIsOver(session)) return res.status(400).json({ error: "Game not finished yet" });
     // Single-use token: prevent re-submitting the same session
