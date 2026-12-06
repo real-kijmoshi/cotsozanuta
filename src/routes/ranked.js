@@ -83,8 +83,7 @@ router.post("/start", rankedStartLimiter, (req, res) => {
         guestUid: req.uid,
     });
     // Log ranked game play (all sub-modes log as "ranked" — keeps analytics stable).
-    const rankedUid = req.body?.userId ? String(req.body.userId).trim().slice(0, 128)
-        : (req.headers['x-user-id'] ? String(req.headers['x-user-id']).trim().slice(0, 128) : null);
+    const rankedUid = req.uid;
     db.logGamePlay("ranked", rankedUid, null, getCountry(req));
     res.json({ sessionId, mode, gameType, challenge: challenge ? challenge.code : null, durationMs: cfg.durationMs || null, perSongMs: cfg.perSongMs || null, maxScore: cfg.maxScore });
 });

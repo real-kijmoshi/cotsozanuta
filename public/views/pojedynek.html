@@ -291,7 +291,7 @@
   function connect() {
     if (es) es.close();
     show('v-loading');
-    es = new EventSource('/api/duels/' + code + '/events?token=' + encodeURIComponent(token));
+    es = new EventSource('/api/duels/' + code + '/events');
     es.addEventListener('state', (e) => { const s = JSON.parse(e.data); offset = s.now - Date.now(); render(s); });
     es.addEventListener('miss', (e) => onMiss(JSON.parse(e.data)));
     es.addEventListener('achievements', (e) => CZS.celebrate(JSON.parse(e.data)));

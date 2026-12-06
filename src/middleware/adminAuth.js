@@ -25,7 +25,7 @@ function adminAuth(req, res, next) {
         const secret = process.env.ADMIN_JWT_SECRET
         if (!secret) return res.status(500).json({ error: "ADMIN_JWT_SECRET not configured" });
         try {
-            const payload = jwt.verify(token, secret, { maxAge: "24h" })
+            const payload = jwt.verify(token, secret, { maxAge: "24h", algorithms: ["HS256"] })
             if (payload && payload.admin) return next()
         } catch (e) {
             // fallthrough to legacy check

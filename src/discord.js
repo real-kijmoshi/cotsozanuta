@@ -8,6 +8,8 @@ const crypto = require("crypto");
 const { isProd } = require("./config");
 const { parseCookies, validateUsername } = require("./auth");
 const { s } = require("../utils/social");
+const { seal, open } = require("./identityProof");
+const stateSecret = () => process.env.GUEST_IDENTITY_SECRET || process.env.ADMIN_JWT_SECRET;
 
 const STATE_COOKIE = "czs_oauth";
 const STATE_TTL_S = 600;
@@ -25,6 +27,7 @@ const redirectUri = (req) => cfg().redirect || `${req.protocol}://${req.get("hos
 // Only same-site paths are allowed as the post-login destination.
 function safeNext(raw) {
     const n = String(raw || "/").split("#")[0];
+    if (/[\\\u0000-\u001f\u007f]/.test(n)) return "/";
     return /^\/(?![\/\\])[^\s]{0,200}$/.test(n) ? n : "/";
 }
 
@@ -38,7 +41,7 @@ function setStateCookie(res, value, maxAge) {
 function begin(req, res, { next, mode }) {
     const c = cfg();
     const state = crypto.randomBytes(18).toString("base64url");
-    const payload = Buffer.from(JSON.stringify({ state, next: safeNext(next), mode: mode === "link" ? "link" : "login" })).toString("base64url");
+    const payload = seal({ state, next: safeNext(next), mode: mode === "link" ? "link" : "login", account: req.user?.id || null, guest: req.uid, expires: Date.now() + STATE_TTL_S * 1000 }, stateSecret(), "oauth");
     setStateCookie(res, payload, STATE_TTL_S);
     const q = new URLSearchParams({
         response_type: "code", client_id: c.id, scope: "identify", state,
@@ -53,7 +56,8 @@ function consumeState(req, res, state) {
     setStateCookie(res, "", 0);
     if (!raw) return null;
     try {
-        const p = JSON.parse(Buffer.from(raw, "base64url").toString("utf8"));
+        const p = open(raw, stateSecret(), "oauth");
+        if (!p || p.expires < Date.now() || p.guest !== req.uid || (p.mode === "link" && (!req.user || p.account !== req.user.id))) return null;
         const a = Buffer.from(String(p.state || "")), b = Buffer.from(String(state || ""));
         if (!a.length || a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
         return { next: safeNext(p.next), mode: p.mode === "link" ? "link" : "login" };

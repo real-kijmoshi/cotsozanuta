@@ -13,7 +13,8 @@ const router = express.Router();
 // its guest leaderboard bests, server-side guest daily plays and the daily
 // history the browser kept in localStorage (imported as unranked plays).
 const linkDevice = db.transaction((user, uid, history) => {
-    if (uid) {
+    const owner = uid ? s.deviceOwner.get(uid) : null;
+    if (uid && (!owner || owner.user_id === user.id)) {
         s.linkDevice.run(user.id, uid);
         s.attachResults.run(user.id, uid);
         s.adoptGuestPlays.run("u:" + user.id, user.id, "g:" + uid);
@@ -26,7 +27,7 @@ const linkDevice = db.transaction((user, uid, history) => {
             }
         }
     }
-    if (Array.isArray(history)) {
+    if ((!owner || owner.user_id === user.id) && Array.isArray(history)) {
         const t = today();
         for (const h of history.slice(0, 3000)) {
             if (!h || !validDay(h.date) || h.date > t) continue;
@@ -176,6 +177,7 @@ router.post("/login", loginLimiter, async (req, res) => {
 
 router.post("/logout", (req, res) => {
     auth.destroySession(req, res);
+    auth.rotateGuest(req, res);
     res.json({ ok: true });
 });
 
@@ -209,6 +211,7 @@ router.post("/delete", loginLimiter, auth.requireUser, async (req, res) => {
         s.deleteUser.run(req.user.id);
     })();
     auth.destroySession(req, res);
+    auth.rotateGuest(req, res);
     res.json({ ok: true });
 });
 

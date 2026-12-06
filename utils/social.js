@@ -173,6 +173,7 @@ const s = {
   touchUser:       db.prepare("UPDATE users SET last_seen = ? WHERE id = ?"),
   deleteUser:      db.prepare("DELETE FROM users WHERE id = ?"),
   linkDevice:      db.prepare("INSERT OR IGNORE INTO user_devices (user_id, uid) VALUES (?, ?)"),
+  deviceOwner:     db.prepare("SELECT user_id FROM user_devices WHERE uid = ? LIMIT 1"),
   countUsers:      db.prepare("SELECT COUNT(*) AS n FROM users"),
 
   // sessions

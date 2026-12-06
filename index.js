@@ -88,6 +88,10 @@ function createApp() {
 
   // Player identity (cookie session + anonymous browser id) for every route below.
   app.use(attachUser);
+  app.use((req, res, next) => {
+    if (req.path.startsWith("/api/auth/") || req.path.startsWith("/api/duels/")) res.setHeader("Cache-Control", "private, no-store");
+    next();
+  });
 
   app.use("/", pagesRouter);
   app.use("/api/admin", adminRouter);

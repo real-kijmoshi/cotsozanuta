@@ -4,6 +4,9 @@
 const crypto = require("crypto");
 const { isProd } = require("./config");
 const { s } = require("../utils/social");
+const { createGuest, readGuest } = require("./identityProof");
+const guestSecret = () => process.env.GUEST_IDENTITY_SECRET || process.env.ADMIN_JWT_SECRET;
+const GUEST_COOKIE = "czs_guest_v2";
 
 const COOKIE = "czs_sess";
 const SESSION_MS = 90 * 24 * 3600 * 1000;
@@ -87,11 +90,19 @@ function revokeOtherSessions(req, userId) {
 
 // Global middleware: sets req.user = { id, username, createdAt } or null, and
 // req.uid = the anonymous browser id from X-User-Id (analytics / guest key).
-function attachUser(req, _res, next) {
+function rotateGuest(req, res) {
+    const guest = createGuest(guestSecret());
+    req.uid = guest.id;
+    res.append("Set-Cookie", [GUEST_COOKIE + "=" + guest.token, "Path=/", "HttpOnly", "SameSite=Lax", "Max-Age=31536000", ...(isProd ? ["Secure"] : [])].join("; "));
+    res.setHeader("Cache-Control", "private, no-store");
+}
+function attachUser(req, res, next) {
     req.user = null;
-    const rawUid = req.headers["x-user-id"];
-    req.uid = rawUid ? String(rawUid).trim().slice(0, 128) || null : null;
-    const token = parseCookies(req.headers.cookie)[COOKIE];
+    const cookies = parseCookies(req.headers.cookie);
+    // Never use a caller-supplied analytics header as proof of identity.
+    req.uid = readGuest(cookies[GUEST_COOKIE], guestSecret());
+    if (!req.uid) rotateGuest(req, res);
+    const token = cookies[COOKIE];
     if (!token || token.length > 100) return next();
     try {
         const row = s.sessionUser.get(sha256(token));
@@ -129,5 +140,5 @@ module.exports = {
     resolveDisplayName,
     validateUsername, validatePassword, hashPassword, verifyPassword, DUMMY_HASH,
     createSession, destroySession, revokeOtherSessions,
-    attachUser, requireUser, playerKey, parseCookies,
+    attachUser, requireUser, playerKey, parseCookies, rotateGuest,
 };

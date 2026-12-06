@@ -62,7 +62,7 @@ router.get("/endless", rankedSongLimiter, async (req, res) => {
         // Hints are not sent in ranked mode — enforced server-side.
         if (!rankedSession) {
             response.hints = { album: moreSongInfo.album?.name, releaseDate: moreSongInfo.releaseDate };
-            const playUid = req.headers['x-user-id'] ? String(req.headers['x-user-id']).trim().slice(0, 128) : null;
+            const playUid = req.uid;
             db.logGamePlay(wantAudio ? "audio" : "endless", playUid, null, getCountry(req));
         }
         res.json(response);
@@ -84,7 +84,7 @@ router.get("/audio/endless", rankedSongLimiter, async (req, res) => {
         if (!picked) return res.status(404).json({ error: "Brak piosenek z audio" });
         const { song, moreSongInfo } = picked;
 
-        const audioUid = req.headers['x-user-id'] ? String(req.headers['x-user-id']).trim().slice(0, 128) : null;
+        const audioUid = req.uid;
         db.logGamePlay("audio", audioUid, null, getCountry(req));
 
         res.json({
@@ -108,7 +108,7 @@ router.post("/result", gameResultLimiter, (req, res) => {
     if (!mode || !outcome) return res.status(400).json({ error: "Missing mode or outcome" });
     if (!["endless", "audio", "ranked", "daily"].includes(mode)) return res.status(400).json({ error: "Invalid mode" });
     if (!["correct", "giveup"].includes(outcome)) return res.status(400).json({ error: "Invalid outcome" });
-    const uid = req.headers['x-user-id'] ? String(req.headers['x-user-id']).trim().slice(0, 128) : null;
+    const uid = req.uid;
     db.logGameResult({
         mode,
         rankedMode: rankedMode || null,
