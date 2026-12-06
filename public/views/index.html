@@ -352,7 +352,10 @@
     }
     /* per-mode accent colours */
     .mode-card[data-mode="endless"]{--mc-color:rgba(0,207,255,0.7);--mc-glow:rgba(0,207,255,0.07)}
-    .mode-card[data-mode="daily"]{--mc-color:rgba(255,200,60,0.7);--mc-glow:rgba(255,200,60,0.07)}
+    .mode-card[data-mode="daily"]{--mc-color:rgba(255,200,60,0.9);--mc-glow:rgba(255,200,60,0.10);grid-column:1/-1;border-color:rgba(255,200,60,0.35);background:linear-gradient(125deg,rgba(255,200,60,0.08),rgba(10,6,6,0.85))}
+    .mode-card[data-mode="daily"] .mc-arrow{opacity:1}
+    #mode-cards{grid-template-columns:repeat(2,1fr)}
+    .mode-card:focus-visible,#duel-card:focus-visible{outline:2px solid var(--mc-color,var(--red));outline-offset:3px}
     .mode-card[data-mode="ranked"]{--mc-color:var(--red);--mc-glow:rgba(227,28,18,0.09)}
     .mode-card:hover{
       border-color:var(--mc-color,rgba(227,28,18,0.4));
@@ -1378,7 +1381,7 @@
         gap:8px;margin-top:20px;
       }
       /* third card spans full width */
-      .mode-card:nth-child(3){grid-column:1/-1}
+      .mode-card[data-mode="daily"]{grid-column:1/-1}
       .mode-card{padding:16px 14px 14px}
       .mc-name{font-size:1rem}
       .mc-desc{font-size:.62rem}
@@ -1389,7 +1392,7 @@
       #hints{gap:8px;margin-bottom:20px}
 
       /* input row – fat touch targets */
-      #song-input{padding:14px 12px;font-size:.82rem}
+      #song-input{padding:14px 12px;font-size:16px}
       #reveal-btn{padding:14px 12px;font-size:.52rem;letter-spacing:.08em}
 
       /* settings drawer on mobile */
@@ -3371,8 +3374,9 @@
       }catch(e){console.warn('[ranked] guess POST failed',e)}
       finally{guessPending=false}
       if(!rankedActive||solved||sid!==rankedSessionId||round!==rankedRoundId)return
-      if(!d){setFeedback('błąd połączenia — ponów rundę','wrong');return}
-      if(d.expired){endRankedRound();return}
+      if(!d){showError('Brak połączenia — ponów tę samą rundę.');return}
+      if(d.expired){if(typeof d.score==='number')rankedScore=d.score;endRankedRound();return}
+      if(d.error==='Stale round — reload the current song'){fetchRankedRound(sid);return}
       if(typeof d.score==='number'){rankedScore=d.score;rankedScoreVal.textContent=rankedScore}
       if(d.correct){endGame('correct');return}
       if(d.correct===false&&d.attemptsLeft===0){

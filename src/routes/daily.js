@@ -178,8 +178,8 @@ router.post("/guess", dailyActionLimiter, async (req, res) => {
         ctx.play = s.getPlayById.get(ctx.play.id);
         if (!ctx.play) return res.status(409).json({ error: "Daily play no longer exists" });
         const { play, type, entry, info } = ctx;
-        if (play.outcome) return res.status(400).json({ error: "Gra zakończona" });
-        const guess = parseInt(req.body?.guessId, 10);
+        if (play.outcome) return res.json({ correct: play.outcome === "correct", closed: true, revealed: play.revealed, song: songPayload(entry, info), result: resultPayload(play, req.user?.id) });
+        const guess = Number(req.body?.guessId);
         if (!Number.isInteger(guess) || guess <= 0) return res.status(400).json({ error: "Invalid guess" });
 
         if (guess !== entry.songID) {
@@ -242,7 +242,7 @@ router.get("/leaderboard", publicGetLimiter, (req, res) => {
 router.get("/history", auth.requireUser, (req, res) => {
     res.setHeader("Cache-Control", "private, no-cache");
     res.json(s.userPlays.all(req.user.id).map(p => ({
-        date: p.date, type: p.game_type, outcome: p.outcome, words: p.revealed + 1, ranked: !!p.on_time,
+        date: p.date, type: p.game_type, outcome: p.outcome, words: p.revealed + 1, ranked: !!p.on_time, imported: !!p.imported,
     })));
 });
 

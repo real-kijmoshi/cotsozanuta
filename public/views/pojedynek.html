@@ -295,10 +295,14 @@
     es.addEventListener('state', (e) => { const s = JSON.parse(e.data); offset = s.now - Date.now(); render(s); });
     es.addEventListener('miss', (e) => onMiss(JSON.parse(e.data)));
     es.addEventListener('achievements', (e) => CZS.celebrate(JSON.parse(e.data)));
+    const stream=es,roomCode=code;
     es.onerror = async () => {
+      if(es!==stream||code!==roomCode)return;
+      show('v-loading');
       // EventSource retries by itself; stop only when the room is gone.
-      if (es.readyState !== EventSource.CLOSED) return;
+      if (stream.readyState !== EventSource.CLOSED) return;
       const r = await CZS.api('GET', '/api/duels/' + code);
+      if(es!==stream||code!==roomCode)return;
       if (!r.ok || !r.data.token) return roomGone(); // room closed, or we're no longer in it
       token = r.data.token;
       setTimeout(connect, 1000);
@@ -626,7 +630,7 @@
     const saved = sessionStorage.getItem(tokKey(urlCode));
     const r = await CZS.api('GET', '/api/duels/' + urlCode);
     if (!r.ok) { history.replaceState(null, '', '/pojedynek'); show('v-start'); $('start-msg').textContent = 'Ten pokój już nie istnieje — załóż nowy.'; return; }
-    const tok = r.data.token || saved;
+    const tok = r.data.token; // a stale token cannot recover another player's room
     if (tok) return enter(urlCode, tok);
     if (r.data.full || r.data.status !== 'lobby') {
       history.replaceState(null, '', '/pojedynek'); show('v-start');

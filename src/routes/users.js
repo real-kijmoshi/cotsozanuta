@@ -47,7 +47,7 @@ router.get("/:username", socialLimiter, (req, res) => {
     if (!u) return res.status(404).json({ error: "Nie ma takiego gracza" });
     try {
         const plays = s.userPlays.all(u.id);
-        const { cur, best } = achievements.streaksFromDates(s.userWinDates.all(u.id).map(r => r.date));
+        const { cur, best } = achievements.streaksFromDates(s.verifiedWinDates.all(u.id).map(r => r.date));
         // Calendar: date → best outcome across game types (last ~6 months).
         const since = new Date(Date.now() - 183 * 86400000).toISOString().slice(0, 10);
         const calendar = {};
@@ -64,7 +64,9 @@ router.get("/:username", socialLimiter, (req, res) => {
             createdAt: u.created_at,
             isMe: !!req.user && req.user.id === u.id,
             streak: { current: cur, best },
-            daily: dailySummary(plays),
+            daily: dailySummary(plays.filter(p => !p.imported)),
+            importedDailyCount: plays.filter(p => p.imported).length,
+            casualStatsVerified: false,
             calendar,
             endless,
             ranked: s.userBests.all(u.id).map(r => ({ mode: r.mode, gameType: r.game_type, best: r.best, runs: r.runs })),

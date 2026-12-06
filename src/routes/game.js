@@ -108,6 +108,8 @@ router.post("/result", gameResultLimiter, (req, res) => {
     if (!mode || !outcome) return res.status(400).json({ error: "Missing mode or outcome" });
     if (!["endless", "audio", "ranked", "daily"].includes(mode)) return res.status(400).json({ error: "Invalid mode" });
     if (!["correct", "giveup"].includes(outcome)) return res.status(400).json({ error: "Invalid outcome" });
+    // Competitive results are committed by their authoritative routes, not this client telemetry endpoint.
+    if (mode === "ranked" || mode === "daily") return res.json({ ok: true, ignored: true });
     const uid = req.uid;
     db.logGameResult({
         mode,

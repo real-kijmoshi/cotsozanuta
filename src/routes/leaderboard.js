@@ -63,13 +63,13 @@ router.get("/", leaderboardGetLimiter, (req, res) => {
 // the run for the season board, and returns the all-time rank.
 const submitScore = sdb.transaction(({ name, userId, uid, score, mode, gameType, session }) => {
     const date = today();
-    s.insertRun.run(userId, name, mode, gameType, score, seasonOf(date), Date.now());
+    s.insertRun.run(userId, name, mode, gameType, score, seasonOf(date), Date.now(), userId ? null : uid);
     const row = userId ? s.lbByAccount.get(mode, gameType, userId) : s.lbByGuestDevice.get(mode, gameType, uid);
     let best = score;
     if (!row) s.lbInsert.run(name, score, date, uid, mode, gameType, userId);
     else if (score > row.score) s.lbUpdate.run(score, date, name, row.id);
     else { best = row.score; s.lbRename.run(name, row.id); }
-    s.lbTrim.run(mode, gameType, mode, gameType);
+    // Query limits keep responses bounded without deleting historical scores.
     const result = { rank: s.lbRank.get(mode, gameType, best).rank, best, name, mode, gameType, score, achievements: [] };
     saveSession({ ...session, submitted: true, finished: true, accountId: userId || session.accountId, receipt: result });
     return result;

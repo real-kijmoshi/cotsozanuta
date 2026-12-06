@@ -18,6 +18,8 @@ const linkDevice = db.transaction((user, uid, history) => {
         s.linkDevice.run(user.id, uid);
         s.attachResults.run(user.id, uid);
         s.adoptGuestPlays.run("u:" + user.id, user.id, "g:" + uid);
+        s.adoptRankedRuns.run(user.id, user.username, uid);
+        s.adoptChallengeResults.run("u:" + user.id, user.id, user.username, "g:" + uid);
         for (const row of s.lbGuestRows.all(uid)) {
             const mine = s.lbByAccount.get(row.mode, row.game_type, user.id);
             if (!mine) s.lbAttach.run(user.id, user.username, row.id);
@@ -138,13 +140,16 @@ router.post("/register", registerLimiter, async (req, res) => {
         const now = Date.now();
         let id;
         try {
-            id = s.insertUser.run(name.value, name.value.toLowerCase(), hash, now, now).lastInsertRowid;
+            id = db.transaction(() => {
+                const id = s.insertUser.run(name.value, name.value.toLowerCase(), hash, now, now).lastInsertRowid;
+                linkDevice({ id: Number(id), username: name.value }, req.uid, req.body?.history);
+                return id;
+            })();
         } catch (e) {
             if (String(e.message).includes("UNIQUE")) return res.status(409).json({ error: "Ten nick jest już zajęty", field: "username" });
             throw e;
         }
         const user = { id: Number(id), username: name.value, createdAt: now };
-        linkDevice(user, req.uid, req.body?.history);
         auth.createSession(res, user.id);
         const unlocked = [
             ...achievements.check(user.id, { welcome: true }),

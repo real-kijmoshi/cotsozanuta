@@ -124,8 +124,9 @@ const action = (fn) => (req, res) => {
 
 router.post("/:code/ready", dailyActionLimiter, action((room, idx, req) => duels.setReady(room, idx, req.body?.ready !== false)));
 router.post("/:code/guess", dailyActionLimiter, action((room, idx, req) => {
-    const id = parseInt(req.body?.guessId, 10);
+    const id = Number(req.body?.guessId);
     if (!Number.isInteger(id) || id <= 0) return { error: "Invalid guess" };
+    if (req.body?.roundNo != null && req.body.roundNo !== room.roundNo) return { error: "Stale round" };
     // The opponent sees the missed title — take it from our catalogue, never from the client.
     const title = genius.getSongCacheEntry(id)?.title || "";
     return duels.guess(room, idx, id, title);

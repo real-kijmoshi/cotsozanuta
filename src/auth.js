@@ -95,6 +95,15 @@ function rotateGuest(req, res) {
     req.uid = guest.id;
     res.append("Set-Cookie", [GUEST_COOKIE + "=" + guest.token, "Path=/", "HttpOnly", "SameSite=Lax", "Max-Age=31536000", ...(isProd ? ["Secure"] : [])].join("; "));
     res.setHeader("Cache-Control", "private, no-store");
+    // Route-specific cache headers must not make a newly issued cookie cacheable.
+    if (!res.guestCacheGuard) {
+        res.guestCacheGuard = true;
+        const writeHead = res.writeHead;
+        res.writeHead = function (...args) {
+            this.setHeader("Cache-Control", "private, no-store");
+            return writeHead.apply(this, args);
+        };
+    }
 }
 function attachUser(req, res, next) {
     req.user = null;

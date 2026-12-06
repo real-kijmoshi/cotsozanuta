@@ -177,6 +177,7 @@ function prefetch(room) {
 function startMatch(room) {
     room.players.forEach(p => { p.score = 0; p.ready = false; p.rematch = false; p.lockedUntil = 0; });
     room.roundNo = 0; room.last = null; room.result = null;
+    room.matchId = crypto.randomUUID();
     room.status = "countdown";
     room.phaseEndsAt = Date.now() + CFG.countdownMs;
     prefetch(room);
@@ -252,7 +253,7 @@ function finish(room, { forfeitBy = -1, error = null }) {
     if (a && b && !error && (room.roundNo > 0 || forfeitBy >= 0)) {
         try {
             s.insertDuel.run(room.code, room.type, a.userId, a.name, a.score, b.userId, b.name, b.score,
-                winner + 1, forfeitBy >= 0 ? 1 : 0, room.roundNo, Date.now());
+                winner + 1, forfeitBy >= 0 ? 1 : 0, room.roundNo, Date.now(), room.matchId);
             if (winner >= 0) {
                 const w = room.players[winner], l = room.players[1 - winner];
                 if (w.userId) {
@@ -278,6 +279,7 @@ function guess(room, idx, guessId, guessTitle) {
     if (room.status !== "round" || !room.round) return { error: "Runda nie trwa" };
     const p = room.players[idx];
     const now = Date.now();
+    if (now >= room.round.startedAt + CFG[room.type].limitMs) return { error: "Runda zakończona" };
     if (p.lockedUntil > now) return { locked: true, lockedUntil: p.lockedUntil };
     if (guessId === room.round.songId) { endRound(room, idx); return { correct: true }; }
     p.lockedUntil = now + CFG.lockMs;

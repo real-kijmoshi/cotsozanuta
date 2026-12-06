@@ -27,6 +27,10 @@ const _INSECURE_PASSWORDS = new Set([
 if (process.env.ADMIN_PASSWORD && _INSECURE_PASSWORDS.has(process.env.ADMIN_PASSWORD)) {
     console.error("[CONFIG] ⚠  ADMIN_PASSWORD is insecure or unchanged — set a strong random value in .env");
 }
+if (process.env.GUEST_IDENTITY_SECRET && process.env.GUEST_IDENTITY_SECRET.length < 32) {
+    console.error("[CONFIG] GUEST_IDENTITY_SECRET must have at least 32 characters");
+    process.exit(1);
+}
 if (!process.env.ADMIN_JWT_SECRET || process.env.ADMIN_JWT_SECRET.length < 32) {
     console.error("[CONFIG] ❌  ADMIN_JWT_SECRET is missing or too short (≥32 chars) — generate one with: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"");
     process.exit(1);

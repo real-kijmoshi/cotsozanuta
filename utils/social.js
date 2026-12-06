@@ -156,6 +156,14 @@ db.exec(`
   db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_discord ON users(discord_id) WHERE discord_id IS NOT NULL;");
 })();
 
+// Additive migrations only; do not rewrite historical rows.
+for (const [table, column, type] of [["ranked_runs", "guest_id", "TEXT"], ["duels", "match_id", "TEXT"]]) {
+    if (!db.prepare("PRAGMA table_info(" + table + ")").all().some(c => c.name === column)) {
+        db.exec("ALTER TABLE " + table + " ADD COLUMN " + column + " " + type);
+    }
+}
+db.exec("CREATE INDEX IF NOT EXISTS idx_rr_guest ON ranked_runs(guest_id)");
+db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_duel_match ON duels(match_id) WHERE match_id IS NOT NULL");
 const { dayKey: today } = require("../public/calendar");
 const seasonOf = (d = today()) => d.slice(0, 7);
 // Daily points (leagues): 1 word → 10 pts … 10+ words → 1 pt; give-up → 0.
@@ -201,7 +209,7 @@ const s = {
   dailyRankOf:     db.prepare(`SELECT COUNT(*) + 1 AS rank FROM daily_plays
                                WHERE date = ? AND game_type = ? AND on_time = 1 AND outcome = 'correct' AND user_id IS NOT NULL
                                  AND (revealed < ? OR (revealed = ? AND finished_at - started_at < ?))`),
-  userPlays:       db.prepare("SELECT date, game_type, revealed, outcome, on_time, started_at, finished_at FROM daily_plays WHERE user_id = ? AND outcome IS NOT NULL ORDER BY date"),
+  userPlays:       db.prepare("SELECT date, game_type, revealed, outcome, on_time, started_at, finished_at, imported FROM daily_plays WHERE user_id = ? AND outcome IS NOT NULL ORDER BY date"),
   userWinDates:    db.prepare("SELECT DISTINCT date FROM daily_plays WHERE user_id = ? AND outcome = 'correct' ORDER BY date"),
   userDailyAgg:    db.prepare(`SELECT COUNT(*) AS wins, MIN(revealed) AS bestRevealed,
                                       MIN(CASE WHEN on_time = 1 THEN finished_at - started_at END) AS fastestMs,
@@ -229,17 +237,18 @@ const s = {
   lbTrim:          db.prepare("DELETE FROM leaderboard WHERE mode = ? AND game_type = ? AND id NOT IN (SELECT id FROM leaderboard WHERE mode = ? AND game_type = ? ORDER BY score DESC, date ASC LIMIT 200)"),
   lbGuestRows:     db.prepare("SELECT id, mode, game_type, score FROM leaderboard WHERE user_id = ? AND account_id IS NULL"),
   lbAttach:        db.prepare("UPDATE leaderboard SET account_id = ?, name = ? WHERE id = ?"),
-  insertRun:       db.prepare("INSERT INTO ranked_runs (user_id, name, mode, game_type, score, season, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)"),
+  insertRun:       db.prepare("INSERT INTO ranked_runs (user_id, name, mode, game_type, score, season, created_at, guest_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"),
+  adoptRankedRuns: db.prepare("UPDATE ranked_runs SET user_id = ?, name = ? WHERE guest_id = ? AND user_id IS NULL"),
   seasonTop:       db.prepare(`SELECT MAX(name) AS name, MAX(score) AS score, MAX(user_id IS NOT NULL) AS verified, COUNT(*) AS runs
                                FROM ranked_runs WHERE season = ? AND mode = ? AND game_type = ?
-                               GROUP BY COALESCE('u' || user_id, 'n' || LOWER(name))
+                               GROUP BY COALESCE('u' || user_id, 'g' || guest_id, 'n' || LOWER(name))
                                ORDER BY score DESC, MIN(created_at) ASC LIMIT ?`),
   seasonList:      db.prepare("SELECT DISTINCT season FROM ranked_runs ORDER BY season DESC LIMIT 24"),
   userBests:       db.prepare("SELECT mode, game_type, MAX(score) AS best, COUNT(*) AS runs FROM ranked_runs WHERE user_id = ? GROUP BY mode, game_type"),
   userSeasonBests: db.prepare("SELECT season, mode, game_type, MAX(score) AS best FROM ranked_runs WHERE user_id = ? GROUP BY season, mode, game_type"),
   seasonRankOf:    db.prepare(`SELECT COUNT(*) + 1 AS rank FROM (
                                  SELECT MAX(score) AS best FROM ranked_runs WHERE season = ? AND mode = ? AND game_type = ?
-                                 GROUP BY COALESCE('u' || user_id, 'n' || LOWER(name))) WHERE best > ?`),
+                                 GROUP BY COALESCE('u' || user_id, 'g' || guest_id, 'n' || LOWER(name))) WHERE best > ?`),
 
   // endless / all results
   attachResults:   db.prepare("UPDATE game_results SET account_id = ? WHERE user_id = ? AND account_id IS NULL"),
@@ -281,6 +290,7 @@ const s = {
   insertChallenge: db.prepare("INSERT INTO challenges (code, mode, game_type, songs, creator_id, creator_name, creator_score, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"),
   challenge:       db.prepare("SELECT * FROM challenges WHERE code = ?"),
   setChSongs:      db.prepare("UPDATE challenges SET songs = ? WHERE code = ?"),
+  adoptChallengeResults: db.prepare("UPDATE OR IGNORE challenge_results SET player_key = ?, user_id = ?, name = ? WHERE player_key = ?"),
   insertChResult:  db.prepare("INSERT OR IGNORE INTO challenge_results (code, player_key, user_id, name, score, created_at) VALUES (?, ?, ?, ?, ?, ?)"),
   chResults:       db.prepare("SELECT name, score, user_id IS NOT NULL AS verified, player_key FROM challenge_results WHERE code = ? ORDER BY score DESC, created_at ASC LIMIT 50"),
   chResultCount:   db.prepare("SELECT COUNT(*) AS n FROM challenge_results WHERE code = ?"),
@@ -288,8 +298,8 @@ const s = {
                                WHERE r.user_id = ? AND (c.creator_id IS NULL OR c.creator_id != ?) AND r.score > c.creator_score`),
 
   // ── duels ──
-  insertDuel:      db.prepare(`INSERT INTO duels (code, game_type, p1_user, p1_name, p1_score, p2_user, p2_name, p2_score, winner, forfeit, rounds, finished_at)
-                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+  insertDuel:      db.prepare(`INSERT OR IGNORE INTO duels (code, game_type, p1_user, p1_name, p1_score, p2_user, p2_name, p2_score, winner, forfeit, rounds, finished_at, match_id)
+                               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
   userDuelAgg:     db.prepare(`SELECT COUNT(*) AS played,
                                  SUM((p1_user = @u AND winner = 1) OR (p2_user = @u AND winner = 2)) AS wins,
                                  SUM(winner = 0) AS draws
