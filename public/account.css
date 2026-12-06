@@ -169,3 +169,25 @@ a.plink:hover{color:var(--red);border-bottom-color:var(--red)}
   .btn:active,.sa-link:active,.acct-btn:active,.mode-card:active,#duel-card:active,.auth-discord:active,.auth-submit:active{transform:scale(.97);transition-duration:.06s}
 }
 html{-webkit-tap-highlight-color:transparent}
+
+/* ─── Compact footer on phones (the tab bar already carries the main links) ─── */
+@media (max-width: 720px) {
+  body.has-tabbar footer {
+    flex-direction: column !important; align-items: center !important; justify-content: center !important;
+    gap: 10px !important; height: auto !important; min-height: 0 !important;
+    padding: 18px 16px 16px !important; text-align: center; background: transparent !important;
+    border-top: 1px solid rgba(255,255,255,0.05) !important;
+  }
+  body.has-tabbar footer .ft-left { display: none; }
+  body.has-tabbar footer .ft-right, body.has-tabbar footer .ft-links {
+    display: flex !important; flex-wrap: wrap; justify-content: center; gap: 6px 14px !important;
+    font-family: var(--mono) !important; font-size: .54rem !important; letter-spacing: .12em; text-transform: uppercase; color: rgba(242,233,228,0.32);
+  }
+  body.has-tabbar footer .ft-right a, body.has-tabbar footer .ft-links a { font-size: .54rem !important; font-family: var(--mono) !important; color: rgba(242,233,228,0.45) !important; }
+  body.has-tabbar footer a[href="/"], body.has-tabbar footer a[href="/ranking"], body.has-tabbar footer a[href="/pojedynek"],
+  body.has-tabbar footer a[href="/ligi"], body.has-tabbar footer a[href="/profil"] { display: none !important; }
+  body.has-tabbar footer .ft-social { gap: 18px; }
+  body.has-tabbar footer .ft-social-link svg { width: 16px; height: 16px; }
+  /* index: only on the start screen */
+  body.has-tabbar.app-home:not(.on-splash) footer { display: none !important; }
+}

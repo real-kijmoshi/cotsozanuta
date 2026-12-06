@@ -66,7 +66,7 @@
   }
   </script>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Share+Tech+Mono&family=Barlow+Condensed:ital,wght@0,400;0,700;0,900;1,900&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/account.css?v=3">
+  <link rel="stylesheet" href="/account.css?v=4">
   <style>
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
     html{font-size:16px;scroll-behavior:smooth}
@@ -2689,6 +2689,7 @@
     loading.classList.toggle('show',s==='loading')
     game.classList.toggle('show',s==='game')
     document.body.classList.toggle('in-game',s==='game')
+    document.body.classList.add('app-home');document.body.classList.toggle('on-splash',s==='splash')
     dailyUnavailable.classList.toggle('show',s==='daily-unavailable')
     errorScreen.classList.toggle('show',s==='error')
     if(s==='splash'){renderStats();if(typeof renderAccountCard==='function')renderAccountCard()}
