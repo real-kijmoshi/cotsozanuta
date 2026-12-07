@@ -2,7 +2,7 @@ const express = require("express");
 const genius = require("../../utils/genius");
 const db = require("../../utils/db");
 const state = require("../state");
-const { lyricsLimiter, publicGetLimiter } = require("../rateLimiters");
+const { lyricsLimiter, publicGetLimiter, autocompleteLimiter } = require("../rateLimiters");
 
 const router = express.Router();
 
@@ -35,7 +35,7 @@ router.get("/lyrics", lyricsLimiter, async (req, res) => {
     }
 });
 
-router.get("/autocomplete/songs", publicGetLimiter, async (req, res) => {
+router.get("/autocomplete/songs", autocompleteLimiter, async (req, res) => {
     const { query } = req.query;
     if (!query || query.trim().length < 2) {
         return res.status(400).json({ error: "Query must be at least 2 characters" });

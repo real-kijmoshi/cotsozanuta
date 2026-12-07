@@ -289,7 +289,7 @@
     acTimer=setTimeout(async()=>{
       const r = await CZS.api('GET', '/api/autocomplete/songs?query=' + encodeURIComponent(q));
       if(seq!==acSeq||q!==input.value.trim()||round!==st?.roundNo||room!==code||st?.status!=='round'||input.disabled||document.activeElement!==input)return;
-      if(!r.ok){$('feed').textContent='Nie udało się wyszukać — spróbuj ponownie.';return;}
+      if(!r.ok){$('feed').textContent=r.status===429?'Za dużo wyszukiwań — odczekaj chwilę.':'Nie udało się wyszukać — spróbuj ponownie.';return;}
       acItems = (Array.isArray(r.data) ? r.data : []).slice(0, 8);
       acFocus = acItems.length ? 0 : -1;
       drawAc();

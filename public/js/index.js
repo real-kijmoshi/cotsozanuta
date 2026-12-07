@@ -816,6 +816,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       acController=new AbortController()
       try{
         const r=await fetch('/api/autocomplete/songs?query='+encodeURIComponent(q),{signal:acController.signal})
+        if(r.status===429){if(current())setFeedback('Za dużo wyszukiwań — odczekaj chwilę.','info');return}
         const songs=await r.json()
         if(!current())return
         if(!r.ok||!Array.isArray(songs)){setFeedback('Nie udało się wyszukać — spróbuj ponownie.','info');return}
