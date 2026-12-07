@@ -96,7 +96,8 @@ ADMIN_JWT_SECRET=                        # required, ≥32 chars; signs admin se
 PORT=3000                                # optional, defaults to 3000
 NODE_ENV=production                      # in production: Secure cookies, strict checks
 PUBLIC_ORIGIN=https://your.domain        # public site origin, used for origin checks
-# GUEST_IDENTITY_SECRET=                 # optional separate key for guest identities (≥32 chars)
+GUEST_IDENTITY_SECRET=...                # key for guest identities (≥32 chars); see note below
+TRUST_PROXY=1                            # proxy hops in front of the app: 1 nginx, 2 Cloudflare+nginx, false none
 # FFMPEG_PATH=/usr/bin/ffmpeg            # if ffmpeg is not on PATH
 
 # Optional: "Continue with Discord" login (button appears only when both are set)
@@ -325,6 +326,9 @@ Song metadata and lyrics are cached to disk under `db/cache/` to minimise Genius
 - **Run a single Node process** with persistent SQLite storage. Live duels are checkpointed; after a restart both players have 60 seconds to reconnect, otherwise the match is cancelled without a result.
 - **Admin login changed.** Admins now use revocable 12-hour HttpOnly cookies. Old bearer tokens and the `x-admin-password` header are no longer accepted, so log in again after deploying. `/api/admin/recheck` is now `POST`.
 - **Behind a reverse proxy**, set `NODE_ENV=production` and `PUBLIC_ORIGIN`, serve over HTTPS (the admin cookie is `Secure` in production), and make sure SSE responses are not buffered.
+- **Set `TRUST_PROXY` to match your proxy chain.** Client IPs, and with them every rate limit, come from `X-Forwarded-For`. Too low and all players share the proxy's IP (the 3/min leaderboard limit becomes global); too high, or a proxy count with no proxy at all, and anyone can spoof their IP to dodge limits.
+- **Set `GUEST_IDENTITY_SECRET`.** Without it, guest identities and Discord login state are signed with `ADMIN_JWT_SECRET`, so rotating the admin secret logs every player out. On an existing deployment, set it to the current `ADMIN_JWT_SECRET` value first, then rotate `ADMIN_JWT_SECRET` on its own.
+- **Health checks:** while the server warms up, `/health` and `/api/*` answer `503` with `Retry-After`; point your monitor or load balancer at `/health` and expect `200` only once the game server is up.
 - Open PWA tabs show an "update available" notice instead of reloading mid-game.
 
 ## Testing

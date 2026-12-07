@@ -37,8 +37,29 @@ if (!process.env.ADMIN_JWT_SECRET || process.env.ADMIN_JWT_SECRET.length < 32) {
     process.exit(1);
 }
 
+if (process.env.NODE_ENV === "production" && !process.env.GUEST_IDENTITY_SECRET) {
+    // Not fatal: existing guest identities and Discord state are signed with the
+    // ADMIN_JWT_SECRET fallback, so exiting here would log every player out.
+    console.error("[CONFIG] GUEST_IDENTITY_SECRET is not set — guest identities fall back to ADMIN_JWT_SECRET, so rotating the admin secret would invalidate every player. Set GUEST_IDENTITY_SECRET to the current ADMIN_JWT_SECRET value first, then rotate ADMIN_JWT_SECRET separately.");
+}
+
+// Express "trust proxy": how many reverse-proxy hops sit in front of the app.
+// Client IPs (and so every rate limiter) depend on this matching the real
+// deployment: 1 = one proxy (nginx), 2 = Cloudflare + nginx, false = none.
+// Also accepts a comma-separated list of trusted subnets, e.g. "loopback,10.0.0.0/8".
+function parseTrustProxy(value) {
+    if (value === undefined || value === "") return 1;
+    const v = String(value).trim().toLowerCase();
+    if (v === "true") return true;
+    if (v === "false") return false;
+    if (/^\d+$/.test(v)) return parseInt(v, 10);
+    return String(value).split(",").map(s => s.trim()).filter(Boolean);
+}
+
 module.exports = {
     PORT: process.env.PORT || 3000,
+    TRUST_PROXY: parseTrustProxy(process.env.TRUST_PROXY),
+    parseTrustProxy,
     isProd: process.env.NODE_ENV === "production",
     ROOT,
     PUBLIC_DIR,

@@ -1,5 +1,5 @@
 // Requiring ./src/config first loads .env before any module reads process.env.
-const { PORT, isProd, PUBLIC_DIR, VIEWS_DIR } = require("./src/config");
+const { PORT, TRUST_PROXY, isProd, PUBLIC_DIR, VIEWS_DIR } = require("./src/config");
 const crypto = require("crypto");
 const path = require("path");
 const fs = require("fs");
@@ -37,7 +37,7 @@ function createApp() {
     const source = fs.readFileSync(path.join(VIEWS_DIR, file), "utf8");
     return [...source.matchAll(/<script(?: type="application\/ld\+json")?>([\s\S]*?)<\/script>/g)].map(m => "'sha256-" + crypto.createHash("sha256").update(m[1]).digest("base64") + "'");
   });
-  app.set('trust proxy', 1);
+  app.set('trust proxy', TRUST_PROXY);
 
   // ── Request ID ────────────────────────────────────────────
   app.use((req, res, next) => {

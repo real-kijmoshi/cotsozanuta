@@ -183,6 +183,21 @@ function createWarmupServer() {
       req.on("close", () => clients.delete(res));
       return;
     }
+    // Health checks and API calls must not look healthy while warming up:
+    // answer 503 JSON so load balancers / monitors wait and fetch() callers
+    // get a parseable error instead of the loading page.
+    const pathname = (req.url || "/").split("?")[0];
+    if (pathname === "/health" || pathname === "/api" || pathname.startsWith("/api/")) {
+      res.writeHead(503, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Retry-After": "5",
+      });
+      res.end(JSON.stringify(pathname === "/health"
+        ? { status: "starting", phase: latest.phase }
+        : { error: "Server is starting, try again shortly" }));
+      return;
+    }
     // Everything else serves the HTML page
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     res.end(WARMUP_HTML);
