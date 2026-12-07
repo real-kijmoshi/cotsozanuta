@@ -1,4 +1,4 @@
-name: Live beta smoke (read-only)
+name: Live beta gameplay smoke
 on:
   push:
     branches: ['audit/live-beta-20261207']
@@ -7,13 +7,11 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - run: node scripts/live-beta-smoke.cjs
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
-      - run: node scripts/live-beta-browser.cjs
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: node scripts/live-beta-gameplay.cjs
