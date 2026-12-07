@@ -19,7 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/theme.css?v=1">
   <link rel="stylesheet" href="/account.css?v=4">
-  <link rel="stylesheet" href="/css/pojedynek.css?v=202">
+  <link rel="stylesheet" href="/css/pojedynek.css?v=203">
 </head>
 <body>
 <div id="bg-noise"></div>
@@ -38,30 +38,41 @@
 </nav>
 
 <main>
-  <!-- start: pick type, quick match or invite -->
+  <!-- start: pick type, quick match, bot or invite -->
   <section class="view center" id="v-start">
-    <div class="page-header-pill">na żywo</div>
-    <h1 class="page-title">1 <em>vs</em> 1</h1>
-    <p class="hint" style="margin:12px auto 26px;max-width:420px">Ta sama piosenka, ten sam moment. Kto pierwszy zgadnie, bierze rundę. Gra do <b>3 wygranych</b>. Nikt nie wpada? Po chwili dołączy bot.</p>
-    <div class="live" id="live"></div>
-    <div class="seg" id="type-seg"><button data-t="tekst" class="active">tekst</button><button data-t="audio">audio</button></div>
+    <div class="hero">
+      <div class="sticker">pojedynek na żywo</div>
+      <h1 class="hero-title"><span>1</span><em>vs</em><span>1</span></h1>
+      <div class="hero-eq" id="hero-eq" aria-hidden="true"></div>
+      <p class="hero-sub">Ta sama piosenka, ten sam moment. Kto pierwszy zgadnie, bierze rundę. <b>Do 3 wygranych.</b></p>
+      <div class="live" id="live"></div>
+    </div>
+
+    <div class="tabs" id="type-seg" role="group" aria-label="Rodzaj pojedynku">
+      <button data-t="tekst" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg>tekst</button>
+      <button data-t="audio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h2l3-7 4 14 4-10 2 3h5"/></svg>audio</button>
+    </div>
+
     <div class="nick" id="nick-box">
-      <input class="input" id="nick" maxlength="20" placeholder="twój nick" autocomplete="nickname">
+      <input class="input" id="nick" maxlength="20" placeholder="twój nick" aria-label="Twój nick" autocomplete="nickname">
     </div>
-    <div class="start-btns" style="max-width:440px;margin-left:auto;margin-right:auto">
-      <button class="btn primary big" id="quick-btn">szybka gra</button>
-      <button class="btn big" id="invite-btn">zaproś znajomego</button>
-    </div>
-    <div class="bot-card" id="bot-card">
-      <div class="bot-card-head"><span class="bot-ico" aria-hidden="true"></span><div><b>nikogo nie ma? graj z botem</b><span>trening bez czekania &middot; nie liczy się do rankingu</span></div></div>
-      <div class="seg lvl" id="lvl-seg" role="group" aria-label="Poziom bota"><button data-l="latwy">łatwy</button><button data-l="sredni">średni</button><button data-l="trudny">trudny</button></div>
-      <button class="btn big" id="bot-btn">graj z botem</button>
-    </div>
+
+    <button class="cta" id="quick-btn"><span class="cta-main">szukaj rywala</span><span class="cta-sub">nikt nie wpadnie? po chwili zagrasz z botem</span></button>
+    <button class="link-btn" id="invite-btn">albo zaproś znajomego linkiem &#8594;</button>
     <div class="msg err" id="start-msg"></div>
+
+    <div class="sec-head"><span>graj od razu z botem</span><i></i></div>
+    <div class="bots" id="bot-pick" role="group" aria-label="Zagraj z botem">
+      <button class="bot-pick lv-latwy" data-l="latwy"><span class="ava bot lv-latwy"><i></i></span><b>Kaseta</b><span class="lvl" aria-label="poziom 1 z 3"><i class="on"></i><i></i><i></i></span><small>na rozgrzewkę</small></button>
+      <button class="bot-pick lv-sredni" data-l="sredni"><span class="ava bot lv-sredni"><i></i></span><b>Winyl</b><span class="lvl" aria-label="poziom 2 z 3"><i class="on"></i><i class="on"></i><i></i></span><small>wyrównany mecz</small></button>
+      <button class="bot-pick lv-trudny" data-l="trudny"><span class="ava bot lv-trudny"><i></i></span><b>Mikser</b><span class="lvl" aria-label="poziom 3 z 3"><i class="on"></i><i class="on"></i><i class="on"></i></span><small>bez litości</small></button>
+    </div>
+    <p class="bots-note">mecze z botem to trening &middot; nie liczą się do rankingu</p>
+
     <div class="rules">
-      <div><b>Słowa lecą same</b><span>Nowe słowo co 3 s (w audio dłuższy fragment co 6 s). Im szybciej zgadniesz, tym lepiej.</span></div>
-      <div><b>Pudło = blokada</b><span>Zła odpowiedź blokuje cię na 2,5 s, a rywal widzi, w co strzelałeś.</span></div>
-      <div><b>Bez ucieczek</b><span>Wyjście w trakcie meczu albo 20 s bez połączenia to walkower.</span></div>
+      <div><b>01</b><span><strong>Słowa lecą same.</strong> Nowe co 3 s, w audio dłuższy fragment co 6 s.</span></div>
+      <div><b>02</b><span><strong>Pudło = blokada.</strong> 2,5 s przerwy, a rywal widzi, w co strzelałeś.</span></div>
+      <div><b>03</b><span><strong>Bez ucieczek.</strong> Wyjście albo 20 s bez połączenia to walkower.</span></div>
     </div>
   </section>
 
@@ -77,31 +88,35 @@
 
   <!-- lobby / waiting -->
   <section class="view center" id="v-lobby">
-    <div class="page-header-pill" id="lobby-pill">pokój</div>
-    <div class="slots">
-      <div class="slot" id="slot-0"></div>
-      <div class="vs">vs</div>
-      <div class="slot" id="slot-1"></div>
+    <div class="sticker" id="lobby-pill">pokój</div>
+    <div class="arena" id="arena">
+      <div class="sweep" aria-hidden="true"></div>
+      <div class="fighter" id="slot-0"></div>
+      <div class="arena-vs">vs</div>
+      <div class="fighter" id="slot-1"></div>
     </div>
     <div id="lobby-invite">
-      <div class="invite"><input id="invite-url" readonly><button id="copy-btn">kopiuj</button></div>
+      <div class="invite"><input id="invite-url" readonly aria-label="Link do pokoju"><button id="copy-btn">kopiuj</button></div>
       <p class="hint">Wyślij link znajomemu &mdash; mecz ruszy, gdy obaj klikniecie &bdquo;gotowy&rdquo;.</p>
     </div>
     <div id="lobby-searching" style="display:none">
-      <div class="radar" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
+      <div class="clock" id="search-clock">00:00</div>
       <p class="hint"><span class="dots">szukam przeciwnika</span></p>
-      <div class="live" id="lobby-live" style="margin:10px auto 0"></div>
+      <div class="live" id="lobby-live"></div>
       <div class="bot-offer" id="bot-offer" style="display:none">
-        <p class="hint" id="bot-offer-text"></p>
+        <div class="bot-offer-row">
+          <span class="ava bot" id="bot-offer-ava"><i></i></span>
+          <p id="bot-offer-text"></p>
+        </div>
         <div class="bot-offer-bar"><i id="bot-offer-bar"></i></div>
-        <div class="end-btns" style="margin-top:12px">
+        <div class="end-btns">
           <button class="btn primary" id="bot-now">graj z botem teraz</button>
           <button class="btn" id="bot-wait">czekam dalej</button>
         </div>
       </div>
       <div id="lobby-share" style="display:none;margin-top:16px">
-        <p class="hint" style="margin-bottom:8px">Nikt nie wpada? Wyślij komuś link do tego pokoju:</p>
-        <div class="invite"><input id="share-url" readonly><button id="share-copy">kopiuj</button></div>
+        <p class="hint" style="margin-bottom:8px">Albo wyślij komuś link do tego pokoju:</p>
+        <div class="invite"><input id="share-url" readonly aria-label="Link do pokoju"><button id="share-copy">kopiuj</button></div>
       </div>
     </div>
     <div class="end-btns">
@@ -127,7 +142,7 @@
     <div class="end-btns" id="match-btns" style="margin-top:14px"></div>
   </section>
 
-  <div class="vs-intro" id="vs-intro" aria-hidden="true"><div class="vs-a" id="vs-a"></div><div class="vs-x">vs</div><div class="vs-b" id="vs-b"></div></div>
+  <div class="vs-intro" id="vs-intro" aria-hidden="true"><div class="vs-side vs-a" id="vs-a"></div><div class="vs-x">vs</div><div class="vs-side vs-b" id="vs-b"></div></div>
   <div class="flash" id="flash" aria-hidden="true"></div>
   <div class="confetti" id="confetti" aria-hidden="true"></div>
   <div class="loading view" id="v-loading"><div class="spinner"></div><div class="load-msg">łączenie&#8230;</div></div>
@@ -146,6 +161,6 @@
 <audio id="audio" preload="auto"></audio>
 <script src="/utils.js"></script>
 <script src="/account.js?v=201"></script>
-<script src="/js/pojedynek.js?v=202"></script>
+<script src="/js/pojedynek.js?v=203"></script>
 </body>
 </html>

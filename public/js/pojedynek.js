@@ -22,12 +22,25 @@
 
   // ── start screen ───────────────────────────────────────────
   function syncSeg() {
-    document.querySelectorAll('#type-seg button').forEach(b => b.classList.toggle('active', b.dataset.t === type));
-    document.querySelectorAll('#lvl-seg button').forEach(b => { b.classList.toggle('active', b.dataset.l === level); b.setAttribute('aria-pressed', String(b.dataset.l === level)); });
+    document.querySelectorAll('#type-seg button').forEach(b => { b.classList.toggle('active', b.dataset.t === type); b.setAttribute('aria-pressed', String(b.dataset.t === type)); });
   }
-  document.querySelectorAll('#lvl-seg button').forEach(b => b.addEventListener('click', () => {
-    level = b.dataset.l; localStorage.setItem('czs_duel_lvl', level); syncSeg();
-  }));
+  // Avatars: bots get a face, people an initial on a colour derived from the nick.
+  function ava(p, extra) {
+    if (!p) return '<span class="ava ghost' + (extra ? ' ' + extra : '') + '">?</span>';
+    if (p.bot) return '<span class="ava bot lv-' + esc(p.bot) + (extra ? ' ' + extra : '') + '"><i></i></span>';
+    let h = 0; for (const ch of String(p.name)) h = (h * 31 + ch.codePointAt(0)) % 360;
+    const letter = (Array.from(String(p.name).replace(/^gość/i, 'G'))[0] || '?').toUpperCase();
+    return '<span class="ava' + (extra ? ' ' + extra : '') + '" style="--h:' + h + '">' + esc(letter) + '</span>';
+  }
+  (function heroEq() {
+    const eq = $('hero-eq'); if (!eq) return;
+    const n = window.innerWidth < 520 ? 30 : 46; let h = '';
+    for (let k = 0; k < n; k++) {
+      const mid = 1 - Math.abs(k - n / 2) / (n / 2), hh = (0.35 + Math.random() * 0.65) * (0.45 + mid * 0.55);
+      h += '<i style="--h:' + hh.toFixed(2) + ';--d:' + (0.45 + Math.random() * 0.8).toFixed(2) + 's;--dl:-' + (Math.random() * 1.5).toFixed(2) + 's"></i>';
+    }
+    eq.innerHTML = h;
+  })();
   document.querySelectorAll('#type-seg button').forEach(b => b.addEventListener('click', () => {
     type = b.dataset.t; localStorage.setItem('czs_duel_type', type); syncSeg();
   }));
@@ -48,7 +61,10 @@
   }
   $('quick-btn').addEventListener('click', () => openRoom('/api/duels/quick', $('start-msg'), $('nick')));
   $('invite-btn').addEventListener('click', () => openRoom('/api/duels', $('start-msg'), $('nick')));
-  $('bot-btn').addEventListener('click', () => openRoom('/api/duels/bot', $('start-msg'), $('nick'), { level }));
+  document.querySelectorAll('#bot-pick button').forEach(b => b.addEventListener('click', () => {
+    level = b.dataset.l; localStorage.setItem('czs_duel_lvl', level);
+    openRoom('/api/duels/bot', $('start-msg'), $('nick'), { level });
+  }));
   $('join-btn').addEventListener('click', async () => {
     const name = $('join-nick').value.trim();
     if (name) localStorage.setItem('czs_duel_nick', name);
@@ -118,16 +134,18 @@
     else if (s.status === 'done') renderDone(s);
   }
 
-  function slotHtml(p, isMe) {
-    if (!p) return '<b>&#8230;</b><span>czeka</span>';
+  function slotHtml(p, isMe, searching) {
+    if (!p) return ava(null, searching ? 'spin' : '') + '<b>' + (searching ? '???' : '&#8230;') + '</b><span>' + (searching ? 'szukam&#8230;' : 'czeka') + '</span>';
     const tag = !p.connected ? '<span>rozłączony</span>' : p.ready ? '<span class="ok">gotowy &#10003;</span>' : '<span>' + (isMe ? 'ty' : 'nie gotowy') + '</span>';
-    return '<b>' + esc(p.name) + (p.verified ? ' <span class="vbadge" title="konto">&#10003;</span>' : '') + (p.bot ? ' <span class="botbadge">bot</span>' : '') + '</b>' + tag;
+    return ava(p) + '<b>' + esc(p.name) + (p.verified ? ' <span class="vbadge" title="konto">&#10003;</span>' : '') + (p.bot ? ' <span class="botbadge">bot</span>' : '') + '</b>' + tag;
   }
   function renderLobby(s) {
     show('v-lobby');
     const me = s.players[s.you], opp = s.players[1 - s.you];
-    $('slot-0').className = 'slot'; $('slot-0').innerHTML = slotHtml(me, true);
-    $('slot-1').className = 'slot' + (opp ? '' : ' empty'); $('slot-1').innerHTML = slotHtml(opp, false);
+    const searchingNow = s.public && !opp;
+    $('arena').classList.toggle('searching', searchingNow);
+    $('slot-0').className = 'fighter me'; $('slot-0').innerHTML = slotHtml(me, true);
+    $('slot-1').className = 'fighter' + (opp ? ' in' : ' empty'); $('slot-1').innerHTML = slotHtml(opp, false, searchingNow);
     $('lobby-pill').textContent = (s.public ? 'szybka gra' : 'pokój prywatny') + ' · ' + s.type;
     $('lobby-invite').style.display = !s.public && !opp ? '' : 'none';
     const searching = s.public && !opp;
@@ -153,8 +171,8 @@
     const nm = (p) => esc(p.name) + (p.bot ? ' <span class="botbadge">bot</span>' : '') + (p.gone ? '<span class="off">wyszedł</span>' : !p.connected ? '<span class="off">rozłączony</span>' : '');
     const popMe = lastScores && me.score > lastScores[0], popOpp = lastScores && opp.score > lastScores[1];
     lastScores = [me.score, opp.score];
-    $('pl-me').innerHTML = '<div class="pl-name">' + nm(me) + ' <span style="color:var(--sub2)">(ty)</span></div><div class="pips">' + pips(me.score, s.target, popMe) + '</div>';
-    $('pl-opp').innerHTML = '<div class="pl-name">' + nm(opp) + '<span class="typing">pisze&#8230;</span></div><div class="pips">' + pips(opp.score, s.target, popOpp) + '</div>';
+    $('pl-me').innerHTML = ava(me, 'sm') + '<div class="pl-txt"><div class="pl-name">' + nm(me) + ' <span class="you">(ty)</span></div><div class="pips">' + pips(me.score, s.target, popMe) + '</div></div>';
+    $('pl-opp').innerHTML = ava(s.players[1 - s.you], 'sm') + '<div class="pl-txt"><div class="pl-name">' + nm(opp) + '</div><div class="typing">pisze&#8230;</div><div class="pips">' + pips(opp.score, s.target, popOpp) + '</div></div>';
     $('round-no').textContent = s.roundNo ? 'runda ' + s.roundNo : s.type;
   }
 
@@ -306,7 +324,8 @@
     const me = s.players[s.you], opp = s.players[1 - s.you];
     if (!me || !opp || calm()) return;
     const el = $('vs-intro');
-    $('vs-a').textContent = me.name; $('vs-b').textContent = opp.name;
+    $('vs-a').innerHTML = ava(me, 'xl') + '<b>' + esc(me.name) + '</b>';
+    $('vs-b').innerHTML = ava(opp, 'xl') + '<b>' + esc(opp.name) + '</b>';
     el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
     CZS.buzz([10, 60, 10]);
     setTimeout(() => el.classList.remove('go'), 2200);
@@ -347,10 +366,13 @@
       if (!st || st.status !== 'lobby' || !st.public || st.players.length >= 2) return stopBotOffer();
       const now = Date.now();
       const box = $('bot-offer');
+      const sec = Math.floor((now - (searchingSince || now)) / 1000);
+      $('search-clock').textContent = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+      $('bot-offer-ava').className = 'ava bot lv-' + level;
       if (now >= botOfferAt) {
         box.style.display = '';
         const left = Math.max(0, botAutoAt - now);
-        $('bot-offer-text').innerHTML = 'Na razie nikt nie wpada. <b>' + esc(botName()) + '</b> dołączy za <b>' + Math.ceil(left / 1000) + ' s</b>.';
+        $('bot-offer-text').innerHTML = 'Nikt nie wpada. <b>' + esc(botName()) + '</b> wchodzi za <b class="n">' + Math.ceil(left / 1000) + '</b> s';
         $('bot-offer-bar').style.transform = 'scaleX(' + (left / BOT_AUTO_IN).toFixed(3) + ')';
         if (left <= 0) return requestBot();
       } else box.style.display = 'none';
@@ -480,7 +502,7 @@
     } else {
       html = '<span class="dot"></span><span>' + (inLobby ? 'na razie nikogo więcej tu nie ma' : 'na razie jesteś tu sam &mdash; zagraj z botem albo zaproś kogoś linkiem') + '</span>';
     }
-    if (!inLobby) $('bot-card').classList.toggle('hot', !hot && others === 0);
+    if (!inLobby) $('bot-pick').classList.toggle('hot', !hot && others === 0);
     const el = inLobby ? $('lobby-live') : $('live');
     el.innerHTML = html; el.classList.toggle('hot', hot);
   }

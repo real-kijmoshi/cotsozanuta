@@ -74,7 +74,8 @@ test("autocomplete clears old choices and supports keyboard selection",async({pa
 
 test("alone in 1 vs 1: a bot offer appears instead of an endless queue",async({page})=>{
     await page.goto("/pojedynek");
-    await page.locator('#lvl-seg button[data-l="trudny"]').click();
+    await page.evaluate(()=>localStorage.setItem("czs_duel_lvl","trudny"));
+    await page.reload();
     await page.locator("#quick-btn").click();
     await expect(page.locator("#lobby-searching")).toBeVisible();
     await expect(page.locator("#bot-offer")).toBeVisible({timeout:12000});
@@ -85,4 +86,12 @@ test("alone in 1 vs 1: a bot offer appears instead of an endless queue",async({p
     await expect(page.locator("#pl-opp .botbadge")).toBeVisible();
     await expect(page.locator("#guess")).toBeVisible({timeout:8000});
     await expect(page.locator("#stage .word")).toBeVisible();
+});
+
+test("bot cards start a practice match right away",async({page})=>{
+    await page.goto("/pojedynek");
+    await page.locator('#bot-pick button[data-l="latwy"]').click();
+    await expect(page.locator("#v-match")).toHaveClass(/show/);
+    await expect(page.locator("#pl-opp")).toContainText("Bot Kaseta");
+    await expect(page.locator("#pl-opp .ava.bot")).toBeVisible();
 });
