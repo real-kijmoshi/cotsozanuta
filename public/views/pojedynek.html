@@ -19,7 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/theme.css?v=1">
   <link rel="stylesheet" href="/account.css?v=4">
-  <link rel="stylesheet" href="/css/pojedynek.css?v=203">
+  <link rel="stylesheet" href="/css/pojedynek.css?v=204">
 </head>
 <body>
 <div id="bg-noise"></div>
@@ -42,37 +42,52 @@
   <section class="view center" id="v-start">
     <div class="hero">
       <div class="sticker">pojedynek na żywo</div>
-      <h1 class="hero-title"><span>1</span><em>vs</em><span>1</span></h1>
+      <h1 class="hero-title">1 <em>vs</em> 1</h1>
       <div class="hero-eq" id="hero-eq" aria-hidden="true"></div>
       <p class="hero-sub">Ta sama piosenka, ten sam moment. Kto pierwszy zgadnie, bierze rundę. <b>Do 3 wygranych.</b></p>
       <div class="live" id="live"></div>
     </div>
 
     <div class="tabs" id="type-seg" role="group" aria-label="Rodzaj pojedynku">
-      <button data-t="tekst" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg>tekst</button>
-      <button data-t="audio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h2l3-7 4 14 4-10 2 3h5"/></svg>audio</button>
+      <button data-t="tekst" class="active">tekst</button>
+      <button data-t="audio">audio</button>
     </div>
 
     <div class="nick" id="nick-box">
       <input class="input" id="nick" maxlength="20" placeholder="twój nick" aria-label="Twój nick" autocomplete="nickname">
     </div>
 
-    <button class="cta" id="quick-btn"><span class="cta-main">szukaj rywala</span><span class="cta-sub">nikt nie wpadnie? po chwili zagrasz z botem</span></button>
-    <button class="link-btn" id="invite-btn">albo zaproś znajomego linkiem &#8594;</button>
+    <button class="cta" id="quick-btn">szukaj rywala</button>
+    <p class="cta-note">nikt nie wpadnie? po chwili wchodzi bot &middot; <button class="link-btn" id="invite-btn">zaproś znajomego linkiem &#8594;</button></p>
     <div class="msg err" id="start-msg"></div>
 
-    <div class="sec-head"><span>graj od razu z botem</span><i></i></div>
+    <div class="sec-head">albo od razu z botem</div>
     <div class="bots" id="bot-pick" role="group" aria-label="Zagraj z botem">
-      <button class="bot-pick lv-latwy" data-l="latwy"><span class="ava bot lv-latwy"><i></i></span><b>Kaseta</b><span class="lvl" aria-label="poziom 1 z 3"><i class="on"></i><i></i><i></i></span><small>na rozgrzewkę</small></button>
-      <button class="bot-pick lv-sredni" data-l="sredni"><span class="ava bot lv-sredni"><i></i></span><b>Winyl</b><span class="lvl" aria-label="poziom 2 z 3"><i class="on"></i><i class="on"></i><i></i></span><small>wyrównany mecz</small></button>
-      <button class="bot-pick lv-trudny" data-l="trudny"><span class="ava bot lv-trudny"><i></i></span><b>Mikser</b><span class="lvl" aria-label="poziom 3 z 3"><i class="on"></i><i class="on"></i><i class="on"></i></span><small>bez litości</small></button>
+      <button class="row-card" data-l="latwy">
+        <span class="rc-ico"><svg width="24" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="1.5" width="21" height="15" rx="1.5"/><circle cx="8" cy="8" r="2.2"/><circle cx="16" cy="8" r="2.2"/><path d="M5 16.5l2-3.5h10l2 3.5"/></svg></span>
+        <span class="rc-name">Kaseta</span>
+        <span class="rc-desc"><b class="lvl">&#9646;&#9647;&#9647;</b> łatwy &middot; na rozgrzewkę</span>
+        <span class="rc-arrow">&#8594;</span>
+      </button>
+      <button class="row-card" data-l="sredni">
+        <span class="rc-ico"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="9.5"/><circle cx="11" cy="11" r="6" opacity=".45"/><circle cx="11" cy="11" r="2"/></svg></span>
+        <span class="rc-name">Winyl</span>
+        <span class="rc-desc"><b class="lvl">&#9646;&#9646;&#9647;</b> średni &middot; wyrównany mecz</span>
+        <span class="rc-arrow">&#8594;</span>
+      </button>
+      <button class="row-card" data-l="trudny">
+        <span class="rc-ico"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><line x1="5" y1="2" x2="5" y2="20"/><line x1="11" y1="2" x2="11" y2="20"/><line x1="17" y1="2" x2="17" y2="20"/><rect x="2.5" y="12" width="5" height="3" fill="currentColor"/><rect x="8.5" y="5" width="5" height="3" fill="currentColor"/><rect x="14.5" y="9" width="5" height="3" fill="currentColor"/></svg></span>
+        <span class="rc-name">Mikser</span>
+        <span class="rc-desc"><b class="lvl">&#9646;&#9646;&#9646;</b> trudny &middot; bez litości</span>
+        <span class="rc-arrow">&#8594;</span>
+      </button>
     </div>
-    <p class="bots-note">mecze z botem to trening &middot; nie liczą się do rankingu</p>
+    <p class="bots-note">mecz z botem to trening &mdash; nie liczy się do rankingu</p>
 
     <div class="rules">
-      <div><b>01</b><span><strong>Słowa lecą same.</strong> Nowe co 3 s, w audio dłuższy fragment co 6 s.</span></div>
-      <div><b>02</b><span><strong>Pudło = blokada.</strong> 2,5 s przerwy, a rywal widzi, w co strzelałeś.</span></div>
-      <div><b>03</b><span><strong>Bez ucieczek.</strong> Wyjście albo 20 s bez połączenia to walkower.</span></div>
+      <div><b>Słowa lecą same</b><span>Nowe słowo co 3 s (w audio dłuższy fragment co 6 s). Im szybciej zgadniesz, tym lepiej.</span></div>
+      <div><b>Pudło = blokada</b><span>Zła odpowiedź blokuje cię na 2,5 s, a rywal widzi, w co strzelałeś.</span></div>
+      <div><b>Bez ucieczek</b><span>Wyjście w trakcie meczu albo 20 s bez połączenia to walkower.</span></div>
     </div>
   </section>
 
@@ -90,7 +105,6 @@
   <section class="view center" id="v-lobby">
     <div class="sticker" id="lobby-pill">pokój</div>
     <div class="arena" id="arena">
-      <div class="sweep" aria-hidden="true"></div>
       <div class="fighter" id="slot-0"></div>
       <div class="arena-vs">vs</div>
       <div class="fighter" id="slot-1"></div>
@@ -100,14 +114,12 @@
       <p class="hint">Wyślij link znajomemu &mdash; mecz ruszy, gdy obaj klikniecie &bdquo;gotowy&rdquo;.</p>
     </div>
     <div id="lobby-searching" style="display:none">
+      <div class="search-eq" id="search-eq" aria-hidden="true"></div>
       <div class="clock" id="search-clock">00:00</div>
       <p class="hint"><span class="dots">szukam przeciwnika</span></p>
       <div class="live" id="lobby-live"></div>
       <div class="bot-offer" id="bot-offer" style="display:none">
-        <div class="bot-offer-row">
-          <span class="ava bot" id="bot-offer-ava"><i></i></span>
-          <p id="bot-offer-text"></p>
-        </div>
+        <p id="bot-offer-text"></p>
         <div class="bot-offer-bar"><i id="bot-offer-bar"></i></div>
         <div class="end-btns">
           <button class="btn primary" id="bot-now">graj z botem teraz</button>
@@ -144,7 +156,6 @@
 
   <div class="vs-intro" id="vs-intro" aria-hidden="true"><div class="vs-side vs-a" id="vs-a"></div><div class="vs-x">vs</div><div class="vs-side vs-b" id="vs-b"></div></div>
   <div class="flash" id="flash" aria-hidden="true"></div>
-  <div class="confetti" id="confetti" aria-hidden="true"></div>
   <div class="loading view" id="v-loading"><div class="spinner"></div><div class="load-msg">łączenie&#8230;</div></div>
 </main>
 
@@ -161,6 +172,6 @@
 <audio id="audio" preload="auto"></audio>
 <script src="/utils.js"></script>
 <script src="/account.js?v=201"></script>
-<script src="/js/pojedynek.js?v=203"></script>
+<script src="/js/pojedynek.js?v=204"></script>
 </body>
 </html>

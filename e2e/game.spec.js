@@ -93,5 +93,5 @@ test("bot cards start a practice match right away",async({page})=>{
     await page.locator('#bot-pick button[data-l="latwy"]').click();
     await expect(page.locator("#v-match")).toHaveClass(/show/);
     await expect(page.locator("#pl-opp")).toContainText("Bot Kaseta");
-    await expect(page.locator("#pl-opp .ava.bot")).toBeVisible();
+    await expect(page.locator("#pl-opp .botbadge")).toBeVisible();
 });

@@ -24,23 +24,18 @@
   function syncSeg() {
     document.querySelectorAll('#type-seg button').forEach(b => { b.classList.toggle('active', b.dataset.t === type); b.setAttribute('aria-pressed', String(b.dataset.t === type)); });
   }
-  // Avatars: bots get a face, people an initial on a colour derived from the nick.
-  function ava(p, extra) {
-    if (!p) return '<span class="ava ghost' + (extra ? ' ' + extra : '') + '">?</span>';
-    if (p.bot) return '<span class="ava bot lv-' + esc(p.bot) + (extra ? ' ' + extra : '') + '"><i></i></span>';
-    let h = 0; for (const ch of String(p.name)) h = (h * 31 + ch.codePointAt(0)) % 360;
-    const letter = (Array.from(String(p.name).replace(/^gość/i, 'G'))[0] || '?').toUpperCase();
-    return '<span class="ava' + (extra ? ' ' + extra : '') + '" style="--h:' + h + '">' + esc(letter) + '</span>';
-  }
-  (function heroEq() {
-    const eq = $('hero-eq'); if (!eq) return;
-    const n = window.innerWidth < 520 ? 30 : 46; let h = '';
+  // Equalizer bars, same element as the home page hero.
+  function fillEq(id, n) {
+    const eq = $(id); if (!eq) return;
+    let h = '';
     for (let k = 0; k < n; k++) {
       const mid = 1 - Math.abs(k - n / 2) / (n / 2), hh = (0.35 + Math.random() * 0.65) * (0.45 + mid * 0.55);
       h += '<i style="--h:' + hh.toFixed(2) + ';--d:' + (0.45 + Math.random() * 0.8).toFixed(2) + 's;--dl:-' + (Math.random() * 1.5).toFixed(2) + 's"></i>';
     }
     eq.innerHTML = h;
-  })();
+  }
+  fillEq('hero-eq', window.innerWidth < 520 ? 30 : 46);
+  fillEq('search-eq', 24);
   document.querySelectorAll('#type-seg button').forEach(b => b.addEventListener('click', () => {
     type = b.dataset.t; localStorage.setItem('czs_duel_type', type); syncSeg();
   }));
@@ -135,9 +130,9 @@
   }
 
   function slotHtml(p, isMe, searching) {
-    if (!p) return ava(null, searching ? 'spin' : '') + '<b>' + (searching ? '???' : '&#8230;') + '</b><span>' + (searching ? 'szukam&#8230;' : 'czeka') + '</span>';
+    if (!p) return '<b class="' + (searching ? 'blink' : '') + '">???</b><span>' + (searching ? 'szukam&#8230;' : 'czeka') + '</span>';
     const tag = !p.connected ? '<span>rozłączony</span>' : p.ready ? '<span class="ok">gotowy &#10003;</span>' : '<span>' + (isMe ? 'ty' : 'nie gotowy') + '</span>';
-    return ava(p) + '<b>' + esc(p.name) + (p.verified ? ' <span class="vbadge" title="konto">&#10003;</span>' : '') + (p.bot ? ' <span class="botbadge">bot</span>' : '') + '</b>' + tag;
+    return '<b>' + esc(p.name) + (p.verified ? ' <span class="vbadge" title="konto">&#10003;</span>' : '') + (p.bot ? ' <span class="botbadge">bot</span>' : '') + '</b>' + tag;
   }
   function renderLobby(s) {
     show('v-lobby');
@@ -171,8 +166,8 @@
     const nm = (p) => esc(p.name) + (p.bot ? ' <span class="botbadge">bot</span>' : '') + (p.gone ? '<span class="off">wyszedł</span>' : !p.connected ? '<span class="off">rozłączony</span>' : '');
     const popMe = lastScores && me.score > lastScores[0], popOpp = lastScores && opp.score > lastScores[1];
     lastScores = [me.score, opp.score];
-    $('pl-me').innerHTML = ava(me, 'sm') + '<div class="pl-txt"><div class="pl-name">' + nm(me) + ' <span class="you">(ty)</span></div><div class="pips">' + pips(me.score, s.target, popMe) + '</div></div>';
-    $('pl-opp').innerHTML = ava(s.players[1 - s.you], 'sm') + '<div class="pl-txt"><div class="pl-name">' + nm(opp) + '</div><div class="typing">pisze&#8230;</div><div class="pips">' + pips(opp.score, s.target, popOpp) + '</div></div>';
+    $('pl-me').innerHTML = '<div class="pl-name">' + nm(me) + ' <span class="you">(ty)</span></div><div class="pips">' + pips(me.score, s.target, popMe) + '</div>';
+    $('pl-opp').innerHTML = '<div class="pl-name"><span class="typing">pisze&#8230;</span>' + nm(opp) + '</div><div class="pips">' + pips(opp.score, s.target, popOpp) + '</div>';
     $('round-no').textContent = s.roundNo ? 'runda ' + s.roundNo : s.type;
   }
 
@@ -293,7 +288,7 @@
     $('stage').innerHTML = '<div class="verdict ' + cls + '">' + verdict + '</div><div class="final-score">' + me.score + ' : ' + opp.score + '</div>'
       + '<div class="stage-sub">' + note + '</div>' + (s.last && !res.forfeit ? songHtml(s.last.song) : '')
       + (res.practice ? '<div class="stage-sub practice">trening z botem &middot; nie liczy się do rankingu</div>' : '');
-    if (cls === 'win' && !celebrated) { celebrated = true; confetti(); }
+    if (cls === 'win' && !celebrated) { celebrated = true; CZS.buzz([20, 60, 20, 60, 40]); }
     const oppGone = !s.players[1 - s.you] || s.players[1 - s.you].gone;
     let btns = '';
     if(res.saving)btns+='<button class="btn big" disabled>zapisywanie wyniku…</button>';
@@ -324,8 +319,8 @@
     const me = s.players[s.you], opp = s.players[1 - s.you];
     if (!me || !opp || calm()) return;
     const el = $('vs-intro');
-    $('vs-a').innerHTML = ava(me, 'xl') + '<b>' + esc(me.name) + '</b>';
-    $('vs-b').innerHTML = ava(opp, 'xl') + '<b>' + esc(opp.name) + '</b>';
+    $('vs-a').innerHTML = '<b>' + esc(me.name) + '</b><span>ty</span>';
+    $('vs-b').innerHTML = '<b>' + esc(opp.name) + '</b><span>' + (opp.bot ? 'bot' : 'rywal') + '</span>';
     el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
     CZS.buzz([10, 60, 10]);
     setTimeout(() => el.classList.remove('go'), 2200);
@@ -333,22 +328,6 @@
   function flash(kind) {
     const el = $('flash');
     el.className = 'flash'; void el.offsetWidth; el.className = 'flash ' + kind;
-  }
-  function confetti() {
-    if (calm()) return;
-    const box = $('confetti'), colors = ['#e31c12', '#f5efe6', '#4fc85a', '#ffb020', '#b91b12'];
-    box.replaceChildren();
-    for (let i = 0; i < 70; i++) {
-      const c = document.createElement('i');
-      c.style.left = (Math.random() * 100) + '%';
-      c.style.background = colors[i % colors.length];
-      c.style.setProperty('--dx', (Math.random() * 240 - 120).toFixed(0) + 'px');
-      c.style.setProperty('--rot', (Math.random() * 900 - 450).toFixed(0) + 'deg');
-      c.style.animationDelay = (Math.random() * 0.5).toFixed(2) + 's';
-      c.style.animationDuration = (1.8 + Math.random() * 1.4).toFixed(2) + 's';
-      box.appendChild(c);
-    }
-    setTimeout(() => box.replaceChildren(), 4000);
   }
   function onTyping(t) {
     if (!st || t.p === st.you || st.status !== 'round') return;
@@ -368,11 +347,10 @@
       const box = $('bot-offer');
       const sec = Math.floor((now - (searchingSince || now)) / 1000);
       $('search-clock').textContent = String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
-      $('bot-offer-ava').className = 'ava bot lv-' + level;
       if (now >= botOfferAt) {
         box.style.display = '';
         const left = Math.max(0, botAutoAt - now);
-        $('bot-offer-text').innerHTML = 'Nikt nie wpada. <b>' + esc(botName()) + '</b> wchodzi za <b class="n">' + Math.ceil(left / 1000) + '</b> s';
+        $('bot-offer-text').innerHTML = 'Nikt nie wpada &mdash; <b>' + esc(botName()) + '</b> wchodzi za <b>' + Math.ceil(left / 1000) + ' s</b>';
         $('bot-offer-bar').style.transform = 'scaleX(' + (left / BOT_AUTO_IN).toFixed(3) + ')';
         if (left <= 0) return requestBot();
       } else box.style.display = 'none';
