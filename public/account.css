@@ -205,3 +205,17 @@ html{-webkit-tap-highlight-color:transparent}
 .czs-update{display:flex;align-items:center;gap:8px;pointer-events:auto;width:max-content;max-width:calc(100vw - 24px);z-index:701}
 .czs-update span{min-width:0;line-height:1.5}
 .czs-update button{font:inherit;color:var(--text);background:#92150f;border:1px solid #b91b12;padding:9px;min-height:36px;cursor:pointer;flex-shrink:0}
+
+/* ─── App-like page changes: pages cross-fade, the tab bar stays put ─── */
+@view-transition { navigation: auto; }
+@media (max-width: 720px) {
+  #tabbar { view-transition-name: tabbar; }
+  ::view-transition-old(root) { animation: czsPageOut .14s ease-in both; }
+  ::view-transition-new(root) { animation: czsPageIn .24s cubic-bezier(.2,.8,.2,1) both; }
+  #tabbar .tb:active { color: var(--text); }
+}
+@keyframes czsPageOut { to { opacity: 0; } }
+@keyframes czsPageIn { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+}

@@ -156,7 +156,12 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     dailyUnavailable.classList.toggle('show',s==='daily-unavailable')
     errorScreen.classList.toggle('show',s==='error')
     if(s==='splash'){renderStats();if(typeof renderAccountCard==='function')renderAccountCard()}
+    if(s==='game'){
+      const gt=document.getElementById('gt-label')
+      if(gt)gt.textContent=({daily:'dzienny',endless:'bez końca',ranked:'rankingowy'}[activeMode]||'')+' · '+(gameType==='audio'?'audio':'tekst')
+    }
   }
+  document.getElementById('gt-back').addEventListener('click',()=>document.getElementById('home-link').click())
   function setFeedback(text,type){feedback.textContent=text;feedback.className=type||''}
   function showError(message){
     const msgEl=document.getElementById('err-msg')

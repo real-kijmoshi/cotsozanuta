@@ -2012,4 +2012,66 @@
       /* round over: the empty answer bar just sits in the way of the result */
       body.in-game #controls:has(#next-btn.show) .input-row{display:none}
     }
+    /* in-game top strip (phones only): back to menu + what you're playing */
+    #game-top{display:none}
+    @keyframes gameIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    @keyframes splashIn{from{opacity:0}to{opacity:1}}
+
+    /* ─── MOBILE: the start screen is one app screen ───────── */
+    @media(max-width:720px){
+      #splash{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start;animation:splashIn .25s ease-out backwards}
+      #splash>*{grid-column:1/-1}
+      #splash .hero-marquee,#splash .splash-pill,#rank-card,#splash-account,#splash-stats{display:none}
+      #splash h1{font-size:clamp(2.7rem,13.5vw,3.6rem);margin:4px 0 2px}
+      .hero-eq{height:18px;margin-top:2px}
+      .hero-live{margin:6px 0 6px;min-height:0}
+      #mode-cards{display:contents}
+      #splash .mode-card,#splash .mode-card:nth-child(3),#splash #duel-card{
+        grid-column:auto;position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:0;
+        min-height:clamp(138px,22vh,190px);width:auto;max-width:none;margin:0;padding:14px 14px 13px;text-align:left;
+        border:1px solid rgba(255,255,255,0.07);border-top:2px solid var(--mc-color,var(--red));
+      }
+      #splash #duel-card{--mc-color:var(--red)}
+      #splash .mode-card[data-mode="daily"]{border-color:rgba(255,200,60,0.35);border-top-color:var(--mc-color)}
+      #splash .mc-icon,#splash .dc-ico{
+        display:flex;align-items:center;justify-content:center;width:42px;height:42px;margin:0 0 auto;
+        background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);color:var(--mc-color,var(--red));
+      }
+      #splash .mc-name{margin:14px 0 5px;font-size:1.32rem;line-height:1;letter-spacing:.08em}
+      #splash .dc-text{display:flex;flex-direction:column;gap:0;width:100%}
+      #splash .dc-name{margin:14px 0 5px;font-size:1.32rem;letter-spacing:.08em}
+      #splash .mc-desc,#splash .dc-desc{flex:none;font-size:.62rem;line-height:1.45;letter-spacing:.03em;
+        display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+      #splash .mc-arrow,#splash .dc-side{position:absolute;top:14px;right:14px;margin:0}
+      #splash .dc-side{gap:8px}
+      #splash .dc-arrow{font-size:1rem;opacity:.7}
+      #splash .dc-live{font-size:.6rem}
+
+      /* in game: one slim strip instead of type tabs + mode bar */
+      body.in-game #type-switch,body.in-game #mode-bar{display:none}
+      body.in-game #game-top{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px 0 2px;
+        border-bottom:1px solid rgba(255,255,255,0.06);background:rgba(6,4,4,0.55)}
+      #gt-back{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding:0 12px 0 8px;background:none;border:none;cursor:pointer;
+        color:var(--text);font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase}
+      #gt-back svg{color:var(--red)}
+      #gt-label{margin-left:auto;font-family:var(--mono);font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      #game.show{animation:gameIn .28s cubic-bezier(.2,.8,.2,1) backwards}
+
+      /* "poddaj się" sits by the thumb, right above the answer bar */
+      body.in-game #controls:has(#song-input:not(:disabled)) #bottom-actions{
+        position:fixed;z-index:61;right:10px;margin:0;
+        bottom:calc(var(--kb,0px) + 10px + env(safe-area-inset-bottom) + 66px);
+      }
+      body.in-game #controls:has(#song-input:not(:disabled)) #giveup-btn{
+        min-height:40px;padding:0 16px;background:rgba(10,6,6,0.92);font-size:.66rem;
+        -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+      }
+      body.in-game #controls:has(#song-input[aria-expanded="true"]) #bottom-actions{visibility:hidden}
+      body.in-game .input-row:has(#song-input:not(:disabled)) #reveal-btn{font-size:.7rem;letter-spacing:.08em;color:var(--text)}
+    }
+    @media(max-width:720px) and (hover:none){
+      button,a,.mode-card{touch-action:manipulation}
+      button,.mode-card,#duel-card,#tabbar .tb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+      #gt-back:active,#giveup-btn:active,#next-btn:active,#reveal-btn:active,.seg-ctrl button:active,#type-switch button:active{transform:scale(.96);transition-duration:.06s}
+    }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
