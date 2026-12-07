@@ -1,0 +1,18 @@
+name: Live beta browser gameplay
+on:
+  push:
+    branches: ['audit/live-beta-20261207']
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/live-beta-browser-gameplay.cjs
