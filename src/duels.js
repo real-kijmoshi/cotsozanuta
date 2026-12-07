@@ -15,6 +15,7 @@ const state = require("./state");
 const achievements = require("./achievements");
 const { pickSong } = require("./songPicker");
 const duelBot = require("./duelBot");
+const { prewarm, STEPS: AUDIO_STEPS } = require("./audioClip");
 
 const CFG = {
     target: 3,              // first to 3 rounds
@@ -202,6 +203,7 @@ function prefetch(room) {
             if (requireAudio) {
                 const deezer = await genius.resolveDeezerPreview(info.deezerId);
                 if (!deezer) { room.used.add(picked.song.id); continue; }
+                prewarm(deezer, AUDIO_STEPS);
                 return { songId: picked.song.id, info };
             }
             const words = lyricWords(info.lyrics);

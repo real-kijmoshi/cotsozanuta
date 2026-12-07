@@ -127,3 +127,6 @@ footer{
   .tbl th{font-size:.62rem}
   .btn{min-height:42px}
 }
+/* performance: no live blur behind panels (repainted on every scroll frame on Safari/Firefox) */
+nav,.card,footer{-webkit-backdrop-filter:none;backdrop-filter:none}
+.card{background:rgba(10,6,6,0.94)}

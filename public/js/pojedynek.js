@@ -25,15 +25,15 @@
   function tone(freq, at, dur, kind, vol) {
     const c = audioCtx(); if (!c) return;
     const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at;
-    o.type = kind || 'square'; o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.05, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.type = kind || 'triangle'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.07, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
   }
   const sfx = {
     hit: () => { tone(660, 0, 0.09); tone(990, 0.07, 0.16); },
-    lose: () => { tone(220, 0, 0.18, 'sawtooth', 0.035); tone(165, 0.12, 0.26, 'sawtooth', 0.035); },
-    miss: () => tone(140, 0, 0.12, 'sawtooth', 0.03),
-    tick: () => tone(880, 0, 0.05, 'square', 0.025),
+    lose: () => { tone(220, 0, 0.18, 'triangle', 0.06); tone(165, 0.12, 0.26, 'triangle', 0.06); },
+    miss: () => tone(150, 0, 0.12, 'triangle', 0.05),
+    tick: () => tone(880, 0, 0.05, 'triangle', 0.04),
     win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, i === 3 ? 0.4 : 0.12)),
   };
   const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -278,6 +278,12 @@
     const go = () => {
       if (seq !== playSeq) return;
       try { a.currentTime = Math.max(0, from); } catch (e) { /* not seekable yet */ }
+      // Resuming mid-clip: ramp in so the sound doesn't snap on (no-op on iOS, which ignores volume).
+      if (from > 0.05) {
+        try { a.volume = 0; } catch (e) { /* read-only */ }
+        const t0 = performance.now(), ramp = () => { const k = Math.min(1, (performance.now() - t0) / 90); try { a.volume = k; } catch (e) { return; } if (k < 1) requestAnimationFrame(ramp); };
+        requestAnimationFrame(ramp);
+      } else { try { a.volume = 1; } catch (e) { /* read-only */ } }
       const p = a.play();
       if (p && p.then) p.then(guard, () => { if ($('frag-sub')) $('frag-sub').textContent = 'Dotknij odtwarzania, aby odsłuchać fragment.'; });
       else guard();

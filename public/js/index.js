@@ -1416,8 +1416,8 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
         const data=await r.json();const seen=new Set(),covers=[]
         for(const a of (Array.isArray(data)?data:[])){
           const list=[a.albumCover,...(a.songs||[]).map(x=>x.cover)]
-          for(const c of list){if(c&&/^https:\/\//.test(c)&&!seen.has(c)){seen.add(c);covers.push(c)}if(covers.length>=24)break}
-          if(covers.length>=24)break
+          for(const c of list){if(c&&/^https:\/\//.test(c)&&!seen.has(c)){seen.add(c);covers.push(c)}if(covers.length>=14)break}
+          if(covers.length>=14)break
         }
         if(covers.length<6)return
         const rows=[0,1,2].map(k=>{
@@ -1428,6 +1428,12 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
         wall.innerHTML=rows.join('')
         wall.querySelectorAll('img').forEach(i=>i.addEventListener('error',()=>{i.style.visibility='hidden'},{once:true}))
         requestAnimationFrame(()=>{wall.classList.add('show');document.getElementById('splash').classList.add('has-wall')})
+        // Stop the scroll when nobody can see it: off screen, in a game, or tab hidden.
+        const sync=()=>wall.classList.toggle('paused',document.hidden||!wallSeen||document.body.classList.contains('in-game'))
+        let wallSeen=true
+        if('IntersectionObserver' in window)new IntersectionObserver(e=>{wallSeen=e[0].isIntersecting;sync()}).observe(wall)
+        document.addEventListener('visibilitychange',sync)
+        new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']})
       }catch(e){/* decorative only */}
     },250)
   })()

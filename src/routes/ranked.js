@@ -19,7 +19,7 @@ const { rankedSongLimiter, rankedStartLimiter, rankedCorrectLimiter } = require(
 
 const router = express.Router();
 const genius=require("../../utils/genius");
-const {STEPS,sendClip}=require("../audioClip");
+const {STEPS,sendClip,prewarm}=require("../audioClip");
 function audioSession(req,res,params){
     const session=rankedSessions.get(String(params.sessionId||""));
     if(!session||!ownsSession(session,req)) {res.status(403).json({error:"Not your session"});return null;}
@@ -36,6 +36,7 @@ router.get("/audio", rankedSongLimiter, async(req,res)=>{
         const info=await genius.getSongById(session.pendingId);
         const source=await genius.resolveDeezerPreview(info?.deezerId);
         if(session.roundId!==req.query.roundId||session.finished||!session.pendingId||rankedTimeExpired(session))return res.status(409).json({error:"Stale audio round"});
+        if(step===0)prewarm(source,STEPS.slice(1));
         return await sendClip(req,res,source,STEPS[step]);
     }catch(e){return res.status(503).json({error:"Audio unavailable"})}
 });

@@ -139,7 +139,7 @@ a.plink:hover{color:var(--red);border-bottom-color:var(--red)}
   #tabbar{
     display:flex;position:fixed;left:0;right:0;bottom:0;z-index:600;
     padding:0 4px env(safe-area-inset-bottom);
-    background:rgba(6,4,4,0.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    background:rgba(6,4,4,0.97);
     border-top:1px solid rgba(227,28,18,0.22);
     transition:transform .22s cubic-bezier(.2,.8,.2,1);
   }

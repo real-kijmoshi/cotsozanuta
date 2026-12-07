@@ -22,7 +22,7 @@ const { autoPickDaily } = require("../songPicker");
 const { dailyActionLimiter, publicGetLimiter } = require("../rateLimiters");
 
 const router = express.Router();
-const { STEPS, sendClip } = require("../audioClip");
+const { STEPS, sendClip, prewarm } = require("../audioClip");
 const audioUrl=(date,step)=>"/api/daily/audio?date="+encodeURIComponent(date)+"&step="+step;
 
 const AUDIO_STEPS = STEPS.length; // server-owned fragment policy
@@ -162,6 +162,7 @@ router.get("/audio", dailyActionLimiter, async (req,res)=>{
         const daily=await resolveDaily(date);
         if(daily.error||play.song_id!==daily.entry.songID)return res.status(404).json({error:"Audio unavailable"});
         const source=await genius.resolveDeezerPreview(daily.info.deezerId);
+        if(step===0)prewarm(source,STEPS.slice(1));
         return await sendClip(req,res,source,step===7?30000:STEPS[step]);
     }catch(e){return res.status(503).json({error:"Audio unavailable"})}
 });

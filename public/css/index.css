@@ -2140,3 +2140,26 @@
     @keyframes stickIn{from{opacity:0;transform:scale(1.6) rotate(-12deg)}}
     @media(prefers-reduced-motion:reduce){.cw-track{animation:none}#reveal-backdrop{transition:none}}
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+
+    /* ─── PERFORMANCE: cheap compositing on every browser ──
+       Live blur behind panels that sit over moving art (and over the page
+       while it scrolls) is repainted every frame; on Safari, Firefox and
+       older phones that was the lag. Panels get a solid backdrop instead.
+       Blur stays only on modal overlays, which never sit over motion. */
+    nav,#type-switch,#mode-bar,.mode-card,#duel-card,#rank-card,.sa-card,#ranked-bar,#date-bar,.input-row,#ac-list,footer,
+    #qs-panel,#settings-panel,#cal-panel,#giveup-btn,body.in-game #controls #giveup-btn{
+      -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+    .mode-card,#duel-card,.sa-card{background:rgba(12,7,7,0.94)}
+    #ac-list{background:rgba(10,6,6,0.98)}
+    /* the noise layer is static: no blend mode, so it is not recomposited with the page */
+    #bg-noise{mix-blend-mode:normal;opacity:.05}
+    /* cover wall: quiet, monochrome texture behind the logo — no red multiply layer */
+    #cover-wall::after{display:none}
+    #cover-wall.show{opacity:.22}
+    #cover-wall{contain:layout paint}
+    .cw-track{will-change:transform;backface-visibility:hidden}
+    .cw-track img{filter:grayscale(1) brightness(.75)}
+    #cover-wall.paused .cw-track,.hero-marquee.paused .hm-track{animation-play-state:paused}
+    @media(prefers-reduced-motion:reduce){
+      .cw-track,.hm-track{animation:none!important}
+    }
