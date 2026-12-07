@@ -335,6 +335,18 @@
       transition:border-color .2s,background .2s;animation:cardIn .38s .25s cubic-bezier(0.15,0,0,1) both;
     }
     #duel-card:hover{border-color:rgba(227,28,18,0.45);background:rgba(18,10,10,0.95)}
+    /* ranking link: same row as the 1 vs 1 card, replaces the full top-10 on the start screen */
+    #rank-card{
+      display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;width:100%;max-width:640px;margin-top:8px;padding:14px 18px;
+      background:rgba(10,6,6,0.85);border:1px solid rgba(255,255,255,0.06);border-left:2px solid rgba(255,200,60,0.9);
+      text-decoration:none;color:var(--text);text-align:left;transition:border-color .2s,background .2s;animation:cardIn .38s .3s cubic-bezier(0.15,0,0,1) both;
+    }
+    #rank-card .dc-ico,#rank-card .dc-arrow{color:rgba(255,200,60,0.9)}
+    #rank-card:hover{border-color:rgba(255,200,60,0.45);background:rgba(18,10,10,0.95)}
+    #rank-card:hover .dc-arrow{transform:translateX(4px);opacity:1}
+    #rank-card:focus-visible{outline:2px solid rgba(255,200,60,0.9);outline-offset:3px}
+    /* start screen: the mode cards already pick the mode, so the mode bar only shows in a game */
+    body.on-splash #mode-bar{display:none}
     #duel-card:hover .dc-arrow{transform:translateX(4px);opacity:1}
     .dc-ico{color:var(--red);display:flex}
     .dc-text{min-width:0;display:flex;flex-direction:column;gap:3px}
@@ -347,7 +359,7 @@
     .dc-live.hot{color:var(--text)}
     .dc-arrow{font-family:var(--mono);font-size:.8rem;color:var(--red);opacity:.5;transition:transform .18s,opacity .18s}
     @media(max-width:600px){
-      #duel-card{margin-top:8px;padding:12px 14px;gap:12px}
+      #duel-card,#rank-card{margin-top:8px;padding:12px 14px;gap:12px}
       .dc-name{font-size:1rem}
       .dc-desc{font-size:.56rem}
       .dc-arrow{display:none}
@@ -1954,7 +1966,7 @@
       .mc-desc br{display:none}
       .mc-arrow{grid-area:ar;margin:0;font-size:0;opacity:.7}
       .mc-arrow::after{content:'\2192';font-size:1rem}
-      #duel-card{max-width:none}
+      #duel-card,#rank-card{max-width:none}
 
       /* mode bar: icon + tiny label */
       .mode-bar-btn{flex-direction:column;gap:4px;padding:9px 4px 8px;font-size:.5rem;letter-spacing:.14em}

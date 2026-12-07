@@ -159,6 +159,8 @@ a.plink:hover{color:var(--red);border-bottom-color:var(--red)}
   body.in-game.has-tabbar,body.kb-open.has-tabbar{padding-bottom:0}
   /* the tab bar covers page navigation → keep the top bar to logo + account */
   body.has-tabbar nav .nav-links .nav-link{display:none}
+  /* logged out, the tab bar already has "zaloguj"; logged in, the top button keeps its menu (logout) */
+  body.has-tabbar [data-acct-slot] .acct-btn.login{display:none}
   #ach-stack{bottom:calc(70px + env(safe-area-inset-bottom))}
   .czs-toast{bottom:calc(70px + env(safe-area-inset-bottom))}
   body.in-game #ach-stack,body.in-game .czs-toast{bottom:calc(96px + var(--kb,0px) + env(safe-area-inset-bottom))}
