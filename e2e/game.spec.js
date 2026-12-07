@@ -31,8 +31,14 @@ test("two isolated browser contexts join the same private duel",async({browser,b
         await Promise.all([p.goto("/d/"+code),q.goto("/d/"+code)]);
         await expect(p.locator("#v-lobby")).toHaveClass(/show/);await expect(q.locator("#v-lobby")).toHaveClass(/show/);
         expect((await b.request.post("/api/duels/"+code+"/ready",{data:{token}})).status()).toBe(403);
+        const errs=[];for(const pg of [p,q]){pg.on("pageerror",e=>errs.push(e.message));pg.on("console",m=>{if(m.type()==="error")errs.push(m.text())})}
         await Promise.all([p.locator("#ready-btn").click(),q.locator("#ready-btn").click()]);
-        await expect(p.locator("#v-match")).toHaveClass(/show/);await expect(q.locator("#v-match")).toHaveClass(/show/);
+        await expect(p.locator("#v-match")).toHaveClass(/show/,{timeout:8000}).catch(async e=>{
+            const room=await (await a.request.get("/api/duels/"+code)).json().catch(()=>null);
+            const views=await Promise.all([p,q].map(pg=>pg.evaluate(()=>[...document.querySelectorAll(".view.show")].map(v=>v.id).join(",")+" ready-btn="+document.getElementById("ready-btn").textContent)));
+            throw new Error(e.message+"\nDIAG room="+JSON.stringify(room&&{status:room.status,players:(room.players||[]).map(x=>({ready:x.ready,connected:x.connected}))})+" views="+views.join(" | ")+" errors="+JSON.stringify(errs));
+        });
+        expect(errs).toEqual([]);await expect(q.locator("#v-match")).toHaveClass(/show/);
         await expect(p.locator("#guess")).toBeVisible();await expect(q.locator("#guess")).toBeVisible();
     } finally {await a.close();await b.close()}
 });
