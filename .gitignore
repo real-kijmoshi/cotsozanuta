@@ -13,4 +13,9 @@ db/audio/
 db/audio-failures.json
 
 
-.claude/promo/out/
+promo/out/
+
+# OS / test artifacts
+.DS_Store
+playwright-report/
+test-results/

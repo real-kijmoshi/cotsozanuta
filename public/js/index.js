@@ -42,7 +42,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   const dateBar=document.getElementById('date-bar'),dateLabel=document.getElementById('date-label')
   const historyEl=document.getElementById('word-history'),currentEl=document.getElementById('current-word')
   const input=document.getElementById('song-input'),acList=document.getElementById('ac-list')
-  let acTimer=null,acController=null,acSeq=0,acBlurTimer=null,acComposing=false
+  let acTimer=null,acController=null,acSeq=0,acBlurTimer=null
   const feedback=document.getElementById('feedback'),revealBtn=document.getElementById('reveal-btn')
   const giveupBtn=document.getElementById('giveup-btn'),answerReveal=document.getElementById('answer-reveal')
   const settingsBtn=document.getElementById('settings-btn'),settingsPanel=document.getElementById('settings-panel')
@@ -805,7 +805,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   function searchSuggestions(){
     clearSuggestions()
     const q=input.value.trim(),seq=acSeq
-    if(acComposing||q.length<2||solved||input.disabled||guessPending)return
+    if(q.length<2||solved||input.disabled||guessPending)return
     acTimer=setTimeout(async()=>{
       const current=()=>seq===acSeq&&q===input.value.trim()&&!solved&&!input.disabled&&document.activeElement===input
       if(!current())return
@@ -824,9 +824,9 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       }catch(e){if(e.name!=='AbortError'&&current())setFeedback('Brak połączenia — ponów wyszukiwanie.','info')}
     },250)
   }
-  input.addEventListener('input',searchSuggestions)
-  input.addEventListener('compositionstart',()=>{acComposing=true;clearSuggestions()})
-  input.addEventListener('compositionend',()=>{acComposing=false;searchSuggestions()})
+  // Skip intermediate IME/predictive-text states; compositionend triggers the final search.
+  input.addEventListener('input',e=>{if(!e.isComposing)searchSuggestions()})
+  input.addEventListener('compositionend',searchSuggestions)
   function renderAcResults(songs){
     acList.innerHTML='';acFocused=-1
     if(!songs.length){acList.classList.remove('show');return}
@@ -862,7 +862,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   }
   new MutationObserver(()=>{input.setAttribute('aria-expanded',String(acList.classList.contains('show')));if(!acList.classList.contains('show'))input.removeAttribute('aria-activedescendant')}).observe(acList,{attributes:true,attributeFilter:['class']});
   input.addEventListener('keydown',e=>{
-    if(e.isComposing||acComposing)return
+    if(e.isComposing)return
     const items=acList.classList.contains('show')?acList.querySelectorAll('li'):[]
     if(e.key==='ArrowDown'){e.preventDefault();acFocused=Math.min(acFocused+1,items.length-1);items.forEach((el,i)=>{el.classList.toggle('focused',i===acFocused);el.setAttribute('aria-selected',String(i===acFocused))});if(items[acFocused]){input.setAttribute('aria-activedescendant',items[acFocused].id);items[acFocused].scrollIntoView({block:'nearest'})}else input.removeAttribute('aria-activedescendant')}
     else if(e.key==='ArrowUp'){e.preventDefault();acFocused=Math.max(acFocused-1,-1);items.forEach((el,i)=>{el.classList.toggle('focused',i===acFocused);el.setAttribute('aria-selected',String(i===acFocused))});if(items[acFocused]){input.setAttribute('aria-activedescendant',items[acFocused].id);items[acFocused].scrollIntoView({block:'nearest'})}else input.removeAttribute('aria-activedescendant')}

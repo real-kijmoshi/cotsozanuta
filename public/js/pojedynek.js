@@ -7,7 +7,7 @@
   let type = localStorage.getItem('czs_duel_type') === 'audio' ? 'audio' : 'tekst';
   let code = null, token = null, es = null, st = null, offset = 0;
   let lastWordCount = 0, lastStep = -1, lastRound = 0, lastStatus = null, rafId = 0, feedTimer = 0;
-  let acItems=[],acFocus=-1,acSeq=0,acTimer=0,acBlurTimer=0,acComposing=false,guessPending=false;
+  let acItems=[],acFocus=-1,acSeq=0,acTimer=0,acBlurTimer=0,guessPending=false;
 
   const views = ['v-start', 'v-join', 'v-lobby', 'v-match', 'v-loading'];
   function show(id) { views.forEach(v => $(v).classList.toggle('show', v === id)); if (typeof livePolling === 'function') setTimeout(livePolling, 0); }
@@ -285,7 +285,7 @@
   function searchAc(){
     clearAc();
     const q=input.value.trim(),seq=acSeq,round=st?.roundNo,room=code;
-    if(q.length<2||acComposing||!st||st.status!=='round'||input.disabled||guessPending)return;
+    if(q.length<2||!st||st.status!=='round'||input.disabled||guessPending)return;
     acTimer=setTimeout(async()=>{
       const r = await CZS.api('GET', '/api/autocomplete/songs?query=' + encodeURIComponent(q));
       if(seq!==acSeq||q!==input.value.trim()||round!==st?.roundNo||room!==code||st?.status!=='round'||input.disabled||document.activeElement!==input)return;
@@ -295,9 +295,9 @@
       drawAc();
     },120);
   }
-  input.addEventListener('input',searchAc);
-  input.addEventListener('compositionstart',()=>{acComposing=true;clearAc()});
-  input.addEventListener('compositionend',()=>{acComposing=false;searchAc()});
+  // Skip intermediate IME/predictive-text states; compositionend triggers the final search.
+  input.addEventListener('input',e=>{if(!e.isComposing)searchAc()});
+  input.addEventListener('compositionend',searchAc);
   function drawAc() {
     if(!acItems.length){clearAc();return;}
     ac.innerHTML=acItems.map((s,i)=>'<button type="button" tabindex="-1" role="option" id="duel-option-'+i+'" aria-selected="'+(i===acFocus)+'" data-i="'+i+'" class="'+(i===acFocus?'f':'')+'">'+esc(s.title)+'</button>').join('');
@@ -306,7 +306,7 @@
   ac.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.target.closest('button'))e.preventDefault()});
   ac.addEventListener('click',e=>{const b=e.target.closest('button');if(b)submitGuess(acItems[+b.dataset.i])});
   input.addEventListener('keydown', (e) => {
-    if(e.isComposing||acComposing)return;
+    if(e.isComposing)return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (!acItems.length||!ac.classList.contains('show')) return;
       e.preventDefault();

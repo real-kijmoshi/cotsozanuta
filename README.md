@@ -43,7 +43,8 @@ On register/login the device's guest history (daily plays, leaderboard entries, 
 
 ### Prerequisites
 
-- Node.js ≥ 18
+- Node.js ≥ 20 (CI uses 22)
+- FFmpeg with libmp3lame
 - A [Genius API](https://genius.com/api-clients) access token
 
 ### Installation
@@ -58,10 +59,13 @@ Create a `.env` file in the project root:
 
 ```env
 GENIUS_ACCESS_TOKEN=your_token_here
-ADMIN_PASSWORD=your_admin_password_here
-ADMIN_JWT_SECRET=optional_jwt_secret  # defaults to ADMIN_PASSWORD
-ADMIN_JWT_EXPIRES=12h                  # token lifetime
-PORT=3000                              # optional, defaults to 3000
+ADMIN_PASSWORD=your_admin_password_here  # strong random value
+ADMIN_JWT_SECRET=                        # required, ≥32 chars; signs admin sessions and guest identities
+PORT=3000                                # optional, defaults to 3000
+NODE_ENV=production                      # in production: Secure cookies, strict checks
+PUBLIC_ORIGIN=https://your.domain        # public site origin, used for origin checks
+# GUEST_IDENTITY_SECRET=                 # optional separate key for guest identities (≥32 chars)
+# FFMPEG_PATH=/usr/bin/ffmpeg            # if ffmpeg is not on PATH
 
 # Optional: "Continue with Discord" login (button appears only when both are set)
 DISCORD_CLIENT_ID=
@@ -166,11 +170,13 @@ Matches live in memory (single process, like ranked sessions); finished duels ar
 
 ### Admin
 
-Admin routes require a JWT bearer token in the `Authorization: Bearer <token>` header. For convenience the legacy `x-admin-password` header is still accepted.
+Admin routes use an HttpOnly session cookie set by `POST /api/admin/login` (12-hour lifetime, revocable). Bearer tokens and the `x-admin-password` header are not accepted.
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `POST` | `/api/admin/login` | Verify admin password `{ password }` and return `{ token }`. |
+| `POST` | `/api/admin/login` | Verify admin password `{ password }` and set the session cookie. |
+| `GET` | `/api/admin/session` | Check whether the current session is valid. |
+| `POST` | `/api/admin/logout` | Revoke the current session. |
 | `GET` | `/api/admin/songs` | List all cached songs. |
 | `GET` | `/api/admin/lyrics/:songId` | Fetch lyrics for a song. |
 | `GET` | `/api/admin/daily` | List all daily challenge entries. |
@@ -212,6 +218,12 @@ src/
   warmup.js                 # Startup warmup sequence
   warmupServer.js           # SSE warmup progress page
   rankedSessions.js         # Ranked session store and cleanup
+  rankedLifecycle.js        # Ranked state transitions and session ownership
+  rankedStore.js            # SQLite persistence for ranked sessions
+  audioClip.js              # Server-side audio clipping via ffmpeg (competitive modes)
+  dailyPersistence.js       # Atomic daily completion + stats
+  duelStore.js              # SQLite checkpoints for live duels (restart recovery)
+  identityProof.js          # Signed guest identity helpers
   rankedIssue.js            # Song issuing for ranked runs (incl. frozen challenge sequences)
   auth.js                   # Password hashing, sessions, user middleware, display names
   discord.js                # Discord OAuth2 helpers (state cookie, token exchange, nick picking)
@@ -220,7 +232,8 @@ src/
   rateLimiters.js           # Per-route rate limiters
   geo.js                    # Country detection from CDN headers
   middleware/
-    adminAuth.js            # JWT + legacy admin auth
+    adminAuth.js            # Cookie-based, revocable admin sessions
+    csrf.js                 # Origin checks for state-changing requests
   routes/
     pages.js                # Static HTML page routes
     admin.js                # Admin API endpoints
@@ -235,6 +248,8 @@ src/
     leagues.js              # Private leagues
     users.js                # Public profiles
     duels.js                # Live 1v1 API + SSE stream
+scripts/                    # update, maintenance, backup-db, clean-audio, fixture-app (test server)
+test/ integration/ e2e/     # unit, HTTP/restart and Playwright tests
 utils/
   genius.js                 # Genius API client with disk caching (incl. Deezer preview matching)
   db.js                     # SQLite database, schema, migrations, prepared statements
@@ -268,8 +283,22 @@ Active toasts are fetched from `/api/toasts` on page load. Multiple toasts are s
 
 Song metadata and lyrics are cached to disk under `db/cache/` to minimise Genius API requests. The cache is populated on startup and updated on first fetch of each song. Audio snippets are cached under `db/cache/audio/`.
 
-## Beta 2.0.2 — deployment prerequisites
+## Upgrading to 2.0
 
-Competitive audio is clipped on the server. Install FFmpeg with libmp3lame (`sudo apt-get install ffmpeg` on Debian/Ubuntu) and verify `ffmpeg -version` before rollout. Set `FFMPEG_PATH` if the binary is not in PATH. Test the actual Deezer preview origin, authorization and playback on staging. No raw CDN fallback is provided if clipping fails. Keep a single Node process; live duels use additive `active_duel_rooms` SQLite checkpoints. Reconnect both clients within 60 seconds after restart, or the match is cancelled without a result. Back up SQLite consistently, rehearse restore, and refresh old PWA tabs before updating. See RELEASE_CHECKLIST.md.
+- **FFmpeg is required.** Competitive audio (Daily, Ranked, challenges, duels) is clipped on the server. Install FFmpeg with libmp3lame (`sudo apt-get install ffmpeg` on Debian/Ubuntu) and check `ffmpeg -hide_banner -encoders | grep libmp3lame` before restarting. Set `FFMPEG_PATH` if it is not on `PATH`.
+- **Back up the database first** (`npm run backup`) and keep the previous release around for rollback. Schema changes are additive.
+- **Run a single Node process** with persistent SQLite storage. Live duels are checkpointed; after a restart both players have 60 seconds to reconnect, otherwise the match is cancelled without a result.
+- **Admin login changed.** Admins now use revocable 12-hour HttpOnly cookies. Old bearer tokens and the `x-admin-password` header are no longer accepted, so log in again after deploying. `/api/admin/recheck` is now `POST`.
+- **Behind a reverse proxy**, set `NODE_ENV=production` and `PUBLIC_ORIGIN`, serve over HTTPS (the admin cookie is `Secure` in production), and make sure SSE responses are not buffered.
+- Open PWA tabs show an "update available" notice instead of reloading mid-game.
 
-Admin logins now use revocable 12-hour HttpOnly cookies; existing bearer tokens and `x-admin-password` calls are no longer accepted. Reauthenticate after deploy. `/api/admin/recheck` is now POST. Rotate the admin password/secret if prior browser-stored tokens or credentials were exposed.
+## Testing
+
+```bash
+npm test                  # unit tests
+npm run test:integration  # HTTP + restart tests on an isolated SQLite file (needs ffmpeg)
+npx playwright install chromium webkit
+npm run test:e2e          # browser tests against a fixture server
+```
+
+CI (`.github/workflows/ci.yml`) runs all three suites plus `npm audit` on every push and pull request to `main` and `beta-*`.
