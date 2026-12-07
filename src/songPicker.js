@@ -99,26 +99,22 @@ async function autoPickDaily(artistId, date, db) {
     return null;
 }
 
-// ── Song picker (shared by endless and ranked) ───────────────
-// Returns { song, moreSongInfo } or null if no suitable song found.
-// albumsParam:  comma-separated album IDs/names for pool filtering (endless only)
-// usedSongs:    Set of already-played songIds — hard exclusion (ranked)
-// recentSongs:  array of recently played songIds, newest last — soft exclusion
-//               (endless): avoided while the pool is big enough, never starves it
-// requireAudio: only pick songs that have a Deezer preview (audio mode)
-
-// Weights of the song categories when no custom album pool is selected.
-const BUCKET_WEIGHTS = { album: 0.93, feature: 0.04, single: 0.03 };
+// Category multipliers applied on top of popularity. Features (guest verses)
+// are damped: the revealed word may come from another artist's part.
+const CATEGORY_WEIGHTS = { album: 1, single: 1, feature: 0.35 };
 // Upper bound on Genius lookups per pick (each may hit the network).
 const MAX_FETCH_ATTEMPTS = 40;
 
-// Unbiased in-place Fisher-Yates shuffle.
-function shuffle(arr) {
-    for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr;
+// Popularity weight from Genius pageviews. The square root flattens the
+// heavy-tailed distribution: a hit with 100× the views of a deep cut comes up
+// ~10× as often, not 100×. Songs without pageviews (Genius hides low counts)
+// get a quarter of the median, and nothing drops below that floor.
+function popularityWeights(songs) {
+    const known = songs.map(s => s.pageviews).filter(v => Number.isFinite(v) && v > 0).map(Math.sqrt).sort((x, y) => x - y);
+    if (!known.length) return () => 1;
+    const median = known[Math.floor(known.length / 2)];
+    const floor = median * 0.25;
+    return (s) => Number.isFinite(s.pageviews) && s.pageviews > 0 ? Math.max(Math.sqrt(s.pageviews), floor) : floor;
 }
 
 // Drops recently played songs from the pool, keeping at least half of it
@@ -136,23 +132,24 @@ function withoutRecent(pool, recentSongs) {
     return avoid.size ? pool.filter(s => !avoid.has(String(s.id))) : pool;
 }
 
-// Builds the full candidate order: buckets are drawn by weight without
-// replacement (an exhausted or empty bucket hands its share to the others),
-// songs inside a bucket are shuffled. Every song appears exactly once, so the
-// pick loop never wastes attempts on duplicates and falls back naturally.
-function candidateOrder(buckets) {
-    const queues = buckets.filter(b => b.songs.length).map(b => ({ w: b.weight, q: shuffle(b.songs.slice()) }));
-    const order = [];
-    while (queues.length) {
-        const total = queues.reduce((sum, b) => sum + b.w, 0);
-        let roll = Math.random() * total, idx = 0;
-        while (idx < queues.length - 1 && roll >= queues[idx].w) roll -= queues[idx++].w;
-        order.push(queues[idx].q.pop());
-        if (!queues[idx].q.length) queues.splice(idx, 1);
-    }
-    return order;
+// Weighted random order without replacement (Efraimidis–Spirakis): each song
+// gets key = U^(1/w) and the list is sorted by key descending. The first item
+// is a correct weighted draw, and the rest is the fallback order if it has no
+// lyrics / audio — every song appears exactly once.
+function weightedOrder(songs, weightOf) {
+    return songs
+        .map(s => ({ s, k: Math.pow(Math.random(), 1 / Math.max(weightOf(s), 1e-9)) }))
+        .sort((x, y) => y.k - x.k)
+        .map(x => x.s);
 }
 
+// ── Song picker (shared by endless and ranked) ───────────────
+// Returns { song, moreSongInfo } or null if no suitable song found.
+// albumsParam:  comma-separated album IDs/names for pool filtering (endless only)
+// usedSongs:    Set of already-played songIds — hard exclusion (ranked)
+// recentSongs:  array of recently played songIds, newest last — soft exclusion
+//               (endless): avoided while the pool is big enough, never starves it
+// requireAudio: only pick songs that have a Deezer preview (audio mode)
 async function pickSong(artistId, { albumsParam = '', usedSongs = null, recentSongs = null, requireAudio = false } = {}) {
     const allSongs = await genius.getAllSongs(artistId);
     if (!allSongs.length) return null;
@@ -177,35 +174,22 @@ async function pickSong(artistId, { albumsParam = '', usedSongs = null, recentSo
         return cached?.album ? cached.album : s.album;
     };
 
-    let buckets;
-    let customPool = null;
+    let pool = filtered;
     if (albumsParam) {
         const albumIds = new Set(albumsParam.split(',').slice(0, 50).map(a => a.trim()).filter(Boolean));
         const albumFiltered = filtered.filter(s => {
             const album = albumOf(s);
             return album && albumIds.has(String(album.id ?? album.name));
         });
-        if (albumFiltered.length > 0) customPool = albumFiltered;
+        if (albumFiltered.length > 0) pool = albumFiltered;
     }
+    pool = withoutRecent(pool, recentSongs);
 
-    if (customPool) {
-        buckets = [{ weight: 1, songs: withoutRecent(customPool, recentSongs) }];
-    } else {
-        const isPrimary = (s) => (s.artists || []).some(a => String(a.id) === String(artistId));
-        const albumTracks = [], features = [], singles = [];
-        for (const s of filtered) {
-            if (!isPrimary(s))  features.push(s);
-            else if (albumOf(s)) albumTracks.push(s);
-            else                 singles.push(s);
-        }
-        buckets = [
-            { weight: BUCKET_WEIGHTS.album,   songs: withoutRecent(albumTracks, recentSongs) },
-            { weight: BUCKET_WEIGHTS.feature, songs: withoutRecent(features, recentSongs) },
-            { weight: BUCKET_WEIGHTS.single,  songs: withoutRecent(singles, recentSongs) },
-        ];
-    }
+    const isPrimary = (s) => (s.artists || []).some(a => String(a.id) === String(artistId));
+    const category  = (s) => !isPrimary(s) ? 'feature' : albumOf(s) ? 'album' : 'single';
+    const popularity = popularityWeights(pool);
+    const order = weightedOrder(pool, s => popularity(s) * CATEGORY_WEIGHTS[category(s)]);
 
-    const order = candidateOrder(buckets);
     let attempts = 0;
     for (const candidate of order) {
         if (attempts++ >= MAX_FETCH_ATTEMPTS) break;
