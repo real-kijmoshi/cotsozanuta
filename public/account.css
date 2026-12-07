@@ -155,6 +155,9 @@ a.plink:hover{color:var(--red);border-bottom-color:var(--red)}
   #tabbar .tb.active svg{color:var(--red);filter:drop-shadow(0 0 8px rgba(227,28,18,0.55))}
   #tabbar .tb.active::before{content:'';position:absolute;top:0;left:28%;right:28%;height:2px;background:var(--red);box-shadow:0 0 10px var(--red)}
   body.has-tabbar{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+  /* during a round the answer bar owns the bottom edge: the tab bar would cover it */
+  body.in-game #tabbar,body.in-match #tabbar{display:none}
+  body.has-tabbar.in-game,body.has-tabbar.in-match{padding-bottom:0}
   body.in-game #tabbar,body.kb-open #tabbar{transform:translateY(110%)}
   body.in-game.has-tabbar,body.kb-open.has-tabbar{padding-bottom:0}
   /* the tab bar covers page navigation → keep the top bar to logo + account */

@@ -102,6 +102,11 @@ test("bot cards start a practice match right away",async({page})=>{
     await expect(page.locator("#v-match")).toHaveClass(/show/);
     await expect(page.locator("#pl-opp")).toContainText("Bot Kaseta");
     await expect(page.locator("#pl-opp .botbadge")).toBeVisible();
+    // once the round runs, nothing (like the mobile tab bar) may sit on top of the answer field
+    await expect(page.locator("#guess")).toBeEnabled({timeout:10000});
+    const onTop=()=>page.evaluate(()=>{const i=document.getElementById("guess");const r=i.getBoundingClientRect();
+        if(!r.width||r.bottom>innerHeight)return "offscreen";const t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return t===i||i.contains(t)?"ok":(t&&(t.id||t.className)||"none")});
+    await expect.poll(onTop).toBe("ok");
 });
 
 test("audio duel: each longer fragment carries on instead of restarting the song", async ({ page, browserName }) => {
