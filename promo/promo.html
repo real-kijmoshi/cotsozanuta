@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Cotsozanuta 2.0.0 — promo</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Share+Tech+Mono&family=Barlow+Condensed:ital,wght@0,400;0,700;0,900;1,900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#060404;--text:#f2e9e4;--sub:rgba(242,233,228,0.42);
+    --red:#e31c12;--red-glow:rgba(227,28,18,0.45);--ok:#4fc85a;
+    --mono:'Share Tech Mono',monospace;--display:'Anton',sans-serif;--cond:'Barlow Condensed',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1080px;height:1920px;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--cond)}
+  #stage{position:relative;width:1080px;height:1920px;overflow:hidden;
+    background:radial-gradient(ellipse 120% 80% at 50% 45%, #140707 0%, #060404 60%)}
+  .scene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0}
+  #grain{position:absolute;inset:-50%;z-index:50;pointer-events:none;opacity:.09;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+  #vignette{position:absolute;inset:0;z-index:49;pointer-events:none;
+    background:radial-gradient(ellipse 90% 70% at 50% 50%, transparent 45%, rgba(0,0,0,.75) 100%)}
+  #scan{position:absolute;inset:0;z-index:48;pointer-events:none;opacity:.12;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.6) 0 2px, transparent 2px 5px)}
+  #flash{position:absolute;inset:0;z-index:60;background:#fff;opacity:0;pointer-events:none}
+  #redflash{position:absolute;inset:0;z-index:59;background:var(--red);opacity:0;mix-blend-mode:screen;pointer-events:none}
+  #bgword{position:absolute;font-family:var(--display);font-size:620px;line-height:1;color:rgba(227,28,18,.06);
+    white-space:nowrap;left:-80px;bottom:-60px;transform:rotate(-4deg);z-index:0}
+  #progress{position:absolute;left:0;bottom:0;height:8px;background:var(--red);z-index:70;box-shadow:0 0 24px var(--red)}
+  .hl{color:var(--red);text-shadow:0 0 50px var(--red-glow),4px 4px 0 rgba(0,0,0,.5)}
+  .pill{font-family:var(--mono);font-size:30px;letter-spacing:.28em;text-transform:uppercase;
+    border:2px solid rgba(227,28,18,.55);padding:14px 30px;color:var(--text);background:rgba(227,28,18,.08)}
+  .kicker{font-family:var(--mono);font-size:34px;letter-spacing:.3em;text-transform:uppercase;color:var(--sub)}
+
+  /* S1 logo */
+  #logo{font-family:var(--display);text-transform:uppercase;line-height:.86;text-align:center}
+  #logo .l1{font-size:300px;letter-spacing:.02em}
+  #logo .l2{font-size:250px;letter-spacing:.04em}
+  /* S2 version */
+  #ver{font-family:var(--display);font-size:420px;line-height:1;letter-spacing:-.01em;position:relative}
+  #ver span{display:inline-block}
+  .ghost{position:absolute;inset:0;mix-blend-mode:screen}
+  /* S3 gameplay */
+  .card{width:900px;border:2px solid rgba(227,28,18,.3);background:rgba(10,6,6,.85);padding:56px 50px;position:relative}
+  .card::before{content:'';position:absolute;left:0;top:0;width:100%;height:4px;background:linear-gradient(90deg,transparent,var(--red),transparent)}
+  .tiles{display:flex;flex-wrap:wrap;gap:18px;justify-content:center}
+  .tile{width:180px;height:110px;border:2px solid rgba(242,233,228,.14);display:flex;align-items:center;justify-content:center;
+    font-family:var(--display);font-size:52px;letter-spacing:.04em;text-transform:lowercase;background:rgba(255,255,255,.02)}
+  .tile.on{border-color:var(--red);background:rgba(227,28,18,.12);box-shadow:0 0 40px rgba(227,28,18,.25)}
+  .guess{margin-top:44px;height:110px;border:2px solid rgba(242,233,228,.2);display:flex;align-items:center;padding:0 34px;
+    font-family:var(--mono);font-size:42px;letter-spacing:.06em;position:relative}
+  .guess .caret{display:inline-block;width:22px;height:50px;background:var(--red);margin-left:6px}
+  .ok{position:absolute;right:30px;font-family:var(--display);font-size:64px;color:var(--ok);text-shadow:0 0 30px rgba(79,200,90,.6)}
+  .meta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:28px;letter-spacing:.16em;text-transform:uppercase;color:var(--sub);margin-bottom:40px}
+  .big-h{font-family:var(--display);font-size:150px;line-height:.9;text-transform:uppercase;text-align:center}
+  /* S4 audio */
+  #wave{display:flex;align-items:center;gap:12px;height:520px}
+  #wave i{display:block;width:26px;background:var(--red);box-shadow:0 0 22px rgba(227,28,18,.55)}
+  .play{width:220px;height:220px;border-radius:50%;border:4px solid var(--red);display:flex;align-items:center;justify-content:center;box-shadow:0 0 70px rgba(227,28,18,.35)}
+  .play::after{content:'';border-left:72px solid var(--text);border-top:44px solid transparent;border-bottom:44px solid transparent;margin-left:18px}
+  /* S5 ranked */
+  #ring{width:520px;height:520px;position:relative}
+  #ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+  #ringnum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:230px}
+  .chips{display:flex;gap:20px}
+  .chip{font-family:var(--mono);font-size:32px;letter-spacing:.14em;text-transform:uppercase;padding:18px 26px;border:2px solid rgba(227,28,18,.5)}
+  .chip.sel{background:var(--red);color:#fff;border-color:var(--red)}
+  .lb{width:860px}
+  .row{display:flex;align-items:center;height:96px;border-bottom:1px solid rgba(255,255,255,.08);font-family:var(--mono);font-size:36px;letter-spacing:.06em}
+  .row .pos{width:110px;font-family:var(--display);font-size:54px;color:var(--red)}
+  .row .nm{flex:1}
+  .row .sc{font-family:var(--display);font-size:54px}
+  /* S6 flashes */
+  #fw{font-family:var(--display);font-size:180px;text-transform:uppercase;line-height:1;text-align:center}
+  /* S7 end */
+  #cta{font-family:var(--display);font-size:96px;letter-spacing:.06em;text-transform:uppercase;background:var(--red);color:#fff;padding:26px 64px;box-shadow:0 0 90px rgba(227,28,18,.5)}
+  #url{font-family:var(--mono);font-size:58px;letter-spacing:.12em}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bgword">COTSO</div>
+
+  <section class="scene" id="s1">
+    <div class="pill" id="s1pill">zgadnij nute otsika</div>
+    <div style="height:70px"></div>
+    <div id="logo"><div class="l1">C<span class="hl">otso</span></div><div class="l2">za nuta</div></div>
+  </section>
+
+  <section class="scene" id="s2">
+    <div class="kicker" id="s2k">wielki update</div>
+    <div style="height:30px"></div>
+    <div id="ver">
+      <div class="ghost" id="vg1" style="color:#ff0040">2.0.0</div>
+      <div class="ghost" id="vg2" style="color:#00e5ff">2.0.0</div>
+      <div id="vmain"><span>2</span><span class="hl">.</span><span>0</span><span class="hl">.</span><span>0</span></div>
+    </div>
+    <div style="height:30px"></div>
+    <div class="big-h" id="s2sub" style="font-size:120px">już <span class="hl">jest</span></div>
+  </section>
+
+  <section class="scene" id="s3">
+    <div class="big-h" id="s3h">jedno <span class="hl">słowo</span>.<br>jeden numer.</div>
+    <div style="height:80px"></div>
+    <div class="card" id="s3card">
+      <div class="meta"><span>dzienny · #312</span><span id="s3pts">pkt 1000</span></div>
+      <div class="tiles" id="tiles"></div>
+      <div class="guess" id="guess"><span id="gtext"></span><span class="caret" id="caret"></span><span class="ok" id="gok">✓ TRAFIONY</span></div>
+    </div>
+  </section>
+
+  <section class="scene" id="s4">
+    <div class="pill" id="s4pill">nowość</div>
+    <div style="height:40px"></div>
+    <div class="big-h" id="s4h">tryb <span class="hl">audio</span></div>
+    <div style="height:30px"></div>
+    <div class="kicker" id="s4k" style="font-size:36px">zgadnij po kilku sekundach bitu</div>
+    <div style="height:60px"></div>
+    <div id="wave"></div>
+    <div style="height:60px"></div>
+    <div class="play" id="play"></div>
+  </section>
+
+  <section class="scene" id="s5">
+    <div class="pill" id="s5pill">nowość</div>
+    <div style="height:40px"></div>
+    <div class="big-h" id="s5h" style="font-size:128px">tryb <span class="hl">rankingowy</span></div>
+    <div style="height:50px"></div>
+    <div class="chips" id="chips"><span class="chip sel">sprint 60s</span><span class="chip">sprint 180s</span><span class="chip">survival</span></div>
+    <div style="height:60px"></div>
+    <div id="ring">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="5"/>
+        <circle id="arc" cx="50" cy="50" r="44" fill="none" stroke="#e31c12" stroke-width="5" stroke-linecap="butt" stroke-dasharray="276.46" stroke-dashoffset="0" style="filter:drop-shadow(0 0 3px #e31c12)"/></svg>
+      <div id="ringnum">60</div>
+    </div>
+    <div style="height:60px"></div>
+    <div class="lb" id="lb">
+      <div class="row"><span class="pos">01</span><span class="nm">ty?</span><span class="sc">—</span></div>
+      <div class="row"><span class="pos">02</span><span class="nm">walcz o top</span><span class="sc">—</span></div>
+      <div class="row"><span class="pos">03</span><span class="nm">leaderboard live</span><span class="sc">—</span></div>
+    </div>
+  </section>
+
+  <section class="scene" id="s6">
+    <div class="kicker" id="s6k">a do tego</div>
+    <div style="height:40px"></div>
+    <div id="fw"></div>
+  </section>
+
+  <section class="scene" id="s7">
+    <div id="logo2" style="font-family:var(--display);text-transform:uppercase;line-height:.86;text-align:center">
+      <div style="font-size:220px">C<span class="hl">otso</span></div><div style="font-size:184px;letter-spacing:.04em">za nuta</div>
+    </div>
+    <div style="height:50px"></div>
+    <div class="pill" id="s7ver" style="font-size:40px">wersja 2.0.0</div>
+    <div style="height:110px"></div>
+    <div id="cta">zagraj teraz</div>
+    <div style="height:70px"></div>
+    <div id="url">cotsozanuta<span class="hl">.pl</span></div>
+  </section>
+
+  <div id="scan"></div><div id="vignette"></div><div id="grain"></div>
+  <div id="redflash"></div><div id="flash"></div><div id="progress"></div>
+</div>
+
+<script>
+const DURATION = 24;
+const WORDS = ['nocą','miasto','bit','znowu','ja','wiesz','tu','dym'];
+const tilesEl = document.getElementById('tiles');
+WORDS.forEach(()=>{const d=document.createElement('div');d.className='tile';tilesEl.appendChild(d)});
+const waveEl = document.getElementById('wave');
+const NB=26; for(let i=0;i<NB;i++){waveEl.appendChild(document.createElement('i'))}
+const FW = [['daily',''],['endless',''],['kalendarz','hl'],['statystyki',''],['dyskografia','hl']];
+
+const $=id=>document.getElementById(id);
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const seg=(t,a,b)=>clamp((t-a)/(b-a));
+const eOut=x=>1-Math.pow(1-x,3);
+const eIn=x=>x*x*x;
+const eBack=x=>{const c=1.9;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const rnd=s=>{const x=Math.sin(s*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const BEAT=0.5;
+
+function sceneVis(el,t,a,b,fin=.15,fout=.15){
+  const v = t<a||t>b ? 0 : Math.min(seg(t,a,a+fin), 1-seg(t,b-fout,b));
+  el.style.opacity=v; return v;
+}
+function pop(el,t,start,dur=.35,from=1.6,dy=0){
+  const p=seg(t,start,start+dur);
+  el.style.opacity=p>0?Math.min(1,p*3):0;
+  el.style.transform=`translateY(${(1-eOut(p))*dy}px) scale(${from+(1-from)*eOut(p)})`;
+}
+
+function render(t){
+  // global
+  const beatPhase=(t%BEAT)/BEAT;
+  const pulse=Math.exp(-beatPhase*6);
+  $('progress').style.width=(t/DURATION*100)+'%';
+  $('grain').style.transform=`translate(${(rnd(Math.floor(t*24))-.5)*120}px,${(rnd(Math.floor(t*24)+9)-.5)*120}px)`;
+  const shake=(t>3&&t<3.4)||(t>20&&t<20.3) ? 18*(1-seg(t%1,0,.4)) : 0;
+  $('stage').style.transform=`translate(${(rnd(t*60)-.5)*shake}px,${(rnd(t*60+3)-.5)*shake}px)`;
+  // flashes on cuts
+  const cuts=[3,5.5,10,13.5,17.5,20];
+  let f=0; cuts.forEach(c=>{if(t>=c&&t<c+.25)f=Math.max(f,1-seg(t,c,c+.25))});
+  $('flash').style.opacity=f*.55;
+  $('redflash').style.opacity=pulse*.06;
+  $('bgword').style.transform=`rotate(-4deg) translateX(${-t*14}px)`;
+  $('bgword').textContent = t<10?'COTSO':t<13.5?'AUDIO':t<17.5?'RANK':'2.0';
+
+  // S1 logo 0-3
+  if(sceneVis($('s1'),t,0,3,.05,.1)){
+    pop($('s1pill'),t,.3,.4,.6,40);
+    const p=seg(t,.9,1.3);
+    const g = t>.9&&t<1.6 ? (rnd(Math.floor(t*30))-.5)*40*(1-seg(t,.9,1.6)) : 0;
+    $('logo').style.opacity=p>0?1:0;
+    $('logo').style.transform=`scale(${2.4-1.4*eOut(p)+ (t>1.3?(t-1.3)*.04:0)}) translateX(${g}px)`;
+    $('logo').style.filter=`blur(${(1-p)*14}px)`;
+  }
+  // S2 version 3-5.5
+  if(sceneVis($('s2'),t,3,5.5,.02,.12)){
+    pop($('s2k'),t,3.05,.3,.5,0);
+    const spans=$('vmain').children;
+    for(let i=0;i<spans.length;i++){
+      const p=seg(t,3.1+i*.09,3.38+i*.09);
+      spans[i].style.opacity=p>0?1:0;
+      spans[i].style.transform=`translateY(${(1-eBack(p))*-260}px) scale(${1+(1-p)*.6})`;
+    }
+    const gl=Math.max(pulse*.6, t>4.4&&t<4.7?1:0);
+    $('vg1').style.transform=`translate(${-gl*16}px,${gl*4}px)`; $('vg1').style.opacity=gl*.7;
+    $('vg2').style.transform=`translate(${gl*16}px,${-gl*4}px)`; $('vg2').style.opacity=gl*.7;
+    $('ver').style.transform=`scale(${1+pulse*.025})`;
+    pop($('s2sub'),t,4.0,.35,2.2,0);
+  }
+  // S3 gameplay 5.5-10
+  if(sceneVis($('s3'),t,5.5,10,.15,.15)){
+    pop($('s3h'),t,5.55,.4,1.4,0);
+    const cp=seg(t,5.9,6.4); $('s3card').style.opacity=cp; $('s3card').style.transform=`translateY(${(1-eOut(cp))*120}px)`;
+    const tiles=tilesEl.children;
+    const reveal=[6.5,7.0,7.5];
+    const idx=[3,0,6];
+    for(let i=0;i<tiles.length;i++){tiles[i].className='tile';tiles[i].textContent='';tiles[i].style.transform=''}
+    reveal.forEach((r,k)=>{ if(t>=r){const el=tiles[idx[k]];el.className='tile on';el.textContent=WORDS[idx[k]];
+      const p=seg(t,r,r+.25); el.style.transform=`rotateX(${(1-eOut(p))*90}deg) scale(${1+(1-p)*.15})`;}});
+    const nRev=reveal.filter(r=>t>=r).length;
+    $('s3pts').textContent='pkt '+[1000,1000,850,700][nRev];
+    const typed='odgadnięty numer';
+    const tp=seg(t,7.9,8.9); $('gtext').textContent=typed.slice(0,Math.floor(tp*typed.length));
+    $('caret').style.opacity = (Math.floor(t*4)%2===0 || (tp>0&&tp<1)) ? 1 : 0;
+    const okp=seg(t,9.0,9.25);
+    $('gok').style.opacity=okp; $('gok').style.transform=`scale(${1.8-.8*eOut(okp)})`;
+    $('guess').style.borderColor = okp>0 ? 'var(--ok)' : 'rgba(242,233,228,.2)';
+    $('guess').style.boxShadow = okp>0 ? `0 0 ${60*okp}px rgba(79,200,90,.35)` : 'none';
+    if(okp>0) $('caret').style.opacity=0;
+  }
+  // S4 audio 10-13.5
+  if(sceneVis($('s4'),t,10,13.5,.1,.15)){
+    pop($('s4pill'),t,10.05,.3,.5,0);
+    pop($('s4h'),t,10.15,.35,1.8,0);
+    pop($('s4k'),t,10.5,.35,1,30);
+    const bars=waveEl.children; const on=seg(t,10.6,11.1);
+    for(let i=0;i<NB;i++){
+      const c=Math.abs(i-(NB-1)/2)/(NB/2);
+      const h = 40 + on*(1-c*.55)*( 160 + 300*pulse*(.4+.6*rnd(i+Math.floor(t/BEAT)*31)) + 60*Math.sin(t*9+i*.7) );
+      bars[i].style.height=Math.max(20,h)+'px';
+      bars[i].style.opacity=.35+.65*on;
+    }
+    const pp=seg(t,11,11.35); $('play').style.opacity=pp; $('play').style.transform=`scale(${(.4+.6*eBack(pp))*(1+pulse*.06)})`;
+  }
+  // S5 ranked 13.5-17.5
+  if(sceneVis($('s5'),t,13.5,17.5,.1,.15)){
+    pop($('s5pill'),t,13.55,.3,.5,0);
+    pop($('s5h'),t,13.65,.35,1.8,0);
+    const chips=$('chips').children; const sel=t<15.2?0:t<15.8?1:t<16.4?2:0;
+    for(let i=0;i<3;i++){pop(chips[i],t,14.0+i*.12,.3,.6,20); chips[i].className='chip'+(i===sel?' sel':'')}
+    const rp=seg(t,14.3,14.7); $('ring').style.opacity=rp; $('ring').style.transform=`scale(${.6+.4*eBack(rp)})`;
+    // count 60 -> ~3 quickly
+    const cnt=seg(t,14.5,17.2);
+    const secs=Math.max(0,Math.round(60*(1-eIn(cnt)*.95)));
+    $('ringnum').textContent=secs;
+    $('ringnum').style.color = secs<=10 ? 'var(--red)' : 'var(--text)';
+    $('arc').setAttribute('stroke-dashoffset', (276.46*(1-secs/60)).toFixed(2));
+    const rows=$('lb').children;
+    for(let i=0;i<rows.length;i++){const p=seg(t,15+i*.18,15.4+i*.18);rows[i].style.opacity=p;rows[i].style.transform=`translateX(${(1-eOut(p))*(i%2?-300:300)}px)`;}
+  }
+  // S6 flash words 17.5-20
+  if(sceneVis($('s6'),t,17.5,20,.02,.05)){
+    pop($('s6k'),t,17.5,.2,.6,0);
+    const i=Math.min(FW.length-1,Math.floor((t-17.5)/BEAT));
+    const lp=((t-17.5)%BEAT)/BEAT;
+    $('fw').innerHTML = FW[i][1] ? `<span class="hl">${FW[i][0]}</span>` : FW[i][0];
+    $('fw').style.transform=`scale(${1.35-.35*eOut(clamp(lp*3))}) rotate(${(i%2?2:-2)}deg)`;
+    $('fw').style.letterSpacing = (0.02+lp*.05)+'em';
+  }
+  // S7 end 20-24
+  if(sceneVis($('s7'),t,20,24,.02,.35)){
+    const p=seg(t,20,20.35);
+    $('logo2').style.transform=`scale(${1.8-.8*eOut(p)})`; $('logo2').style.filter=`blur(${(1-p)*10}px)`;
+    pop($('s7ver'),t,20.5,.3,.5,0);
+    pop($('cta'),t,21,.4,1.6,0);
+    if(t>21.4) $('cta').style.transform=`scale(${1+pulse*.05})`;
+    pop($('url'),t,21.5,.4,1,40);
+  }
+}
+window.render=render; window.DURATION=DURATION;
+if(!navigator.webdriver){ // live preview in a browser
+  const t0=performance.now(); const loop=()=>{render(((performance.now()-t0)/1000)%DURATION);requestAnimationFrame(loop)}; loop();
+}
+</script>
+</body>
+</html>

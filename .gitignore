@@ -13,4 +13,5 @@ db/audio/
 db/audio-failures.json
 
 
-.claude/
+.claude/promo/*.mp4
+promo/*.wav
