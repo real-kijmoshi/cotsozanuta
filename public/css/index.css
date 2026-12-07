@@ -2186,3 +2186,38 @@
     #next-btn.auto::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--red);transform-origin:left;animation:fxFill 3.4s linear both}
     @keyframes fxFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
     @media(prefers-reduced-motion:reduce){.fx-stamp,.fx-pop{display:none!important}}
+    /* ─── FX: impact, danger, waveform, word decode ───────── */
+    .fx-layer{position:fixed;inset:0;z-index:8999;pointer-events:none;overflow:hidden}
+    .fx-flash{position:absolute;inset:0;animation:fxFlash .6s ease-out forwards}
+    .fx-flash.win{background:radial-gradient(ellipse 70% 60% at 50% 42%,rgba(79,200,90,.16),transparent 70%),radial-gradient(ellipse at center,transparent 55%,rgba(79,200,90,.22) 100%)}
+    .fx-flash.gold{background:radial-gradient(ellipse 70% 60% at 50% 42%,rgba(255,210,90,.2),transparent 70%),radial-gradient(ellipse at center,transparent 50%,rgba(255,200,60,.28) 100%)}
+    .fx-flash.miss{background:radial-gradient(ellipse at center,transparent 50%,rgba(227,28,18,.3) 100%);animation-duration:.45s}
+    @keyframes fxFlash{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+    .fx-ring{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:3px solid rgba(79,200,90,.85);
+      box-shadow:0 0 24px rgba(79,200,90,.5),inset 0 0 18px rgba(79,200,90,.35);animation:fxRing .75s cubic-bezier(.1,.7,.3,1) both}
+    .fx-ring.gold{border-color:rgba(255,210,90,.95);box-shadow:0 0 30px rgba(255,200,60,.6),inset 0 0 20px rgba(255,200,60,.4)}
+    @keyframes fxRing{0%{transform:scale(.3);opacity:1}100%{transform:scale(14);opacity:0;border-width:1px}}
+    /* last seconds: a red edge that thumps once per second, harder near zero */
+    .fx-layer::after{content:'';position:absolute;inset:0;opacity:0;transition:opacity .4s;
+      background:radial-gradient(ellipse at center,transparent 45%,rgba(227,28,18,.38) 100%)}
+    .fx-layer.danger::after{opacity:calc(var(--fx-danger,.4) * .55)}
+    .fx-layer.danger.beat::after{animation:fxBeat .5s ease-out}
+    @keyframes fxBeat{0%{opacity:var(--fx-danger,.4)}15%{opacity:calc(var(--fx-danger,.4) + .25)}100%{opacity:calc(var(--fx-danger,.4) * .55)}}
+    #ranked-timer.warn{display:inline-block;animation:fxTimer 1s ease-out infinite}
+    @keyframes fxTimer{0%{transform:scale(1.18)}30%{transform:scale(1)}}
+    /* the word lands with weight */
+    #current-word.word-anim{animation:fxWordIn .34s cubic-bezier(.2,1.4,.4,1) both}
+    @keyframes fxWordIn{0%{opacity:0;transform:translateY(10px) scale(1.12);filter:blur(4px)}60%{opacity:1;filter:none}100%{transform:none}}
+    #reveal-btn.kick{animation:fxKick .28s cubic-bezier(.2,1.6,.4,1)}
+    @keyframes fxKick{0%{transform:scale(.9)}100%{transform:none}}
+    /* audio round: a waveform you watch fill up */
+    #fx-wave{display:block;width:min(580px,88%);height:64px;margin-bottom:-18px}
+    #audio-play-btn.playing{animation:fxPulse 1.33s ease-out infinite}
+    @keyframes fxPulse{0%{box-shadow:inset 0 0 0 1px rgba(227,28,18,.55),0 0 0 0 rgba(227,28,18,.45)}70%,100%{box-shadow:inset 0 0 0 1px rgba(227,28,18,.55),0 0 0 14px rgba(227,28,18,0)}}
+    .audio-seg.current{animation:fxSeg .45s cubic-bezier(.2,1.5,.4,1)}
+    @keyframes fxSeg{0%{transform:scaleY(1.9);background:rgba(255,80,60,.9)}100%{transform:none}}
+    /* ranked end: the score rolls up; a new record gets a ribbon */
+    .re-big-score.record{color:#ffd25a;text-shadow:0 0 28px rgba(255,200,60,.45)}
+    .re-pb{display:inline-block;margin-top:10px;font-family:var(--mono);font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--sub)}
+    .re-pb.new{color:#0a0606;background:#ffd25a;padding:4px 10px 3px;transform:rotate(-2deg);animation:fxSlam .5s cubic-bezier(.2,1.6,.4,1)}
+    @media(prefers-reduced-motion:reduce){.fx-layer{display:none}#fx-wave{margin-bottom:0}}

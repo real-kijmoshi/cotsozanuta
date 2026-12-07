@@ -187,7 +187,8 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     historyEl.scrollTop=historyEl.scrollHeight
     currentEl.classList.remove('word-anim')
     void currentEl.offsetWidth
-    currentEl.textContent=batch.join(' ')
+    const txt=batch.join(' ')
+    if(window.CZSFX)CZSFX.decode(currentEl,txt);else currentEl.textContent=txt
     currentEl.classList.add('word-anim')
   }
   async function fetchWord(){
@@ -267,12 +268,18 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   const audioEl=document.getElementById('audio-player')
   let _audioReady=false
   const AUDIO_TOTAL_MS=AUDIO_SNIPPETS[AUDIO_SNIPPETS.length-1]
+  // Waveform above the timeline: unlocked part lit, played part red, bouncing while it plays.
+  const waveFx=window.CZSFX?CZSFX.wave(document.getElementById('fx-wave'),()=>({
+    pos:audioEl.currentTime*1000,limit:AUDIO_SNIPPETS[audioSnippetIdx],total:AUDIO_TOTAL_MS,
+    playing:!audioEl.paused,solved,seed:songId||rankedRoundId||dailyDate.toDateString()
+  })):{wake(){}}
   function setAudioPlayingUI(playing){
     const btn=document.getElementById('audio-play-btn')
     const icon=document.getElementById('audio-play-icon')
     const label=document.getElementById('audio-play-label')
     if(!btn)return
     btn.classList.toggle('playing',playing)
+    waveFx.wake()
     btn.setAttribute('aria-label',playing?'odtwarzanie fragmentu':'odtwórz fragment')
     if(icon)icon.innerHTML=playing?'<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>'
     if(label)label.textContent=playing?'Gra…':'Zagraj'
@@ -293,6 +300,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       seg.classList.toggle('unlocked',i<=audioSnippetIdx)
       seg.classList.toggle('current',i===audioSnippetIdx&&!solved)
     })
+    waveFx.wake(900)
   }
   function setAudioPlayhead(pos){
     const ph=document.getElementById('audio-playhead')
@@ -327,7 +335,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     audioSnippetIdx=0;audioLimitMs=AUDIO_SNIPPETS[0];audioContinueFromPrev=false
     stopAudioPoll()
     buildAudioSegments();refreshAudioSegments()
-    updateAudioLabel();setAudioPlayhead(0);setAudioPlayingUI(false)
+    updateAudioLabel();setAudioPlayhead(0);setAudioPlayingUI(false);waveFx.wake(2000)
     revealBtn.textContent='+ dźwięk'
     _audioReady=false
     if(!previewUrl){audioEl.removeAttribute('src');audioEl.load();setFeedback('audio niedostępne','info');return}
@@ -746,12 +754,14 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     if(revealCount<HINT_WORDS_NEEDED)return
     if(hintsUnlocked)return
     hintsUnlocked=true
+    FX.sfx.swoosh()
     document.getElementById('hint-tags').classList.remove('hidden')
     document.getElementById('hint-lock').textContent=''
     document.getElementById('hint-lock').classList.remove('ready')
   })
   revealBtn.addEventListener('click',async()=>{
     if(solved||guessPending||revealBtn.dataset.busy)return
+    FX.kick(revealBtn,'kick')
     if(currentIsAudio){extendAudioSnippet();return}
     if(activeMode==='daily'){if(revealBtn.dataset.busy)return;revealBtn.dataset.busy='1';try{await dailyReveal()}finally{delete revealBtn.dataset.busy}return}
     let added=0
@@ -842,7 +852,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     const items=acList.classList.contains('show')?acList.querySelectorAll('li[data-id]'):[]
     if(e.key==='ArrowDown'){e.preventDefault();acFocused=Math.min(acFocused+1,items.length-1);items.forEach((el,i)=>{el.classList.toggle('focused',i===acFocused);el.setAttribute('aria-selected',String(i===acFocused))});if(items[acFocused]){input.setAttribute('aria-activedescendant',items[acFocused].id);items[acFocused].scrollIntoView({block:'nearest'})}else input.removeAttribute('aria-activedescendant')}
     else if(e.key==='ArrowUp'){e.preventDefault();acFocused=Math.max(acFocused-1,-1);items.forEach((el,i)=>{el.classList.toggle('focused',i===acFocused);el.setAttribute('aria-selected',String(i===acFocused))});if(items[acFocused]){input.setAttribute('aria-activedescendant',items[acFocused].id);items[acFocused].scrollIntoView({block:'nearest'})}else input.removeAttribute('aria-activedescendant')}
-    else if(e.key==='Enter'){e.preventDefault();const t=acFocused>=0?items[acFocused]:items[0];if(t)selectSong(t.dataset.id,t.dataset.title)}
+    else if(e.key==='Enter'){e.preventDefault();const t=acFocused>=0?items[acFocused]:items[0];if(t)selectSong(t.dataset.id,t.dataset.title);else if(!input.value.trim()&&!solved&&!revealBtn.disabled)revealBtn.click()}
     else if(e.key==='Escape'){clearSuggestions();input.blur()}
   })
   input.addEventListener('blur',()=>{acSeq++;acController?.abort();clearTimeout(acTimer);acBlurTimer=setTimeout(clearSuggestions,180)})
@@ -851,6 +861,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   function wrongGuess(msg,noExtend){
     if(window.CZS&&CZS.buzz)CZS.buzz(35)
     FX.sfx.miss();if(activeMode==='ranked')rankedCombo=0
+    FX.impact(null,'miss');FX.jolt(document.getElementById(currentIsAudio?'audio-block':'lyric-block'),6)
     setFeedback(msg||'nie to \u2014 spróbuj ponownie','wrong')
     input.value='';input.classList.add('shake')
     setTimeout(()=>input.classList.remove('shake'),280)
@@ -920,7 +931,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   // Every correct answer lands with a sound, a buzz and a stamp that says how
   // fast it was. Endless keeps a streak (best per type is remembered) and
   // climbs one note per hit; ranked counts a combo and pops +1 on the score.
-  const FX=window.CZSFX||{sfx:new Proxy({},{get:()=>()=>{}}),stamp(){},pop(){},kick(){},buzz(){}}
+  const FX=window.CZSFX||{sfx:new Proxy({},{get:()=>()=>{}}),stamp(){},pop(){},kick(){},buzz(){},impact(){},jolt(){},danger(){},count:(el,v,ms,f)=>{if(el)el.innerHTML=f?f(v):v;return Promise.resolve()}}
   const bestKey=()=>'czs_best_streak_'+(gameType==='audio'?'audio':'tekst')
   const bestStreak=()=>Number(localStorage.getItem(bestKey()))||0
   function solvedIn(){
@@ -935,6 +946,10 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   }
   function celebrateHit(){
     const how=solvedIn()
+    const at=currentIsAudio?document.getElementById('audio-play-btn'):currentEl
+    const next=endlessStreak+1
+    const big=activeMode==='ranked'?rankedCombo>=2:activeMode==='endless'?(next>bestStreak()&&next>=3)||next===3||next===5||next%10===0:true
+    FX.impact(at,big?'gold':'win')
     if(activeMode==='ranked'){
       rankedCombo++
       FX.sfx.hit(Math.min(rankedCombo-1,9));FX.buzz(18)
@@ -1034,12 +1049,16 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       rankedTimerEl.textContent=fmtTimer(rankedSecondsLeft)
       const warnAt=meta.kind==='survival'?5:10
       rankedTimerEl.classList.toggle('warn',rankedSecondsLeft<=warnAt)
-      if(rankedSecondsLeft!==lastTickSec){lastTickSec=rankedSecondsLeft;if(rankedSecondsLeft>0&&rankedSecondsLeft<=warnAt&&!document.hidden)FX.sfx.tick(rankedSecondsLeft<=3)}
+      if(rankedSecondsLeft!==lastTickSec){
+        lastTickSec=rankedSecondsLeft
+        if(rankedSecondsLeft>0&&rankedSecondsLeft<=warnAt&&!document.hidden){FX.sfx.tick(rankedSecondsLeft<=3);FX.danger(rankedSecondsLeft+(10-warnAt))}
+        else FX.danger(0)
+      }
       if(rankedSecondsLeft<=0&&!guessPending)endRankedRound()
     }
     rankedTimer=setInterval(tick,200);tick()
   }
-  function stopRankedTimer(){clearInterval(rankedTimer);rankedActive=false;rankedLoadSeq++;rankedBar.classList.remove('show')}
+  function stopRankedTimer(){clearInterval(rankedTimer);FX.danger(0);rankedActive=false;rankedLoadSeq++;rankedBar.classList.remove('show')}
   let rankedChallenge=null,rankedChallengeInfo=null
   const reNameRow=document.getElementById('re-name-row'),reAcctRow=document.getElementById('re-acct-row'),reMsg=document.getElementById('re-msg')
   const reChBtn=document.getElementById('re-ch-btn'),reChLink=document.getElementById('re-ch-link'),reChUrl=document.getElementById('re-ch-url'),reVs=document.getElementById('re-vs')
@@ -1047,11 +1066,11 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   function guestName(){return reNameInput.value.trim()||localStorage.getItem('czs_last_username')||''}
   async function endRankedRound(){
     if(!rankedActive)return
-    rankedActive=false;clearInterval(rankedTimer);rankedBar.classList.remove('show')
+    rankedActive=false;clearInterval(rankedTimer);rankedBar.classList.remove('show');FX.danger(0)
     recordGameResult('giveup',revealCount)
     const meta=RANKED_META[rankedMode]
     reEyebrow.textContent=(rankedChallenge?'wyzwanie':'rankingowy')+' · '+meta.label+' · '+(meta.kind==='survival'?'koniec gry':'koniec czasu')
-    reFinalScore.innerHTML=rankedScore+'<span>'+rankedScoreNoun(rankedScore)+'</span>'
+    rollFinalScore(rankedScore)
     reNameInput.value=localStorage.getItem('czs_last_username')||'';reSubmitBtn.disabled=false
     reMsg.textContent='';reAcctRow.classList.remove('show');reAcctRow.innerHTML=''
     reChLink.classList.remove('show');reChBtn.disabled=false;reChBtn.style.display=''
@@ -1079,6 +1098,25 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       })
       reNameInput.focus()
     }
+  }
+  // The final score counts up; beating your own best for this mode gets a ribbon.
+  let rollToken=0
+  function rollFinalScore(score){
+    const token=++rollToken,key='czs_pb_'+rankedMode+'_'+(gameType==='audio'?'audio':'tekst')
+    const prev=Number(localStorage.getItem(key))||0,record=score>prev&&score>0
+    if(record)localStorage.setItem(key,String(score))
+    let pb=document.getElementById('re-pb')
+    if(!pb){pb=document.createElement('div');pb.id='re-pb';reFinalScore.after(pb)}
+    pb.className='re-pb';pb.textContent='';reFinalScore.classList.remove('record')
+    const fmt=v=>v+'<span>'+rankedScoreNoun(v)+'</span>'
+    FX.count(reFinalScore,score,null,v=>token===rollToken?fmt(v):reFinalScore.innerHTML).then(()=>{
+      if(token!==rollToken)return
+      reFinalScore.innerHTML=fmt(score)
+      if(record){
+        reFinalScore.classList.add('record');pb.className='re-pb new';pb.textContent=prev?'nowy rekord · było '+prev:'pierwszy rekord'
+        FX.sfx.record();FX.buzz([12,40,12,40,30]);FX.impact(reFinalScore,'gold')
+      }else if(prev)pb.textContent='twój rekord: '+prev
+    })
   }
   async function loadLeaderboard(highlightScore,mode,gt){
     const m=mode||rankedMode

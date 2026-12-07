@@ -1,3 +1,6 @@
+> ## ⛔ NIE MERGOWAĆ — DO NOT MERGE
+> Ta gałąź to eksperyment. Nie mergować jej z niczym (main, beta-*, inne gałęzie), nie otwierać z niej PR-ów. Szczegóły: [DO_NOT_MERGE.md](DO_NOT_MERGE.md).
+
 # Cotsozanuta
 
 A lyrics-based word-guessing game built around [Otsochodzi](https://genius.com/artists/Otsochodzi). A single word from a song is revealed — guess the track title. The fewer hints you need, the higher your score.
