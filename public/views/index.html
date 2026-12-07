@@ -2514,14 +2514,32 @@
     revealedWords.push(w);wordIndex++
     renderWords();showState('game');input.focus()
   }
+  // Recently played songs (newest last) — sent to the server so endless rounds
+  // don't repeat the same tracks over and over.
+  const RECENT_MAX=40
+  function getRecentSongs(){
+    try{const a=JSON.parse(localStorage.getItem('recentSongs'));return Array.isArray(a)?a.filter(x=>/^\d+$/.test(String(x))).slice(-RECENT_MAX):[]}catch(e){return []}
+  }
+  function pushRecentSong(id){
+    if(id==null)return
+    const a=getRecentSongs().filter(x=>String(x)!==String(id));a.push(String(id))
+    try{localStorage.setItem('recentSongs',JSON.stringify(a.slice(-RECENT_MAX)))}catch(e){}
+  }
+  function endlessQuery(){
+    const q=[]
+    if(settings.albumMode==='albums'&&settings.selectedAlbums.length){
+      q.push('albums='+encodeURIComponent(settings.selectedAlbums.join(',')))
+    }
+    const recent=getRecentSongs()
+    if(recent.length)q.push('recent='+recent.join(','))
+    return q.length?'?'+q.join('&'):''
+  }
   async function loadEndless(){
     showState('loading');setFeedback('')
-    let endlessUrl='/api/game/endless'
-    if(settings.albumMode==='albums'&&settings.selectedAlbums.length){
-      endlessUrl+='?albums='+encodeURIComponent(settings.selectedAlbums.join(','))
-    }
+    const endlessUrl='/api/game/endless'+endlessQuery()
     const r=await fetch(endlessUrl),d=await r.json()
     if(d.error){showError(d.error);return}
+    pushRecentSong(d.songId)
     await startGame(d)
   }
   // ─── AUDIO MODE ───────────────────────────────────────────────
@@ -2634,14 +2652,12 @@
   async function loadAudioEndless(){
     stopAudio()
     showState('loading');setFeedback('')
-    let url='/api/game/audio/endless'
-    if(settings.albumMode==='albums'&&settings.selectedAlbums.length){
-      url+='?albums='+encodeURIComponent(settings.selectedAlbums.join(','))
-    }
+    const url='/api/game/audio/endless'+endlessQuery()
     let r,d
     try{r=await fetch(url,{headers:{'X-User-Id':userId||''}});d=await r.json()}
     catch(e){showError('Błąd serwera. Spróbuj ponownie.');return}
     if(!r.ok||d.error){showError(d.error||'Brak piosenek z audio. Spróbuj ponownie.');return}
+    pushRecentSong(d.songId)
     await startGame(d)
   }
   // ─── DAILY PERSISTENCE ────────────────────────────────────────

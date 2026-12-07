@@ -2,7 +2,7 @@ const express = require("express");
 const genius = require("../../utils/genius");
 const db = require("../../utils/db");
 const state = require("../state");
-const { pickSong, autoPickDaily } = require("../songPicker");
+const { pickSong, autoPickDaily, parseRecentParam } = require("../songPicker");
 const { getCountry } = require("../geo");
 const { rankedSessions } = require("../rankedSessions");
 const { rankedSongLimiter } = require("../rateLimiters");
@@ -26,6 +26,7 @@ router.get("/endless", rankedSongLimiter, async (req, res) => {
         const picked = await pickSong(state.otsochodziId, {
             albumsParam,
             usedSongs: rankedSession ? rankedSession.usedSongs : null,
+            recentSongs: !rankedSession ? parseRecentParam(req.query.recent) : null,
             requireAudio: wantAudio,
         });
         if (!picked) return res.status(wantAudio ? 404 : 500).json({ error: wantAudio ? "Brak piosenek z audio" : "Could not find a song with lyrics" });
@@ -73,7 +74,8 @@ router.get("/audio/endless", rankedSongLimiter, async (req, res) => {
     if (!state.otsochodziId) return res.status(503).json({ error: "Server is initializing, try again shortly" });
     try {
         const albumsParam = String(req.query.albums || '').trim();
-        const picked = await pickSong(state.otsochodziId, { albumsParam, requireAudio: true });
+        const recentSongs = parseRecentParam(req.query.recent);
+        const picked = await pickSong(state.otsochodziId, { albumsParam, recentSongs, requireAudio: true });
         if (!picked) return res.status(404).json({ error: "Brak piosenek z audio" });
         const { song, moreSongInfo } = picked;
 
