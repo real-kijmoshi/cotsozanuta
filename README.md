@@ -1,6 +1,34 @@
+<div align="center">
+
 # Cotsozanuta
 
-A lyrics-based word-guessing game built around [Otsochodzi](https://genius.com/artists/Otsochodzi). A single word from a song is revealed — guess the track title. The fewer hints you need, the higher your score.
+**Znasz każdą nutę Otsika?** · *Know every Otsochodzi track?*
+
+A daily song-guessing game built around [Otsochodzi](https://genius.com/artists/Otsochodzi).
+One word of the lyrics — or a single second of the song — and you name the track.
+The less you need, the better your score.
+
+[**▶ Play at cotsozanuta.pl**](https://cotsozanuta.pl) · free, in the browser, no install
+
+<br>
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/tekst.jpg" width="200" alt="Text mode: lyrics revealed one word at a time"><br><sub><b>Text</b> · one word at a time</sub></td>
+    <td align="center"><img src="docs/screenshots/trafione.jpg" width="200" alt="Correct guess screen with confetti"><br><sub><b>Got it</b> · fewer words, more points</sub></td>
+    <td align="center"><img src="docs/screenshots/audio.jpg" width="200" alt="Audio mode: guess from a short snippet"><br><sub><b>Audio</b> · name it from a snippet</sub></td>
+    <td align="center"><img src="docs/screenshots/pojedynek.jpg" width="200" alt="Live 1 vs 1 duel"><br><sub><b>1 vs 1</b> · live duels</sub></td>
+  </tr>
+</table>
+
+</div>
+
+## How it plays
+
+1. A single word from an Otsochodzi song appears (or a short audio snippet plays).
+2. Type the title — autocomplete forgives typos and word order.
+3. Stuck? Reveal another word or a longer snippet. Every extra hint costs points.
+4. Come back tomorrow for a new Daily, climb the ranked seasons, or challenge a friend to a live duel.
 
 ## Game Modes
 
