@@ -1,7 +1,6 @@
 name: Live beta browser gameplay
 on:
-  push:
-    branches: ['audit/live-beta-20261207']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
