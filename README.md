@@ -12,14 +12,18 @@ The less you need, the better your score.
 
 <br>
 
+<img src="docs/screenshots/strona-glowna.jpg" width="820" alt="Cotsozanuta home page">
+
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/tekst.jpg" width="200" alt="Text mode: lyrics revealed one word at a time"><br><sub><b>Text</b> · one word at a time</sub></td>
-    <td align="center"><img src="docs/screenshots/trafione.jpg" width="200" alt="Correct guess screen with confetti"><br><sub><b>Got it</b> · fewer words, more points</sub></td>
-    <td align="center"><img src="docs/screenshots/audio.jpg" width="200" alt="Audio mode: guess from a short snippet"><br><sub><b>Audio</b> · name it from a snippet</sub></td>
-    <td align="center"><img src="docs/screenshots/pojedynek.jpg" width="200" alt="Live 1 vs 1 duel"><br><sub><b>1 vs 1</b> · live duels</sub></td>
+    <td align="center"><img src="docs/screenshots/tekst.jpg" width="200" alt="Daily in text mode: revealed words and the song-title autocomplete"><br><sub><b>Text</b> · one word at a time</sub></td>
+    <td align="center"><img src="docs/screenshots/trafione.jpg" width="200" alt="Correct guess: the answer revealed after 4 words"><br><sub><b>Got it</b> · fewer words, more points</sub></td>
+    <td align="center"><img src="docs/screenshots/audio.jpg" width="200" alt="Audio mode: a short snippet playing"><br><sub><b>Audio</b> · name it from a snippet</sub></td>
+    <td align="center"><img src="docs/screenshots/pojedynek.jpg" width="200" alt="1 vs 1 lobby"><br><sub><b>1 vs 1</b> · live duels</sub></td>
   </tr>
 </table>
+
+<sub>Screenshots from a local run with demo data.</sub>
 
 </div>
 
