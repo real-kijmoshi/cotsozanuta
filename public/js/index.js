@@ -45,6 +45,9 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   let acTimer=null,acController=null,acSeq=0,acBlurTimer=null
   const feedback=document.getElementById('feedback'),revealBtn=document.getElementById('reveal-btn')
   const giveupBtn=document.getElementById('giveup-btn'),answerReveal=document.getElementById('answer-reveal')
+  // Blurred cover behind the game screen while an answer is shown.
+  const backdrop=document.createElement('div');backdrop.id='reveal-backdrop';backdrop.setAttribute('aria-hidden','true')
+  document.body.prepend(backdrop)
   const settingsBtn=document.getElementById('settings-btn'),settingsPanel=document.getElementById('settings-panel')
   const rankedBar=document.getElementById('ranked-bar'),rankedTimerEl=document.getElementById('ranked-timer')
   const rankedScoreVal=document.getElementById('ranked-score-val'),rankedEnd=document.getElementById('ranked-end')
@@ -147,7 +150,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   function fmtLabel(d){return new Date(d+'T12:00:00Z').toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}
   function isHeader(w){return /^\[/.test(w)}
   function showState(s){
-    if(s!=='game')clearSuggestions()
+    if(s!=='game'){clearSuggestions();backdrop.classList.remove('show')}
     splash.style.display=s==='splash'?'':'none'
     loading.classList.toggle('show',s==='loading')
     game.classList.toggle('show',s==='game')
@@ -268,7 +271,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     document.getElementById('next-btn').classList.remove('show')
     giveupBtn.classList.add('show')
     giveupBtn.textContent=activeMode==='ranked'?(RANKED_META[rankedMode].kind==='survival'?'poddaj się':'pomiń'):'poddaj się'
-    answerReveal.classList.remove('show');answerReveal.innerHTML=''
+    answerReveal.classList.remove('show');answerReveal.innerHTML='';backdrop.classList.remove('show')
     const _ds=document.getElementById('daily-stats');if(_ds){_ds.classList.remove('show');_ds.innerHTML=''}
     const _ss=document.getElementById('share-section');if(_ss)_ss.style.display='none'
     stopDailyCountdown()
@@ -576,7 +579,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     acList.innerHTML='';acList.classList.remove('show');acFocused=-1
     revealBtn.disabled=false
     document.getElementById('next-btn').classList.remove('show')
-    answerReveal.classList.remove('show');answerReveal.innerHTML=''
+    answerReveal.classList.remove('show');answerReveal.innerHTML='';backdrop.classList.remove('show')
     const _ds=document.getElementById('daily-stats');if(_ds){_ds.classList.remove('show');_ds.innerHTML=''}
     const _dr=document.getElementById('daily-rank');if(_dr){_dr.classList.remove('show');_dr.innerHTML=''}
     const _ss=document.getElementById('share-section');if(_ss)_ss.style.display='none'
@@ -931,17 +934,24 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   function buildRevealCard(label){
     const artistNames=songArtists.map(a=>esc(a.name)).join(', ')
     const featNames=songFeatured.length?'ft. '+songFeatured.map(a=>esc(a.name)).join(', '):''
+    const win=/✓/.test(label)
     const coverHtml=songCover
       ?'<img class="ans-cover" src="'+esc(songCover)+'" alt="" data-hide-on-error="true">'
       :'<div class="ans-cover-placeholder">&#9836;</div>'
-    return '<div class="ans-card">'
-      +coverHtml
+    setBackdrop(songCover)
+    return '<div class="ans-card'+(win?' win':' lose')+'">'
+      +'<div class="ans-art">'+coverHtml+'<span class="ans-label">'+esc(label)+'</span></div>'
       +'<div class="ans-info">'
-      +'<span class="ans-label">'+esc(label)+'</span>'
       +'<span class="ans-song">'+(songTitle?esc(songTitle):'&mdash;')+'</span>'
       +(artistNames?'<span class="ans-artists">'+artistNames+'</span>':'')
       +(featNames?'<span class="ans-feat">'+featNames+'</span>':'')
       +'</div></div>'
+  }
+  // Blurred cover behind the whole game screen while the answer is shown.
+  function setBackdrop(url){
+    if(!url||!/^https:\/\//.test(url)){backdrop.classList.remove('show');return}
+    backdrop.style.backgroundImage='url("'+url.replace(/["\\]/g,'')+'")'
+    requestAnimationFrame(()=>backdrop.classList.add('show'))
   }
   function endGame(type){
     solved=true;input.disabled=true;revealBtn.disabled=true
@@ -1389,6 +1399,31 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       c.addEventListener('mouseenter',()=>splash.classList.add('boost'))
       c.addEventListener('mouseleave',()=>splash.classList.remove('boost'))
     })
+  })()
+  // Real album art behind the logo: three slow rows, black-and-red, poster style.
+  ;(function coverWall(){
+    const wall=document.getElementById('cover-wall')
+    if(!wall||(navigator.connection&&navigator.connection.saveData))return
+    setTimeout(async()=>{
+      try{
+        const r=await fetch('/api/discography');if(!r.ok)return
+        const data=await r.json();const seen=new Set(),covers=[]
+        for(const a of (Array.isArray(data)?data:[])){
+          const list=[a.albumCover,...(a.songs||[]).map(x=>x.cover)]
+          for(const c of list){if(c&&/^https:\/\//.test(c)&&!seen.has(c)){seen.add(c);covers.push(c)}if(covers.length>=24)break}
+          if(covers.length>=24)break
+        }
+        if(covers.length<6)return
+        const rows=[0,1,2].map(k=>{
+          const list=covers.slice(k*3).concat(covers.slice(0,k*3))
+          const one=list.map(c=>'<img src="'+esc(c)+'" alt="" loading="lazy" decoding="async" data-hide-on-error="true">').join('')
+          return '<div class="cw-row'+(k===1?' rev':'')+'"><div class="cw-track">'+one+one+'</div></div>'
+        })
+        wall.innerHTML=rows.join('')
+        wall.querySelectorAll('img').forEach(i=>i.addEventListener('error',()=>{i.style.visibility='hidden'},{once:true}))
+        requestAnimationFrame(()=>{wall.classList.add('show');document.getElementById('splash').classList.add('has-wall')})
+      }catch(e){/* decorative only */}
+    },250)
   })()
   ;(function heroMarquee(){
     const a=document.getElementById('hm-a'),b=document.getElementById('hm-b')

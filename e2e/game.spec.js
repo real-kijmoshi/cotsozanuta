@@ -9,7 +9,8 @@ test("home Daily CTA and text gameplay, accessible answer field",async({page})=>
     await input.fill("Test Track 1");
     await expect(page.getByRole("option").first()).toBeVisible();
     await page.getByRole("option").first().click();
-    await expect(input).toBeDisabled();
+    await expect(page.locator("#song-input")).toBeDisabled();
+    await expect(page.locator("#answer-reveal")).toBeVisible();
 });
 test("public routes render without horizontal viewport overflow",async({page})=>{
     for(const path of ["/","/ranking","/discografia","/ligi","/pojedynek","/regulamin","/polityka-prywatnosci","/admin","/admin/stats","/scheduled-maintenance","/u/not-a-user","/unknown-fixture"]){
@@ -69,7 +70,8 @@ test("autocomplete clears old choices and supports keyboard selection",async({pa
     await input.press("ArrowDown");
     await expect(input).toHaveAttribute("aria-activedescendant",/song-option-/);
     await input.press("Enter");
-    await expect(input).toBeDisabled();
+    await expect(page.locator("#song-input")).toBeDisabled();
+    await expect(page.locator("#answer-reveal")).toBeVisible();
 });
 
 test("alone in 1 vs 1: a bot offer appears instead of an endless queue",async({page})=>{
