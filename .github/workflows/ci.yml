@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main, 'beta-*']
+    branches: [main, 'beta-*', 'claude/beautiful-bohr-ysadja']
     paths-ignore: ['**.md']
   pull_request:
     branches: [main, 'beta-*']
