@@ -294,14 +294,27 @@
   function watchKeyboard() {
     const vv = window.visualViewport;
     if (!vv) return;
+    // The keyboard can only be up while a text field has focus. iOS sometimes
+    // skips the last resize after it closes, which used to leave the answer bar
+    // floating mid-screen at the old keyboard height; without focus it is 0.
+    const typing = () => { const a = document.activeElement; return !!a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(button|checkbox|radio|range|submit|reset|file|color)$/i.test(a.type))); };
     const upd = () => {
-      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      let kb = typing() ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+      if (kb < 80) kb = 0; // browser toolbars, not a keyboard
       document.documentElement.style.setProperty('--kb', kb + 'px');
       document.documentElement.style.setProperty('--vvh', vv.height + 'px');
-      document.body.classList.toggle('kb-open', kb > 120 || (vv.height < window.screen.height * 0.6 && document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)));
+      document.body.classList.toggle('kb-open', kb > 120 || (typing() && vv.height < window.screen.height * 0.6));
     };
+    // The keyboard animates in and out; read it again while it settles.
+    let settle = [];
+    const soon = () => { settle.forEach(clearTimeout); upd(); settle = [60, 250, 500, 900].map(ms => setTimeout(upd, ms)); };
     vv.addEventListener('resize', upd);
     vv.addEventListener('scroll', upd);
+    window.addEventListener('resize', upd);
+    window.addEventListener('orientationchange', soon);
+    document.addEventListener('focusin', soon);
+    document.addEventListener('focusout', soon);
+    document.addEventListener('visibilitychange', soon);
     upd();
   }
   // Light haptics where supported (Android); silently a no-op elsewhere.
