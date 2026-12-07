@@ -23,7 +23,7 @@ const MODE_LABELS = { sprint60: '1 min', sprint180: '3 min', survival: 'survival
     });
     document.querySelectorAll('.p-panel').forEach(p => { p.hidden = p.dataset.panel !== name; });
     if (name === 'dzienny') requestAnimationFrame(() => document.querySelectorAll('.dist-fill').forEach(b => b.style.width = b.dataset.w + '%'));
-    if (name === 'osiagniecia' || name === 'przeglad') requestAnimationFrame(() => document.querySelectorAll('.ach-bar i').forEach(b => b.style.width = b.dataset.w + '%'));
+    if (name === 'osiagniecia' || name === 'przeglad') requestAnimationFrame(() => document.querySelectorAll('.fam-bar i').forEach(b => b.style.width = b.dataset.w + '%'));
     if (name === 'przeglad') $('heat').scrollLeft = 9999;
     const hash = name === 'przeglad' ? '' : '#' + name;
     if (push && location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
@@ -69,88 +69,100 @@ const MODE_LABELS = { sprint60: '1 min', sprint180: '3 min', survival: 'survival
   }
 
   // ── Achievements ─────────────────────────────────────────────
-  const TIER_ORDER = { bronze: 1, silver: 2, gold: 3, diamond: 4 };
+  // Shown per family (one card per metric), not per step: the card carries
+  // the highest tier reached, a pip per step and progress toward the next.
   let achFilter = 'all';
 
+  function families(list) {
+    const map = new Map();
+    for (const a of list) {
+      if (!map.has(a.family)) map.set(a.family, { key: a.family, cat: a.cat, steps: [] });
+      map.get(a.family).steps.push(a);
+    }
+    return [...map.values()].map(f => {
+      f.steps.sort((x, y) => x.step - y.step);
+      f.got = f.steps.filter(a => a.unlockedAt);
+      f.top = f.got[f.got.length - 1] || null;
+      f.next = f.steps.find(a => !a.unlockedAt) || null;
+      f.lastAt = f.got.reduce((m, a) => Math.max(m, a.unlockedAt), 0);
+      return f;
+    });
+  }
+
   function progressOf(a) {
-    const p = a.progress;
+    const p = a && a.progress;
     if (!p) return null;
     if (p.lower) {
-      // Times: done when under the target; otherwise show the best so far.
       const fmt = (ms) => (ms / 1000).toFixed(1) + 's';
-      return { pct: a.unlockedAt ? 100 : p.value == null ? 0 : Math.max(0, Math.min(99, Math.round(p.target / p.value * 100))),
-        label: (p.value == null ? '—' : fmt(p.value)) + ' / < ' + fmt(p.target) };
+      return { pct: p.value == null ? 0 : Math.max(0, Math.min(99, Math.round(p.target / p.value * 100))),
+        label: p.value == null ? 'poniżej ' + fmt(p.target) : fmt(p.value) + ' → ' + fmt(p.target) };
     }
     const v = Math.min(p.value || 0, p.target);
-    return { pct: a.unlockedAt ? 100 : Math.round(v / p.target * 100), label: v + ' / ' + p.target };
+    return { pct: Math.round(v / p.target * 100), label: v + ' / ' + p.target };
   }
+
   function rarityLabel(r) {
     if (r == null) return '';
     if (r === 0) return 'nikt jeszcze';
     return r < 1 ? '<1% graczy' : (r >= 10 ? Math.round(r) : r) + '% graczy';
   }
 
-  function achCard(a, compact) {
-    const pr = progressOf(a);
-    const status = a.unlockedAt
-      ? '<span class="ach-when">' + fmtDay(a.unlockedAt) + '</span>'
-      : pr ? '<span class="ach-when">' + pr.label + '</span>' : '<span class="ach-when">zablokowane</span>';
-    return '<div class="ach t-' + a.tierKey + (a.unlockedAt ? ' got' : ' locked') + (compact ? ' compact' : '') + '">'
-      + '<div class="ach-i"><span>' + a.icon + '</span></div>'
-      + '<div class="ach-body">'
-      + '<div class="ach-top"><span class="ach-n">' + esc(a.name) + '</span><span class="ach-tier">' + a.tierName + '</span></div>'
-      + '<div class="ach-d">' + esc(a.desc) + '</div>'
-      + (pr && !a.unlockedAt ? '<div class="ach-bar"><i data-w="' + pr.pct + '"></i></div>' : '')
-      + '<div class="ach-meta">' + status + (compact ? '' : '<span>' + rarityLabel(a.rarity) + '</span><span>+' + a.points + ' pkt</span>') + '</div>'
+  function famTitle(f) {
+    return f.steps.map(a => (a.unlockedAt ? '✓ ' : '· ') + a.name + ' (' + a.tierName + ') — ' + a.desc
+      + (a.unlockedAt ? ', ' + fmtDay(a.unlockedAt) : '') + ' · ' + rarityLabel(a.rarity)).join('\n');
+  }
+
+  function famCard(f) {
+    const shown = f.top || f.steps[0];
+    const pr = progressOf(f.next);
+    const done = !f.next;
+    const pips = f.steps.length > 1 ? '<span class="pips">' + f.steps.map(a => '<i class="t-' + a.tierKey + (a.unlockedAt ? ' on' : '') + '"></i>').join('') + '</span>' : '';
+    const line = done ? 'komplet' + (f.steps.length > 1 ? '' : ' · ' + fmtDay(f.top.unlockedAt)) : esc(f.next.desc);
+    return '<div class="fam' + (f.top ? ' got t-' + f.top.tierKey : ' locked') + (done ? ' done' : '') + '" title="' + esc(famTitle(f)) + '">'
+      + '<div class="fam-i">' + shown.icon + '</div>'
+      + '<div class="fam-body">'
+      + '<div class="fam-top"><span class="fam-n">' + esc(shown.name) + '</span>' + pips + '</div>'
+      + '<div class="fam-d">' + line + '</div>'
+      + (pr ? '<div class="fam-prog"><div class="fam-bar"><i data-w="' + pr.pct + '"></i></div><span>' + pr.label + '</span></div>' : '')
       + '</div></div>';
   }
 
   function renderAchievements(p) {
     const all = p.achievements;
-    const got = all.filter(a => a.unlockedAt);
-    const pts = got.reduce((n, a) => n + a.points, 0), maxPts = all.reduce((n, a) => n + a.points, 0);
-    const byTier = (k) => got.filter(a => a.tierKey === k).length + '<small>/' + all.filter(a => a.tierKey === k).length + '</small>';
-    $('tab-ach-n').textContent = got.length + '/' + all.length;
-    $('ach-summary').innerHTML = '<div class="as-main"><div class="as-pts"><b>' + pts + '</b><span>/ ' + maxPts + ' pkt</span></div>'
-      + '<div class="ach-bar big"><i data-w="' + Math.round(pts / maxPts * 100) + '"></i></div>'
-      + '<div class="as-sub">' + got.length + ' z ' + all.length + ' odblokowanych</div></div>'
-      + '<div class="as-tiers">' + ['bronze', 'silver', 'gold', 'diamond'].map(k =>
-        '<div class="as-tier t-' + k + '"><b>' + byTier(k) + '</b><span>' + { bronze: 'brąz', silver: 'srebro', gold: 'złoto', diamond: 'diament' }[k] + '</span></div>').join('') + '</div>';
+    const got = all.filter(a => a.unlockedAt).length;
+    const pts = all.filter(a => a.unlockedAt).reduce((n, a) => n + a.points, 0);
+    $('tab-ach-n').textContent = got + '/' + all.length;
+    $('ach-summary').innerHTML = '<div class="as-row"><div class="as-big"><b>' + got + '</b><span>/ ' + all.length + ' odblokowanych</span></div>'
+      + '<div class="as-pts"><b>' + pts + '</b> pkt</div></div>'
+      + '<div class="fam-bar big"><i data-w="' + Math.round(got / all.length * 100) + '"></i></div>';
 
     const cats = [{ key: 'all', name: 'wszystkie' }].concat(p.achievementCategories || []);
-    const filters = cats.map(c => {
-      const list = c.key === 'all' ? all : all.filter(a => a.cat === c.key);
-      return '<button class="ach-chip' + (achFilter === c.key ? ' active' : '') + '" data-cat="' + c.key + '">' + c.name
-        + ' <small>' + list.filter(a => a.unlockedAt).length + '/' + list.length + '</small></button>';
-    }).join('');
-    $('ach-filters').innerHTML = filters;
+    $('ach-filters').innerHTML = cats.map(c => '<button class="seg' + (achFilter === c.key ? ' active' : '') + '" data-cat="' + c.key + '">' + c.name + '</button>').join('');
 
-    const shown = (p.achievementCategories || []).filter(c => achFilter === 'all' || c.key === achFilter);
-    $('ach').innerHTML = shown.map(c => {
-      const list = all.filter(a => a.cat === c.key)
-        .slice().sort((x, y) => (y.unlockedAt ? 1 : 0) - (x.unlockedAt ? 1 : 0) || (x.family === y.family ? x.step - y.step : 0));
+    const fams = families(all);
+    $('ach').innerHTML = (p.achievementCategories || []).filter(c => achFilter === 'all' || c.key === achFilter).map(c => {
+      const list = fams.filter(f => f.cat === c.key)
+        .sort((x, y) => (y.got.length ? 1 : 0) - (x.got.length ? 1 : 0));
+      const n = all.filter(a => a.cat === c.key);
       return '<div class="ach-cat"><div class="section-label">' + c.name + ' <span class="sl-right">'
-        + list.filter(a => a.unlockedAt).length + ' / ' + list.length + '</span></div><div class="section-divider"></div>'
-        + '<div class="ach-grid">' + list.map(a => achCard(a)).join('') + '</div></div>';
+        + n.filter(a => a.unlockedAt).length + ' / ' + n.length + '</span></div><div class="section-divider"></div>'
+        + '<div class="fam-grid">' + list.map(famCard).join('') + '</div></div>';
     }).join('');
   }
   $('ach-filters').addEventListener('click', (e) => {
-    const b = e.target.closest('.ach-chip'); if (!b || !profile) return;
+    const b = e.target.closest('.seg'); if (!b || !profile) return;
     achFilter = b.dataset.cat;
     renderAchievements(profile);
-    requestAnimationFrame(() => document.querySelectorAll('.ach-bar i').forEach(x => x.style.width = x.dataset.w + '%'));
+    requestAnimationFrame(() => document.querySelectorAll('.fam-bar i').forEach(x => x.style.width = x.dataset.w + '%'));
   });
 
   function renderOverviewAch(p) {
-    const all = p.achievements;
-    const recent = all.filter(a => a.unlockedAt).sort((a, b) => b.unlockedAt - a.unlockedAt).slice(0, 4);
-    $('ov-recent').innerHTML = recent.length ? recent.map(a => achCard(a, true)).join('') : '<div class="empty-msg">jeszcze nic &mdash; <a class="plink" href="/">zagraj dzienną</a></div>';
-    // Next up: the lowest locked step of each family that has progress, closest first.
-    const seen = new Set();
-    const next = all.filter(a => !a.unlockedAt && a.progress && !seen.has(a.family) && seen.add(a.family))
-      .map(a => ({ a, pct: progressOf(a).pct }))
-      .sort((x, y) => y.pct - x.pct || x.a.tier - y.a.tier).slice(0, 4).map(x => x.a);
-    $('ov-next').innerHTML = next.length ? next.map(a => achCard(a, true)).join('') : '<div class="empty-msg">wszystko odblokowane 👑</div>';
+    const fams = families(p.achievements);
+    const recent = p.achievements.filter(a => a.unlockedAt).sort((a, b) => b.unlockedAt - a.unlockedAt).slice(0, 5);
+    const next = fams.filter(f => f.next && f.next.progress)
+      .map(f => ({ f, pct: progressOf(f.next).pct })).sort((x, y) => y.pct - x.pct).slice(0, 3).map(x => x.f);
+    $('ov-recent').innerHTML = recent.length ? recent.map(a => '<div class="rec t-' + a.tierKey + '" title="' + esc(a.desc) + '"><span class="rec-i">' + a.icon + '</span><span class="rec-n">' + esc(a.name) + '</span><span class="rec-d">' + fmtDay(a.unlockedAt) + '</span></div>').join('') : '<div class="empty-msg">jeszcze nic &mdash; <a class="plink" href="/">zagraj dzienną</a></div>';
+    $('ov-next').innerHTML = next.length ? next.map(famCard).join('') : '<div class="empty-msg">wszystko odblokowane</div>';
   }
 
   // ── Render ───────────────────────────────────────────────────
