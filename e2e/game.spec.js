@@ -126,3 +126,24 @@ test("audio duel: the song plays as one continuous take, never restarting", asyn
     for (let i = 1; i < seen.length; i++) expect(seen[i], "playhead went back: " + seen.join(" ")).toBeGreaterThanOrEqual(seen[i - 1] - 0.05);
     expect(seen.at(-1), "kept playing past the first fragments: " + seen.join(" ")).toBeGreaterThan(2.6);
 });
+
+test("endless: hits build a streak and the next song comes on by itself", async ({ page }) => {
+    const nextSong = () => page.waitForResponse(r => /\/api\/game\/endless/.test(r.url())).then(r => r.json());
+    await page.goto("/");
+    await page.locator('#type-switch button[data-type="lyrics"]').click().catch(() => {});
+    let song = nextSong();
+    await page.locator('.mode-card[data-mode="endless"]').click();
+    for (let k = 1; k <= 2; k++) {
+        const cur = await song;
+        await expect(page.locator("#song-input")).toBeEnabled({ timeout: 10000 });
+        await page.locator("#song-input").fill(cur.title);
+        song = nextSong();
+        await page.locator('#ac-list li[data-id="' + cur.songId + '"]').first().click();
+        await expect(page.locator("#gt-label")).toContainText("seria " + k);
+        await expect(page.locator("#next-btn")).toHaveClass(/auto/);
+        await expect(page.locator("#song-input")).toBeEnabled({ timeout: 8000 });            // moved on without a click
+    }
+    await page.locator("#giveup-btn").click();
+    await expect(page.locator("#feedback")).toContainText("seria przerwana na 2");
+    await expect(page.locator("#gt-label")).not.toContainText("seria");
+});

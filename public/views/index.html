@@ -67,7 +67,7 @@
   </script>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Share+Tech+Mono&family=Barlow+Condensed:ital,wght@0,400;0,700;0,900;1,900&family=Special+Elite&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/account.css?v=8">
-  <link rel="stylesheet" href="/css/index.css?v=209">
+  <link rel="stylesheet" href="/css/index.css?v=210">
 </head>
 <body>
 
@@ -277,6 +277,16 @@
     <button id="settings-close" aria-label="Zamknij">&#10005;</button>
   </div>
   <div class="settings-inner">
+    <div class="settings-row">
+      <div class="settings-row-top">
+        <span class="settings-label">efekty dźwiękowe</span>
+        <div class="seg-ctrl" id="sfx-ctrl">
+          <button data-val="1" class="active">wł.</button>
+          <button data-val="0">wył.</button>
+        </div>
+      </div>
+      <p class="settings-hint">Krótkie dźwięki przy trafieniu, pudle i serii. Muzyka gra zawsze.</p>
+    </div>
     <div class="settings-row">
       <div class="settings-row-top">
         <span class="settings-label">słowa naraz</span>
@@ -491,7 +501,6 @@
   </span>
 </footer>
 
-<canvas id="confetti-canvas"></canvas>
 <!-- Drives the audio-guess mode — src is set to a Deezer 30s preview MP3 URL -->
 <audio id="audio-player" preload="auto"></audio>
 <div id="ranked-select">
@@ -549,6 +558,7 @@
 <script src="/utils.js"></script>
 <script src="/calendar.js"></script>
 <script src="/account.js?v=201"></script>
-<script src="/js/index.js?v=210"></script>
+<script src="/fx.js?v=1"></script>
+<script src="/js/index.js?v=211"></script>
 </body>
 </html>

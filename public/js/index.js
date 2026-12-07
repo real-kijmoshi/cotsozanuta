@@ -3,6 +3,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   let settings={wordsPerReveal:1,startMode:'random',albumMode:'all',selectedAlbums:[]}
   try{const s=JSON.parse(localStorage.getItem('settings'));if(s){settings.wordsPerReveal=s.wordsPerReveal||1;settings.startMode=s.startMode||'random';settings.albumMode=s.albumMode||'all';settings.selectedAlbums=Array.isArray(s.selectedAlbums)?s.selectedAlbums:[]}}catch(e){console.warn('[settings] load failed',e)}
   function saveSettings(){try{localStorage.setItem('settings',JSON.stringify(settings))}catch(e){console.warn('[settings] save failed',e)}}
+  let endlessStreak=0,rankedCombo=0,lastTickSec=-1,autoNextTimer=0
   let rankedActive=false,rankedScore=0,rankedTimer=null,rankedSecondsLeft=60,rankedSessionId=null,rankedRoundId=null,rankedDeadline=0,rankedOffset=0,rankedLoadSeq=0
   // ─── RANKED SUB-MODES ───────────────────────────────────────
   // Each sub-mode has its own leaderboard on the server. sprint* run a single
@@ -76,6 +77,9 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&settingsPanel.classList.contains('open'))closeSettings()})
   // Apply saved settings to UI
   document.querySelectorAll('#wpr-ctrl button').forEach(b=>b.classList.toggle('active',parseInt(b.dataset.val)===settings.wordsPerReveal))
+  const syncSfxCtrl=()=>document.querySelectorAll('#sfx-ctrl button').forEach(b=>b.classList.toggle('active',(b.dataset.val==='1')===(localStorage.getItem('czs_sfx')!=='0')))
+  syncSfxCtrl()
+  document.querySelectorAll('#sfx-ctrl button').forEach(b=>b.addEventListener('click',()=>{if(window.CZSFX)CZSFX.setSound(b.dataset.val==='1');else localStorage.setItem('czs_sfx',b.dataset.val);syncSfxCtrl()}))
   document.querySelectorAll('#start-ctrl button').forEach(b=>b.classList.toggle('active',b.dataset.val===settings.startMode))
   revealBtn.textContent='+'+settings.wordsPerReveal+' słowo'
   document.querySelectorAll('#wpr-ctrl button').forEach(btn=>{
@@ -161,7 +165,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     if(s==='splash'){renderStats();if(typeof renderAccountCard==='function')renderAccountCard()}
     if(s==='game'){
       const gt=document.getElementById('gt-label')
-      if(gt)gt.textContent=({daily:'dzienny',endless:'bez końca',ranked:'rankingowy'}[activeMode]||'')+' · '+(gameType==='audio'?'audio':'tekst')
+      if(gt)updateGtLabel()
     }
   }
   document.getElementById('gt-back').addEventListener('click',()=>document.getElementById('home-link').click())
@@ -173,54 +177,6 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   }
 
   // ─── CONFETTI ────────────────────────────────────────────
-  (function(){
-    const canvas=document.getElementById('confetti-canvas')
-    const ctx=canvas.getContext('2d')
-    let particles=[],raf=null
-    const COLORS=['#4fc85a','#e31c12','#f2e9e4','#ffd700','#00cfff','#ff6bff']
-    function resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight}
-    let resizeTimer;
-    window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(resize,100)},{passive:true});resize()
-    function Particle(x,y){
-      this.x=x;this.y=y
-      this.vx=(Math.random()-0.5)*9
-      this.vy=-(Math.random()*7+4)
-      this.ay=0.35
-      this.w=Math.random()*8+4
-      this.h=Math.random()*4+2
-      this.color=COLORS[Math.floor(Math.random()*COLORS.length)]
-      this.angle=Math.random()*Math.PI*2
-      this.spin=(Math.random()-0.5)*0.3
-      this.life=1
-      this.decay=Math.random()*0.012+0.008
-    }
-    Particle.prototype.update=function(){
-      this.vy+=this.ay;this.x+=this.vx;this.y+=this.vy
-      this.angle+=this.spin;this.life-=this.decay
-    }
-    Particle.prototype.draw=function(){
-      ctx.save();ctx.globalAlpha=Math.max(0,this.life)
-      ctx.translate(this.x,this.y);ctx.rotate(this.angle)
-      ctx.fillStyle=this.color
-      ctx.fillRect(-this.w/2,-this.h/2,this.w,this.h)
-      ctx.restore()
-    }
-    function loop(){
-      ctx.clearRect(0,0,canvas.width,canvas.height)
-      particles=particles.filter(p=>p.life>0)
-      particles.forEach(p=>{p.update();p.draw()})
-      if(particles.length)raf=requestAnimationFrame(loop)
-      else{ctx.clearRect(0,0,canvas.width,canvas.height);raf=null}
-    }
-    window.launchConfetti=function(){
-      if(raf)cancelAnimationFrame(raf)
-      const cx=canvas.width/2,cy=canvas.height*0.45
-      for(let i=0;i<180;i++)particles.push(new Particle(
-        cx+(Math.random()-0.5)*200,cy+(Math.random()-0.5)*60
-      ))
-      raf=requestAnimationFrame(loop)
-    }
-  })()
   function renderWords(n=1){
     const batch=revealedWords.slice(-n)
     const past=revealedWords.slice(0,-n)
@@ -598,7 +554,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     if(outcome==='correct'){
       setFeedback('trafiłeś ✓','correct')
       answerReveal.innerHTML=buildRevealCard('zgadłeś ✓')
-      if(fresh)(window.CZS&&CZS.buzz&&CZS.buzz([12,40,24])),launchConfetti()
+      if(fresh)celebrateHit()
     }else{
       setFeedback('poddałeś się','wrong')
       answerReveal.innerHTML=buildRevealCard('to była')
@@ -716,7 +672,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     document.querySelectorAll('.mode-card,.mode-bar-btn').forEach(c=>c.classList.toggle('active',c.dataset.mode===mode))
   }
   function startMode(mode){
-    stopAudio()
+    stopAudio();cancelAutoNext();endlessStreak=0;rankedCombo=0
     setActiveMode(mode)
     if(mode==='daily'){dailyDate=CZSCalendar.dayKey();stopRankedTimer();dateBar.classList.add('show');dateLabel.textContent=fmtLabel(dailyDate);loadDaily()}
     else if(mode==='ranked'){stopRankedTimer();dateBar.classList.remove('show');openRankedSelect()}
@@ -804,7 +760,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       if(w===null){if(added===0)setFeedback('koniec słów','info');break}
       revealedWords.push(w);wordIndex++;revealCount++;added++
     }
-    if(added>0){renderWords(added);setFeedback('');saveDailyProgress('in-progress');updateHintLock()}
+    if(added>0){FX.sfx.reveal();renderWords(added);setFeedback('');saveDailyProgress('in-progress');updateHintLock()}
     const wLabel='+'+settings.wordsPerReveal+' słowo'
     revealBtn.textContent=revealCount>0?wLabel+' \u00b7 '+revealCount:wLabel
   })
@@ -894,6 +850,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   function selectSong(id,title){if(solved||guessPending||revealBtn.dataset.busy)return;clearSuggestions();input.value=title;checkGuess(id)}
   function wrongGuess(msg,noExtend){
     if(window.CZS&&CZS.buzz)CZS.buzz(35)
+    FX.sfx.miss();if(activeMode==='ranked')rankedCombo=0
     setFeedback(msg||'nie to \u2014 spróbuj ponownie','wrong')
     input.value='';input.classList.add('shake')
     setTimeout(()=>input.classList.remove('shake'),280)
@@ -959,14 +916,80 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       requestAnimationFrame(()=>backdrop.classList.add('show'))
     })
   }
+  // ─── FEEDBACK: hit stamps, streaks, sounds ───────────────────
+  // Every correct answer lands with a sound, a buzz and a stamp that says how
+  // fast it was. Endless keeps a streak (best per type is remembered) and
+  // climbs one note per hit; ranked counts a combo and pops +1 on the score.
+  const FX=window.CZSFX||{sfx:new Proxy({},{get:()=>()=>{}}),stamp(){},pop(){},kick(){},buzz(){}}
+  const bestKey=()=>'czs_best_streak_'+(gameType==='audio'?'audio':'tekst')
+  const bestStreak=()=>Number(localStorage.getItem(bestKey()))||0
+  function solvedIn(){
+    if(currentIsAudio)return 'po '+(AUDIO_SNIPPETS[audioSnippetIdx]/1000).toString().replace('.',',')+' s'
+    const n=revealedWords.length;return 'po '+n+' '+(n===1?'słowie':'słowach')
+  }
+  function updateGtLabel(){
+    const gt=document.getElementById('gt-label');if(!gt)return
+    const base=({daily:'dzienny',endless:'bez końca',ranked:'rankingowy'}[activeMode]||'')+' · '+(gameType==='audio'?'audio':'tekst')
+    if(activeMode==='endless'&&endlessStreak>0)gt.innerHTML=esc(base)+' <b class="gt-streak">seria '+endlessStreak+'</b>'
+    else gt.textContent=base
+  }
+  function celebrateHit(){
+    const how=solvedIn()
+    if(activeMode==='ranked'){
+      rankedCombo++
+      FX.sfx.hit(Math.min(rankedCombo-1,9));FX.buzz(18)
+      FX.pop(rankedScoreVal,'+1');FX.kick(rankedScoreVal,'slam')
+      FX.stamp(rankedCombo>=3?'combo ×'+rankedCombo:'trafione',how,rankedCombo>=3?'gold':'win',650)
+      return
+    }
+    if(activeMode==='endless'){
+      endlessStreak++
+      const best=bestStreak(),record=endlessStreak>best&&endlessStreak>=3
+      if(endlessStreak>best)localStorage.setItem(bestKey(),String(endlessStreak))
+      if(record||endlessStreak===3||endlessStreak===5||endlessStreak%10===0){
+        FX.sfx.milestone();FX.buzz([12,40,12,40,30])
+        FX.stamp('seria '+endlessStreak,record?'nowy rekord':how,'gold',1400)
+      }else{
+        FX.sfx.hit(endlessStreak-1);FX.buzz([12,40,24])
+        FX.stamp('trafione',how+(endlessStreak>1?' · seria '+endlessStreak:''),'win')
+      }
+      updateGtLabel()
+      return
+    }
+    FX.sfx.milestone();FX.buzz([12,40,24])
+    FX.stamp('trafione',how,'win',1400)
+  }
+  function breakStreak(){
+    if(activeMode==='ranked'){rankedCombo=0;return}
+    if(activeMode!=='endless')return
+    const was=endlessStreak
+    if(was>0)FX.sfx.lose()
+    endlessStreak=0;updateGtLabel()
+    return was
+  }
+  // Endless flows on by itself after a hit; any touch, scroll or key stops it.
+  function cancelAutoNext(){clearTimeout(autoNextTimer);autoNextTimer=0;document.getElementById('next-btn').classList.remove('auto')}
+  function armAutoNext(){
+    cancelAutoNext()
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    const b=document.getElementById('next-btn')
+    void b.offsetWidth;b.classList.add('auto')
+    autoNextTimer=setTimeout(()=>{autoNextTimer=0;if(b.classList.contains('show')&&activeMode==='endless'&&game.classList.contains('show'))b.click()},3400)
+  }
+  document.addEventListener('pointerdown',e=>{if(autoNextTimer&&!e.target.closest('#next-btn'))cancelAutoNext()},{passive:true})
+  document.addEventListener('keydown',e=>{
+    const nb=document.getElementById('next-btn')
+    if(e.key==='Enter'&&nb.classList.contains('show')&&document.activeElement!==input&&!e.target.closest('input,textarea,button,a')){e.preventDefault();nb.click();return}
+    if(autoNextTimer)cancelAutoNext()
+  })
   function endGame(type){
     solved=true;input.disabled=true;revealBtn.disabled=true
     giveupBtn.classList.remove('show')
+    const broke=type==='correct'?(celebrateHit(),0):breakStreak()||0
     if(currentIsAudio){audioSnippetIdx=AUDIO_SNIPPETS.length-1;refreshAudioSegments();updateAudioLabel()}
     if(activeMode!=='ranked'){hintsUnlocked=true;document.getElementById('hint-tags').classList.remove('hidden');document.getElementById('hint-lock').textContent='';document.getElementById('hint-lock').classList.remove('ready')}
     if(type==='correct'){
       setFeedback('trafiłeś ✓','correct')
-      (window.CZS&&CZS.buzz&&CZS.buzz([12,40,24])),launchConfetti()
       if(activeMode==='ranked'){
         // Score was already updated from the server's verdict in checkGuess.
         recordGameResult('correct',revealCount)
@@ -980,7 +1003,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       recordGameResult('correct',revealCount)
       answerReveal.innerHTML=buildRevealCard('zgadłeś ✓')
       answerReveal.classList.add('show')
-      if(activeMode==='endless')document.getElementById('next-btn').classList.add('show')
+      if(activeMode==='endless'){document.getElementById('next-btn').classList.add('show');armAutoNext()}
       showShareSection()
     }else if(type==='skip'){
       recordGameResult('giveup',revealCount)
@@ -988,7 +1011,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       setTimeout(()=>{if(rankedActive&&sid===rankedSessionId)fetchRankedRound(sid)},0)
       return
     }else{
-      setFeedback('poddałeś się','wrong')
+      setFeedback(broke>=2?'poddałeś się · seria przerwana na '+broke+' (rekord: '+bestStreak()+')':'poddałeś się','wrong')
       answerReveal.innerHTML=buildRevealCard('to była')
       answerReveal.classList.add('show')
       recordGameResult('giveup',revealCount)
@@ -1009,7 +1032,9 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       if(!rankedActive)return
       rankedSecondsLeft=Math.max(0,Math.ceil((rankedDeadline-Date.now()-rankedOffset)/1000))
       rankedTimerEl.textContent=fmtTimer(rankedSecondsLeft)
-      rankedTimerEl.classList.toggle('warn',rankedSecondsLeft<=(meta.kind==='survival'?5:10))
+      const warnAt=meta.kind==='survival'?5:10
+      rankedTimerEl.classList.toggle('warn',rankedSecondsLeft<=warnAt)
+      if(rankedSecondsLeft!==lastTickSec){lastTickSec=rankedSecondsLeft;if(rankedSecondsLeft>0&&rankedSecondsLeft<=warnAt&&!document.hidden)FX.sfx.tick(rankedSecondsLeft<=3)}
       if(rankedSecondsLeft<=0&&!guessPending)endRankedRound()
     }
     rankedTimer=setInterval(tick,200);tick()
@@ -1109,7 +1134,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     v.textContent=r.data.beatCreator?'wygrana! 🏆':tie?'remis':'tym razem przegrana'
     reVs.after(v)
     if(r.data.alreadySubmitted||r.data.counted===false)reMsg.textContent='liczy się tylko pierwsze podejście do wyzwania'
-    if(r.data.beatCreator)(window.CZS&&CZS.buzz&&CZS.buzz([12,40,24])),launchConfetti()
+    if(r.data.beatCreator){FX.sfx.milestone();FX.buzz([12,40,12,40,30]);FX.stamp('wygrana','pobiłeś twórcę wyzwania','gold',1600)}
     CZS.celebrate(r.data.achievements)
   }
   reSubmitBtn.addEventListener('click',()=>{
@@ -1233,7 +1258,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     if(activeMode==='daily'){dailyGiveUp();return}
     endGame('giveup')
   })
-  document.getElementById('next-btn').addEventListener('click',()=>{gameType==='audio'?loadAudioEndless():loadEndless()})
+  document.getElementById('next-btn').addEventListener('click',()=>{cancelAutoNext();gameType==='audio'?loadAudioEndless():loadEndless()})
   document.getElementById('audio-play-btn').addEventListener('click',()=>{
     if(_audioReady&&audioEl.src&&!audioEl.paused){
       audioEl.pause();stopAudioPoll();setAudioPlayingUI(false)
