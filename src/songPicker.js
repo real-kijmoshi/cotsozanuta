@@ -99,12 +99,58 @@ async function autoPickDaily(artistId, date, db) {
     return null;
 }
 
+// Category multipliers applied on top of popularity. Features (guest verses)
+// are damped: the revealed word may come from another artist's part.
+const CATEGORY_WEIGHTS = { album: 1, single: 1, feature: 0.35 };
+// Upper bound on Genius lookups per pick (each may hit the network).
+const MAX_FETCH_ATTEMPTS = 40;
+
+// Popularity weight from Genius pageviews. The square root flattens the
+// heavy-tailed distribution: a hit with 100× the views of a deep cut comes up
+// ~10× as often, not 100×. Songs without pageviews (Genius hides low counts)
+// get a quarter of the median, and nothing drops below that floor.
+function popularityWeights(songs) {
+    const known = songs.map(s => s.pageviews).filter(v => Number.isFinite(v) && v > 0).map(Math.sqrt).sort((x, y) => x - y);
+    if (!known.length) return () => 1;
+    const median = known[Math.floor(known.length / 2)];
+    const floor = median * 0.25;
+    return (s) => Number.isFinite(s.pageviews) && s.pageviews > 0 ? Math.max(Math.sqrt(s.pageviews), floor) : floor;
+}
+
+// Drops recently played songs from the pool, keeping at least half of it
+// available: the most recent plays are avoided first, older ones are released
+// as the pool shrinks, so a small album selection still rotates fairly.
+function withoutRecent(pool, recentSongs) {
+    if (!recentSongs || !recentSongs.length || pool.length < 2) return pool;
+    const inPool = new Set(pool.map(s => String(s.id)));
+    const maxExcluded = Math.floor(pool.length / 2);
+    const avoid = new Set();
+    for (let i = recentSongs.length - 1; i >= 0 && avoid.size < maxExcluded; i--) {
+        const id = String(recentSongs[i]);
+        if (inPool.has(id)) avoid.add(id);
+    }
+    return avoid.size ? pool.filter(s => !avoid.has(String(s.id))) : pool;
+}
+
+// Weighted random order without replacement (Efraimidis–Spirakis): each song
+// gets key = U^(1/w) and the list is sorted by key descending. The first item
+// is a correct weighted draw, and the rest is the fallback order if it has no
+// lyrics / audio — every song appears exactly once.
+function weightedOrder(songs, weightOf) {
+    return songs
+        .map(s => ({ s, k: Math.pow(Math.random(), 1 / Math.max(weightOf(s), 1e-9)) }))
+        .sort((x, y) => y.k - x.k)
+        .map(x => x.s);
+}
+
 // ── Song picker (shared by endless and ranked) ───────────────
 // Returns { song, moreSongInfo } or null if no suitable song found.
-// albumsParam: comma-separated album IDs/names for pool filtering (endless only)
-// usedSongs:   Set of already-played songIds to exclude (ranked only)
+// albumsParam:  comma-separated album IDs/names for pool filtering (endless only)
+// usedSongs:    Set of already-played songIds — hard exclusion (ranked)
+// recentSongs:  array of recently played songIds, newest last — soft exclusion
+//               (endless): avoided while the pool is big enough, never starves it
 // requireAudio: only pick songs that have a Deezer preview (audio mode)
-async function pickSong(artistId, { albumsParam = '', usedSongs = null, requireAudio = false } = {}) {
+async function pickSong(artistId, { albumsParam = '', usedSongs = null, recentSongs = null, requireAudio = false } = {}) {
     const allSongs = await genius.getAllSongs(artistId);
     if (!allSongs.length) return null;
     let filtered = allSongs.filter(s => !SKIP_PATTERNS.test(s.title));
@@ -117,48 +163,36 @@ async function pickSong(artistId, { albumsParam = '', usedSongs = null, requireA
             const cached = genius.getSongCacheEntry(s.id);
             return !cached || cached.deezerId === undefined || cached.deezerId;
         });
-        if (!filtered.length) return null;
     }
 
-    const isPrimary = (s) => s.artists.some(a => String(a.id) === String(artistId));
-    const albumTracks = [], features = [], singles = [];
-        for (const s of filtered) {
+    // Ranked: songs already played in this session are never repeated.
+    if (usedSongs) filtered = filtered.filter(s => !usedSongs.has(s.id));
+    if (!filtered.length) return null;
+
+    const albumOf = (s) => {
         const cached = genius.getSongCacheEntry(s.id);
-        const album  = cached?.album ? cached.album : s.album;
-        if (!isPrimary(s)) features.push(s);
-        else if (album)    albumTracks.push(s);
-        else               singles.push(s);
-    }
+        return cached?.album ? cached.album : s.album;
+    };
 
-    let customPool = null;
+    let pool = filtered;
     if (albumsParam) {
         const albumIds = new Set(albumsParam.split(',').slice(0, 50).map(a => a.trim()).filter(Boolean));
         const albumFiltered = filtered.filter(s => {
-            const cached = genius.getSongCacheEntry(s.id);
-            const album  = cached?.album ? cached.album : s.album;
+            const album = albumOf(s);
             return album && albumIds.has(String(album.id ?? album.name));
         });
-        if (albumFiltered.length > 0) customPool = albumFiltered;
+        if (albumFiltered.length > 0) pool = albumFiltered;
     }
+    pool = withoutRecent(pool, recentSongs);
 
-    const exclude  = (pool) => usedSongs ? pool.filter(s => !usedSongs.has(s.id)) : pool;
-    const pickPool = () => {
-        if (customPool) return exclude(customPool);
-        const ap = exclude(albumTracks), fp = exclude(features), sp = exclude(singles);
-        const roll = Math.random();
-        if (roll < 0.93 && ap.length) return ap;
-        if (roll < 0.97 && fp.length) return fp;
-        if (sp.length) return sp;
-        return ap.length ? ap : exclude(filtered);
-    };
+    const isPrimary = (s) => (s.artists || []).some(a => String(a.id) === String(artistId));
+    const category  = (s) => !isPrimary(s) ? 'feature' : albumOf(s) ? 'album' : 'single';
+    const popularity = popularityWeights(pool);
+    const order = weightedOrder(pool, s => popularity(s) * CATEGORY_WEIGHTS[category(s)]);
 
-    const seen = new Set();
-    for (let i = 0; i < 15; i++) {
-        const pool = pickPool();
-        if (!pool.length) break;
-        const candidate = pool[Math.floor(Math.random() * pool.length)];
-        if (seen.has(candidate.id)) continue;
-        seen.add(candidate.id);
+    let attempts = 0;
+    for (const candidate of order) {
+        if (attempts++ >= MAX_FETCH_ATTEMPTS) break;
         const info = await genius.getSongById(candidate.id);
         if (!info?.lyrics) continue;
         if (requireAudio && !info.deezerId) continue;
@@ -167,4 +201,13 @@ async function pickSong(artistId, { albumsParam = '', usedSongs = null, requireA
     return null;
 }
 
-module.exports = { pickSong, autoPickDaily };
+// Parses a "recent" query parameter (comma-separated song IDs, oldest first).
+function parseRecentParam(value, limit = 100) {
+    return String(value || '')
+        .split(',')
+        .map(v => v.trim())
+        .filter(v => /^\d{1,12}$/.test(v))
+        .slice(-limit);
+}
+
+module.exports = { pickSong, autoPickDaily, parseRecentParam };

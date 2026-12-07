@@ -43,7 +43,8 @@ function fixture() {
             const song=songs.find(s=>!options.usedSongs?.has(s.id));
             return song ? {song,moreSongInfo:song}:null;
         },
-        autoPickDaily:async (_id,date,db)=>db.insertDailyIfAbsent({date,songID:101,wordIndex:0})
+        autoPickDaily:async (_id,date,db)=>db.insertDailyIfAbsent({date,songID:101,wordIndex:0}),
+        parseRecentParam:v=>String(v||'').split(',').map(x=>x.trim()).filter(x=>/^\d{1,12}$/.test(x))
     });
     const {createApp}=require("../index");
     const db=require("../utils/db");

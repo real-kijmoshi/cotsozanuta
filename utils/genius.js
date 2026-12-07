@@ -292,11 +292,12 @@ const getAllSongs = async (artistId) => {
   
   if (songCache.has(cacheKey)) {
     const cached = songCache.get(cacheKey);
-    // Re-fetch if the cached list predates album support (old format has no album property).
-    if (!cached.length || cached[0].album !== undefined) {
+    // Re-fetch if the cached list predates album / pageviews support
+    // (old formats lack the album or pageviews property).
+    if (!cached.length || (cached[0].album !== undefined && cached[0].pageviews !== undefined)) {
       return cached;
     }
-    console.log(`[CACHE] Stale song list (no album data), re-fetching...`);
+    console.log(`[CACHE] Stale song list (no album/pageviews data), re-fetching...`);
     songCache.delete(cacheKey);
   }
   
@@ -320,6 +321,8 @@ const getAllSongs = async (artistId) => {
           : [{ id: s.primary_artist.id, name: s.primary_artist.name }],
         url: s.url,
         album: s.album ? { id: s.album.id, name: s.album.name } : null,
+        // Genius omits pageviews for low-traffic songs → null = unknown.
+        pageviews: Number.isFinite(s.stats?.pageviews) ? s.stats.pageviews : null,
       }));
       songs = songs.concat(newSongs);
       hasMore = response.data.response.next_page != null;
