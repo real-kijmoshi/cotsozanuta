@@ -25,7 +25,7 @@ Accounts are optional (nick + password) — everything still works as a guest.
 | **Challenges** | `/c/:code` — a friend plays the exact same song sequence; only their first attempt counts. |
 | **Leagues** | Private groups (`/ligi`) with weekly/monthly standings from daily results (10 − extra words, min. 1 point). |
 | **Achievements** | 22 badges for streaks, speed, wins, rankings, leagues, challenges and duels. |
-| **1 vs 1** | `/pojedynek` — live duel over Server-Sent Events: same song for both, first correct guess takes the round, first to 3. Quick match or invite link (`/d/:code`), rematch, forfeit on leaving. |
+| **1 vs 1** | `/pojedynek` — live duel over Server-Sent Events: same song for both, first correct guess takes the round, first to 3. Quick match or invite link (`/d/:code`), rematch, forfeit on leaving. Nobody around? After 8 s of searching a bot is offered and joins 10 s later (three levels; bot matches are practice and never recorded). |
 | **Profiles** | `/u/:nick` — streak, daily stats, calendar, ranked records, season placements, duels, achievements. |
 
 On register/login the device's guest history (daily plays, leaderboard entries, local calendar) is merged into the account. Guests can still post ranked scores but cannot use a registered nick.
@@ -161,12 +161,14 @@ The server warms up (fetches song metadata, caches audio) then starts on `http:/
 | Method | Path | Description |
 |--------|------|-------------|
 | `POST` | `/` · `/quick` | Open a private room / join a waiting stranger (or open a public room) `{ type, name? }` → `{ code, token }`. |
+| `POST` | `/bot` | Practice match against a bot, starts immediately `{ type, level: latwy\|sredni\|trudny, name? }` → `{ code, token }`. |
 | `GET` | `/:code` | Room preview for the join screen. |
 | `POST` | `/:code/join` | Take the free seat `{ name? }` → `{ token }`. |
-| `GET` | `/:code/events?token=` | SSE stream: `state` snapshots (per player, answer never included mid-round), `miss`, `achievements`. |
+| `POST` | `/:code/bot` | Fill your empty seat with a bot `{ token, level }`. |
+| `GET` | `/:code/events` | SSE stream: `state` snapshots (per player, answer never included mid-round), `miss`, `typing`, `achievements`. |
 | `POST` | `/:code/ready` · `/guess` · `/rematch` · `/leave` | Player actions `{ token, ... }`. |
 
-Matches live in memory (single process, like ranked sessions); finished duels are stored in the `duels` table.
+Matches live in memory (single process) with SQLite checkpoints; finished duels between people are stored in the `duels` table. The bot (`src/duelBot.js`) plans each round up front: when it "recognises" the song, an occasional wrong guess first (it gets the same 2.5 s lock), and sometimes no answer at all. Harder levels know more songs and answer earlier; a light rubber band keeps matches close.
 
 ### Admin
 
@@ -229,6 +231,7 @@ src/
   discord.js                # Discord OAuth2 helpers (state cookie, token exchange, nick picking)
   achievements.js           # Achievement definitions and unlock checks
   duels.js                  # Live 1v1 match engine (rooms, rounds, timers, SSE push)
+  duelBot.js                # Bot opponent: per-round guess plans by level
   rateLimiters.js           # Per-route rate limiters
   geo.js                    # Country detection from CDN headers
   middleware/

@@ -6,7 +6,7 @@ function makeDuelStore(db) {
     const purge=db.prepare("DELETE FROM active_duel_rooms WHERE updated_at < ? AND json_extract(state_json,'$.pendingCompletion') IS NULL");
     const get=db.prepare("SELECT state_json,updated_at FROM active_duel_rooms ORDER BY (json_extract(state_json,'$.pendingCompletion') IS NOT NULL) DESC, updated_at DESC LIMIT ?");
     function save(room, now=Date.now()) {
-        const {timer,next,players,used,recovering,recoveryTimer,recoveryAt,...fields}=room;
+        const {timer,next,players,used,recovering,recoveryTimer,recoveryAt,botTimers,...fields}=room;
         const clean={...fields,used:[...used],players:players.map(({streams,dcTimer,...p})=>p)};
         put.run(room.code,now,JSON.stringify(clean));
     }

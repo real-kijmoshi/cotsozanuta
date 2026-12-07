@@ -19,7 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/theme.css?v=1">
   <link rel="stylesheet" href="/account.css?v=4">
-  <link rel="stylesheet" href="/css/pojedynek.css?v=201">
+  <link rel="stylesheet" href="/css/pojedynek.css?v=202">
 </head>
 <body>
 <div id="bg-noise"></div>
@@ -42,7 +42,7 @@
   <section class="view center" id="v-start">
     <div class="page-header-pill">na żywo</div>
     <h1 class="page-title">1 <em>vs</em> 1</h1>
-    <p class="hint" style="margin:12px auto 26px;max-width:420px">Ta sama piosenka, ten sam moment. Kto pierwszy zgadnie, bierze rundę. Gra do <b>3 wygranych</b>.</p>
+    <p class="hint" style="margin:12px auto 26px;max-width:420px">Ta sama piosenka, ten sam moment. Kto pierwszy zgadnie, bierze rundę. Gra do <b>3 wygranych</b>. Nikt nie wpada? Po chwili dołączy bot.</p>
     <div class="live" id="live"></div>
     <div class="seg" id="type-seg"><button data-t="tekst" class="active">tekst</button><button data-t="audio">audio</button></div>
     <div class="nick" id="nick-box">
@@ -51,6 +51,11 @@
     <div class="start-btns" style="max-width:440px;margin-left:auto;margin-right:auto">
       <button class="btn primary big" id="quick-btn">szybka gra</button>
       <button class="btn big" id="invite-btn">zaproś znajomego</button>
+    </div>
+    <div class="bot-card" id="bot-card">
+      <div class="bot-card-head"><span class="bot-ico" aria-hidden="true"></span><div><b>nikogo nie ma? graj z botem</b><span>trening bez czekania &middot; nie liczy się do rankingu</span></div></div>
+      <div class="seg lvl" id="lvl-seg" role="group" aria-label="Poziom bota"><button data-l="latwy">łatwy</button><button data-l="sredni">średni</button><button data-l="trudny">trudny</button></div>
+      <button class="btn big" id="bot-btn">graj z botem</button>
     </div>
     <div class="msg err" id="start-msg"></div>
     <div class="rules">
@@ -83,8 +88,17 @@
       <p class="hint">Wyślij link znajomemu &mdash; mecz ruszy, gdy obaj klikniecie &bdquo;gotowy&rdquo;.</p>
     </div>
     <div id="lobby-searching" style="display:none">
+      <div class="radar" aria-hidden="true"><i></i><i></i><i></i><b></b></div>
       <p class="hint"><span class="dots">szukam przeciwnika</span></p>
       <div class="live" id="lobby-live" style="margin:10px auto 0"></div>
+      <div class="bot-offer" id="bot-offer" style="display:none">
+        <p class="hint" id="bot-offer-text"></p>
+        <div class="bot-offer-bar"><i id="bot-offer-bar"></i></div>
+        <div class="end-btns" style="margin-top:12px">
+          <button class="btn primary" id="bot-now">graj z botem teraz</button>
+          <button class="btn" id="bot-wait">czekam dalej</button>
+        </div>
+      </div>
       <div id="lobby-share" style="display:none;margin-top:16px">
         <p class="hint" style="margin-bottom:8px">Nikt nie wpada? Wyślij komuś link do tego pokoju:</p>
         <div class="invite"><input id="share-url" readonly><button id="share-copy">kopiuj</button></div>
@@ -113,6 +127,9 @@
     <div class="end-btns" id="match-btns" style="margin-top:14px"></div>
   </section>
 
+  <div class="vs-intro" id="vs-intro" aria-hidden="true"><div class="vs-a" id="vs-a"></div><div class="vs-x">vs</div><div class="vs-b" id="vs-b"></div></div>
+  <div class="flash" id="flash" aria-hidden="true"></div>
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
   <div class="loading view" id="v-loading"><div class="spinner"></div><div class="load-msg">łączenie&#8230;</div></div>
 </main>
 
@@ -129,6 +146,6 @@
 <audio id="audio" preload="auto"></audio>
 <script src="/utils.js"></script>
 <script src="/account.js?v=201"></script>
-<script src="/js/pojedynek.js?v=201"></script>
+<script src="/js/pojedynek.js?v=202"></script>
 </body>
 </html>

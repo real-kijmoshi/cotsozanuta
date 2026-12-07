@@ -71,3 +71,18 @@ test("autocomplete clears old choices and supports keyboard selection",async({pa
     await input.press("Enter");
     await expect(input).toBeDisabled();
 });
+
+test("alone in 1 vs 1: a bot offer appears instead of an endless queue",async({page})=>{
+    await page.goto("/pojedynek");
+    await page.locator('#lvl-seg button[data-l="trudny"]').click();
+    await page.locator("#quick-btn").click();
+    await expect(page.locator("#lobby-searching")).toBeVisible();
+    await expect(page.locator("#bot-offer")).toBeVisible({timeout:12000});
+    await expect(page.locator("#bot-offer-text")).toContainText("Bot Mikser");
+    await page.locator("#bot-now").click();
+    await expect(page.locator("#v-match")).toHaveClass(/show/);
+    await expect(page.locator("#pl-opp")).toContainText("Bot Mikser");
+    await expect(page.locator("#pl-opp .botbadge")).toBeVisible();
+    await expect(page.locator("#guess")).toBeVisible({timeout:8000});
+    await expect(page.locator("#stage .word")).toBeVisible();
+});

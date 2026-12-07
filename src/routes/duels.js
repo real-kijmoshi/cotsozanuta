@@ -1,10 +1,12 @@
 // ── /api/duels — live 1 vs 1 ─────────────────────────────────────
 //   POST /                { type, name? }          → { code, token }   private room (share the link)
 //   POST /quick           { type, name? }          → { code, token }   join a waiting stranger or open a public room
+//   POST /bot             { type, level, name? }   → { code, token }   practice match against a bot, starts at once
 //   GET  /stats?watch=1                            → { online, waiting: {tekst, audio}, playing }
 //   GET  /:code                                    → room preview (for the join screen)
 //   POST /:code/join      { name? }                → { token }
 //   GET  /:code/events                             → SSE: "state" snapshots, "miss", "achievements"
+//   POST /:code/bot       { token, level }         fill the empty seat with a bot (nobody came)
 //   POST /:code/ready     { token, ready }
 //   POST /:code/guess     { token, guessId }
 //   POST /:code/rematch   { token }
@@ -75,6 +77,17 @@ router.get("/stats", socialLimiter, (req, res) => {
 
 router.post("/", socialWriteLimiter, (req, res) => open(req, res, false));
 router.post("/quick", socialWriteLimiter, (req, res) => open(req, res, true));
+router.post("/bot", socialWriteLimiter, (req, res) => {
+    if (!state.otsochodziId) return res.status(503).json({ error: "Serwer się uruchamia, spróbuj za chwilę" });
+    const who = identity(req, res);
+    if (!who) return;
+    const room = duels.createRoom({ type: normType(req.body?.type), isPublic: false });
+    if (!room) return res.status(503).json({ error: "Za dużo trwających pojedynków — spróbuj za chwilę" });
+    const p = duels.addPlayer(room, who);
+    const out = duels.addBot(room, String(req.body?.level || ""));
+    if (out.error) { duels.destroy(room); return res.status(400).json(out); }
+    res.json({ code: room.code, token: p.token, bot: true });
+});
 
 router.get("/:code", socialLimiter, (req, res) => {
     const room = duels.rooms.get(codeOf(req));
@@ -134,6 +147,7 @@ const action = (fn) => (req, res) => {
     res.json(out);
 };
 
+router.post("/:code/bot", dailyActionLimiter, action((room, idx, req) => duels.addBot(room, String(req.body?.level || ""))));
 router.post("/:code/ready", dailyActionLimiter, action((room, idx, req) => duels.setReady(room, idx, req.body?.ready !== false)));
 router.post("/:code/guess", dailyActionLimiter, action((room, idx, req) => {
     const id = Number(req.body?.guessId);

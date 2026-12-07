@@ -162,6 +162,37 @@ test("isolated HTTP production-route regression matrix", async t=>{
         f.duels.suspendAll();f.duels.restoreRooms();room=f.duels.rooms.get(code);
         assert.equal(f.db.raw.prepare("SELECT count(*) n FROM duels WHERE match_id=?").get(matchId).n,1);
     });
+    await t.test("bot opponent: instant practice match, auto rematch, never recorded",async()=>{
+        f.duels.CFG.countdownMs=20;f.duels.CFG.betweenMs=20;
+        const before=f.db.raw.prepare("SELECT count(*) n FROM duels").get().n;
+        const created=await a.post("/api/duels/bot",{type:"tekst",level:"trudny"});assert.equal(created.status,200);
+        const {code,token}=created.data,prefix="/api/duels/"+code;
+        const room=f.duels.rooms.get(code);
+        assert.equal(room.vsBot,true);assert.equal(room.public,false);assert.equal(room.players[1].bot,"trudny");
+        const snap=f.duels.snapshot(room,0);assert.equal(snap.players[1].connected,true);assert.equal(snap.vsBot,true);
+        assert.equal((await b.post(prefix+"/join",{})).status,409,"nobody can take the bot's seat");
+        async function waitRound(n){for(let i=0;i<200;i++){if(room.status==="round"&&room.roundNo===n)return;await new Promise(r=>setTimeout(r,10))}assert.fail("Round did not start "+n)}
+        for(let n=1;n<=3;n++){
+            await waitRound(n);
+            assert.ok(room.round.botPlan,"bot plans every round");assert.ok(room.botTimers);
+            assert.equal((await a.post(prefix+"/guess",{token,roundNo:n,guessId:room.round.songId})).data.correct,true);
+        }
+        assert.equal(room.status,"done");assert.equal(room.result.winner,0);assert.equal(room.result.practice,true);
+        assert.equal(room.botTimers,null,"no bot timers left after the match");
+        assert.equal(f.db.raw.prepare("SELECT count(*) n FROM duels").get().n,before,"bot matches are not recorded");
+        assert.equal(room.players[1].rematch,true);
+        assert.equal((await a.post(prefix+"/rematch",{token})).status,200);
+        assert.equal(room.status,"countdown");
+        assert.equal((await a.post(prefix+"/leave",{token})).status,200);
+        assert.equal(f.duels.rooms.has(code),false,"room closes when the only human leaves");
+        // Filling an empty quick-match seat with a bot.
+        const quick=await a.post("/api/duels/quick",{type:"tekst"});assert.equal(quick.status,200);
+        assert.equal((await b.post("/api/duels/"+quick.data.code+"/bot",{token:quick.data.token,level:"latwy"})).status,403);
+        assert.equal((await a.post("/api/duels/"+quick.data.code+"/bot",{token:quick.data.token,level:"latwy"})).status,200);
+        const q=f.duels.rooms.get(quick.data.code);assert.equal(q.status,"countdown");assert.equal(q.players[1].name,"Bot Kaseta");
+        assert.equal((await a.post("/api/duels/"+quick.data.code+"/bot",{token:quick.data.token})).status,400);
+        f.duels.destroy(q);
+    });
     await t.test("admin cookie session and durable logout",async()=>{
         const admin=browser();
         assert.equal((await admin.get("/api/admin/session",{"x-admin-password":process.env.ADMIN_PASSWORD})).status,401);

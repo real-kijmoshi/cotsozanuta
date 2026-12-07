@@ -14,6 +14,7 @@ const store = makeDuelStore(raw);
 const state = require("./state");
 const achievements = require("./achievements");
 const { pickSong } = require("./songPicker");
+const duelBot = require("./duelBot");
 
 const CFG = {
     target: 3,              // first to 3 rounds
@@ -62,12 +63,13 @@ function snapshot(room, idx) {
         now: room.recovering ? room.recoveryAt : now,
         recovering: !!room.recovering,
         players: room.players.map(p => ({
-            name: p.name, verified: !!p.userId, score: p.score,
-            connected: p.streams.size > 0, ready: p.ready, rematch: p.rematch, gone: !!p.gone,
+            name: p.name, verified: !!p.userId, score: p.score, bot: p.bot || null,
+            connected: !!p.bot || p.streams.size > 0, ready: p.ready, rematch: p.rematch, gone: !!p.gone,
         })),
         countdownEndsAt: room.status === "countdown" ? room.phaseEndsAt : null,
         nextAt: room.status === "between" ? room.phaseEndsAt : null,
         roundNo: room.roundNo,
+        vsBot: !!room.vsBot,
         last: room.last,
         result: room.result,
     };
@@ -105,8 +107,8 @@ function pushEvent(room, event, data) {
 }
 
 // ── room lifecycle ───────────────────────────────────────────────
-function clearTimer(room) { if (room.timer) { clearTimeout(room.timer); room.timer = null; } }
-function at(room, ms, fn) { clearTimer(room); room.timer = setTimeout(fn, ms); }
+function clearTimer(room) { if (room.timer) { clearTimeout(room.timer); room.timer = null; } clearBot(room); }
+function at(room, ms, fn) { if (room.timer) clearTimeout(room.timer); room.timer = setTimeout(fn, ms); }
 
 function createRoom({ type, isPublic }) {
     if (rooms.size >= CFG.maxRooms) return null;
@@ -170,14 +172,14 @@ function restoreRooms() {
 }
 
 function resumeRecovered(room) {
-    if (!room.recovering || !room.players.every(p=>p.streams.size>0)) return;
+    if (!room.recovering || !room.players.every(p=>p.bot||p.streams.size>0)) return;
     clearTimeout(room.recoveryTimer);room.recoveryTimer=null;
     const shift=Math.max(0,Date.now()-room.recoveryAt);
     room.recovering=false;
     if (room.phaseEndsAt) room.phaseEndsAt+=shift;
     if (room.round) room.round.startedAt+=shift;
     for(const p of room.players) if(p.lockedUntil>0) p.lockedUntil+=shift;
-    if (room.status==="round") scheduleStep(room);
+    if (room.status==="round") { scheduleStep(room); planBot(room); }
     else {prefetch(room);at(room,Math.max(0,room.phaseEndsAt-Date.now()),()=>startRound(room));}
 }
 
@@ -234,6 +236,7 @@ async function startRound(room) {
     room.round = { ...pick, step: 0, startedAt: Date.now() };
     room.status = "round";
     scheduleStep(room);
+    planBot(room);
     push(room);
 }
 
@@ -288,7 +291,10 @@ function finish(room, { forfeitBy = -1, error = null }) {
     if (forfeitBy >= 0) winner = forfeitBy === 0 ? 1 : 0;
     else winner = !b || a.score === b.score ? -1 : a.score > b.score ? 0 : 1;
     room.result = { winner, forfeit: forfeitBy >= 0, error };
-    if (a && b && !error && (room.roundNo > 0 || forfeitBy >= 0)) {
+    if (room.vsBot) {
+        room.result.practice = true; // bot matches never reach rankings or achievements
+        for (const p of room.players) if (p.bot) p.rematch = true;
+    } else if (a && b && !error && (room.roundNo > 0 || forfeitBy >= 0)) {
         room.pendingCompletion={winner,forfeitBy,finishedAt:Date.now()};
         room.result.saving=true;
         store.save(room); // persist retryable intent before trying the result insert
@@ -319,6 +325,60 @@ function persistCompletion(room){
     }catch(e){room.pendingCompletion=receipt;room.result.saving=true;console.error("[duels] result retry",e.message);return false}
 }
 
+// ── bot opponent ─────────────────────────────────────────────────
+function clearBot(room) {
+    if (room.botTimers) for (const t of room.botTimers) clearTimeout(t);
+    room.botTimers = null;
+}
+
+// Fill an empty seat with a bot and start right away.
+function addBot(room, level) {
+    if (room.status !== "lobby" || room.players.length !== 1 || room.players[0].gone) return { error: "Ten pokój nie czeka na rywala" };
+    const lv = duelBot.normLevel(level);
+    room.players.push({
+        token: crypto.randomBytes(18).toString("hex"), key: "bot:" + room.code, userId: null,
+        name: duelBot.LEVELS[lv].name, bot: lv,
+        score: 0, ready: true, rematch: false, lockedUntil: 0, streams: new Set(), dcTimer: null, gone: false,
+    });
+    room.vsBot = true;
+    room.public = false; // nobody else can join a bot match
+    startMatch(room);
+    return {};
+}
+
+function wrongTitle(room) {
+    const ids = [...state.songHealth.keys()].filter(id => id !== room.round.songId && !room.used.has(id));
+    for (let i = 0; i < 6 && ids.length; i++) {
+        const id = ids[Math.floor(Math.random() * ids.length)];
+        const title = genius.getSongCacheEntry(id)?.title || state.songHealth.get(id)?.title;
+        if (title) return { id, title };
+    }
+    return null;
+}
+
+function planBot(room) {
+    clearBot(room);
+    const bi = room.players.findIndex(p => p.bot);
+    const r = room.round;
+    if (bi < 0 || room.status !== "round" || !r || room.recovering) return;
+    const me = room.players[bi], opp = room.players[1 - bi];
+    const cfg = CFG[room.type];
+    if (!r.botPlan) r.botPlan = duelBot.plan({ level: me.bot, cfg, lockMs: CFG.lockMs, lead: me.score - (opp ? opp.score : 0) });
+    const elapsed = Date.now() - r.startedAt;
+    const timers = room.botTimers = [];
+    const later = (atMs, fn) => { if (atMs > elapsed) timers.push(setTimeout(fn, atMs - elapsed)); };
+    const live = () => rooms.get(room.code) === room && room.round === r && room.status === "round" && !room.recovering;
+    const typing = (atMs) => later(atMs - 900, () => { if (live()) pushEvent(room, "typing", { p: bi }); });
+    for (const m of r.botPlan.misses) {
+        typing(m);
+        later(m, () => { if (!live()) return; const w = wrongTitle(room); if (w) guess(room, bi, w.id, w.title); });
+    }
+    if (r.botPlan.hitAt != null) {
+        typing(r.botPlan.hitAt);
+        later(r.botPlan.hitAt, () => { if (live()) guess(room, bi, r.songId, ""); });
+    }
+}
+
 // ── player actions ───────────────────────────────────────────────
 function setReady(room, idx, ready) {
     if (room.status !== "lobby") return { error: "Mecz już trwa" };
@@ -347,6 +407,7 @@ function rematch(room, idx) {
     if (room.pendingCompletion) return { error: "Trwa zapisywanie wyniku" };
     if (room.players.length < 2 || room.players.some(p => p.gone)) return { error: "Przeciwnik wyszedł" };
     room.players[idx].rematch = true;
+    for (const p of room.players) if (p.bot) p.rematch = true;
     if (room.players.every(p => p.rematch)) {
         room.used.clear();
         startMatch(room);
@@ -373,7 +434,7 @@ function markGone(room, idx) {
         p.gone = true;
         p.rematch = false;
     }
-    if (!room.players.some(q => !q.gone) && !room.pendingCompletion) return destroy(room);
+    if (!room.players.some(q => !q.gone && !q.bot) && !room.pendingCompletion) return destroy(room);
     // Leaving after the match ends the room for good once nobody can rematch.
     push(room);
     for (const res of p.streams) { try { res.end(); } catch { /* ignore */ } }
@@ -422,13 +483,13 @@ function stats() {
     const online = new Set();
     for (const [k, t] of viewers) { if (now - t < VIEWER_TTL_MS) online.add(k); else viewers.delete(k); }
     const waiting = { tekst: 0, audio: 0 };
-    let playing = 0;
+    let playing = 0, botGames = 0;
     for (const room of rooms.values()) {
         for (const p of room.players) if (p.streams.size && !p.gone) online.add(p.key);
         if (room.public && room.status === "lobby" && room.players.length === 1 && room.players[0].streams.size) waiting[room.type]++;
-        if (["countdown", "round", "between"].includes(room.status)) playing++;
+        if (["countdown", "round", "between"].includes(room.status)) { if (room.vsBot) botGames++; else playing++; }
     }
-    return { online: online.size, waiting, playing };
+    return { online: online.size, waiting, playing, botGames };
 }
 
 // Housekeeping: drop stale lobbies and idle rooms; keep SSE connections alive.
@@ -445,5 +506,5 @@ setInterval(() => {
 
 module.exports = {
     CFG, rooms, stats, touchViewer, dropViewer, createRoom, addPlayer, findPlayer, quickMatch, snapshot, send,
-    attachStream, setReady, guess, rematch, leave, destroy, suspendAll, restoreRooms,
+    attachStream, setReady, guess, rematch, leave, destroy, suspendAll, restoreRooms, addBot,
 };

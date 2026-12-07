@@ -8,6 +8,12 @@
   let code = null, token = null, es = null, st = null, offset = 0;
   let lastWordCount = 0, lastStep = -1, lastRound = 0, lastStatus = null, rafId = 0, feedTimer = 0;
   let acItems=[],acFocus=-1,acSeq=0,acTimer=0,acBlurTimer=0,guessPending=false;
+  const LEVELS = ['latwy', 'sredni', 'trudny'];
+  let level = LEVELS.includes(localStorage.getItem('czs_duel_lvl')) ? localStorage.getItem('czs_duel_lvl') : 'sredni';
+  const BOT_OFFER_AFTER = 8000, BOT_AUTO_IN = 10000, BOT_REOFFER = 30000;
+  let botOfferAt = 0, botAutoAt = 0, botOfferTimer = 0, botRequested = false;
+  let lastScores = null, celebrated = false, typingTimer = 0;
+  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const views = ['v-start', 'v-join', 'v-lobby', 'v-match', 'v-loading'];
   function show(id) { views.forEach(v => $(v).classList.toggle('show', v === id)); if (typeof livePolling === 'function') setTimeout(livePolling, 0); }
@@ -15,7 +21,13 @@
   const tokKey = (c) => 'czs_duel_' + c;
 
   // ── start screen ───────────────────────────────────────────
-  function syncSeg() { document.querySelectorAll('#type-seg button').forEach(b => b.classList.toggle('active', b.dataset.t === type)); }
+  function syncSeg() {
+    document.querySelectorAll('#type-seg button').forEach(b => b.classList.toggle('active', b.dataset.t === type));
+    document.querySelectorAll('#lvl-seg button').forEach(b => { b.classList.toggle('active', b.dataset.l === level); b.setAttribute('aria-pressed', String(b.dataset.l === level)); });
+  }
+  document.querySelectorAll('#lvl-seg button').forEach(b => b.addEventListener('click', () => {
+    level = b.dataset.l; localStorage.setItem('czs_duel_lvl', level); syncSeg();
+  }));
   document.querySelectorAll('#type-seg button').forEach(b => b.addEventListener('click', () => {
     type = b.dataset.t; localStorage.setItem('czs_duel_type', type); syncSeg();
   }));
@@ -26,16 +38,17 @@
   }
   CZS.onAuth(nickVisible);
 
-  async function openRoom(path, msgEl, nickEl) {
+  async function openRoom(path, msgEl, nickEl, extra) {
     const name = nickEl.value.trim();
     if (name) localStorage.setItem('czs_duel_nick', name);
     msgEl.textContent = '';
-    const r = await CZS.api('POST', path, { type, name });
+    const r = await CZS.api('POST', path, { type, name, ...(extra || {}) });
     if (!r.ok) { msgEl.textContent = r.data.error || 'Nie udało się'; return; }
     enter(r.data.code, r.data.token);
   }
   $('quick-btn').addEventListener('click', () => openRoom('/api/duels/quick', $('start-msg'), $('nick')));
   $('invite-btn').addEventListener('click', () => openRoom('/api/duels', $('start-msg'), $('nick')));
+  $('bot-btn').addEventListener('click', () => openRoom('/api/duels/bot', $('start-msg'), $('nick'), { level }));
   $('join-btn').addEventListener('click', async () => {
     const name = $('join-nick').value.trim();
     if (name) localStorage.setItem('czs_duel_nick', name);
@@ -59,6 +72,7 @@
     es.addEventListener('state', (e) => { const s = JSON.parse(e.data); offset = s.now - Date.now(); render(s); });
     es.addEventListener('miss', (e) => onMiss(JSON.parse(e.data)));
     es.addEventListener('achievements', (e) => CZS.celebrate(JSON.parse(e.data)));
+    es.addEventListener('typing', (e) => onTyping(JSON.parse(e.data)));
     const stream=es,roomCode=code;
     es.onerror = async () => {
       if(es!==stream||code!==roomCode)return;
@@ -92,6 +106,9 @@
     document.body.classList.toggle('in-match', s.status === 'round');
     if (prevStatus === 'round' && s.status !== 'round' && s.last) CZS.buzz(s.last.winner === s.you ? [12, 40, 24] : 60);
     if (s.recovering) { stopAudio();setGuessEnabled(false);lastStatus=null;show('v-loading');return; }
+    if (s.status !== 'lobby') stopBotOffer();
+    if (s.status === 'countdown' && prevStatus !== 'countdown' && !s.roundNo) { celebrated = false; lastScores = null; playIntro(s); }
+    if (prevStatus === 'round' && s.last && (s.status === 'between' || s.status === 'done')) flash(s.last.winner < 0 ? 'none' : s.last.winner === s.you ? 'win' : 'lose');
     if (s.status === 'lobby') return renderLobby(s);
     show('v-match');
     renderScore(s);
@@ -104,7 +121,7 @@
   function slotHtml(p, isMe) {
     if (!p) return '<b>&#8230;</b><span>czeka</span>';
     const tag = !p.connected ? '<span>rozłączony</span>' : p.ready ? '<span class="ok">gotowy &#10003;</span>' : '<span>' + (isMe ? 'ty' : 'nie gotowy') + '</span>';
-    return '<b>' + esc(p.name) + (p.verified ? ' <span class="vbadge" title="konto">&#10003;</span>' : '') + '</b>' + tag;
+    return '<b>' + esc(p.name) + (p.verified ? ' <span class="vbadge" title="konto">&#10003;</span>' : '') + (p.bot ? ' <span class="botbadge">bot</span>' : '') + '</b>' + tag;
   }
   function renderLobby(s) {
     show('v-lobby');
@@ -121,7 +138,8 @@
       const reveal = () => { if (st && st.status === 'lobby' && st.public && st.players.length < 2) $('lobby-share').style.display = ''; };
       if (Date.now() - searchingSince > 15000) reveal(); else setTimeout(reveal, 15000 - (Date.now() - searchingSince));
       drawLive();
-    } else { searchingSince = 0; $('lobby-share').style.display = 'none'; }
+      botOfferLoop();
+    } else { searchingSince = 0; $('lobby-share').style.display = 'none'; stopBotOffer(); }
     $('invite-url').value = location.origin + '/d/' + s.code;
     const rb = $('ready-btn');
     rb.style.display = opp ? '' : 'none';
@@ -129,12 +147,14 @@
     rb.className = 'btn big' + (me.ready ? '' : ' primary');
   }
 
-  function pips(n, target) { let h = ''; for (let i = 0; i < target; i++) h += '<i class="pip' + (i < n ? ' on' : '') + '"></i>'; return h; }
+  function pips(n, target, pop) { let h = ''; for (let i = 0; i < target; i++) h += '<i class="pip' + (i < n ? ' on' : '') + (pop && i === n - 1 ? ' pop' : '') + '"></i>'; return h; }
   function renderScore(s) {
     const me = s.players[s.you], opp = s.players[1 - s.you] || { name: '—', score: 0, connected: true };
-    const nm = (p) => esc(p.name) + (p.gone ? '<span class="off">wyszedł</span>' : !p.connected ? '<span class="off">rozłączony</span>' : '');
-    $('pl-me').innerHTML = '<div class="pl-name">' + nm(me) + ' <span style="color:var(--sub2)">(ty)</span></div><div class="pips">' + pips(me.score, s.target) + '</div>';
-    $('pl-opp').innerHTML = '<div class="pl-name">' + nm(opp) + '</div><div class="pips">' + pips(opp.score, s.target) + '</div>';
+    const nm = (p) => esc(p.name) + (p.bot ? ' <span class="botbadge">bot</span>' : '') + (p.gone ? '<span class="off">wyszedł</span>' : !p.connected ? '<span class="off">rozłączony</span>' : '');
+    const popMe = lastScores && me.score > lastScores[0], popOpp = lastScores && opp.score > lastScores[1];
+    lastScores = [me.score, opp.score];
+    $('pl-me').innerHTML = '<div class="pl-name">' + nm(me) + ' <span style="color:var(--sub2)">(ty)</span></div><div class="pips">' + pips(me.score, s.target, popMe) + '</div>';
+    $('pl-opp').innerHTML = '<div class="pl-name">' + nm(opp) + '<span class="typing">pisze&#8230;</span></div><div class="pips">' + pips(opp.score, s.target, popOpp) + '</div>';
     $('round-no').textContent = s.roundNo ? 'runda ' + s.roundNo : s.type;
   }
 
@@ -253,17 +273,19 @@
     else { verdict = 'przegrana'; cls = 'lose'; }
     const note = res.error ? esc(res.error) : res.forfeit ? (res.winner === s.you ? 'rywal opuścił mecz — walkower' : 'walkower') : lastLine(s);
     $('stage').innerHTML = '<div class="verdict ' + cls + '">' + verdict + '</div><div class="final-score">' + me.score + ' : ' + opp.score + '</div>'
-      + '<div class="stage-sub">' + note + '</div>' + (s.last && !res.forfeit ? songHtml(s.last.song) : '');
+      + '<div class="stage-sub">' + note + '</div>' + (s.last && !res.forfeit ? songHtml(s.last.song) : '')
+      + (res.practice ? '<div class="stage-sub practice">trening z botem &middot; nie liczy się do rankingu</div>' : '');
+    if (cls === 'win' && !celebrated) { celebrated = true; confetti(); }
     const oppGone = !s.players[1 - s.you] || s.players[1 - s.you].gone;
     let btns = '';
     if(res.saving)btns+='<button class="btn big" disabled>zapisywanie wyniku…</button>';
     else if (!oppGone) {
       btns += me.rematch
         ? '<button class="btn big" disabled>czekam na rewanż…</button>'
-        : '<button class="btn primary big" id="rematch-btn">' + (opp.rematch ? 'rywal chce rewanżu — graj' : 'rewanż') + '</button>';
+        : '<button class="btn primary big" id="rematch-btn">' + (s.vsBot ? 'jeszcze raz' : opp.rematch ? 'rywal chce rewanżu — graj' : 'rewanż') + '</button>';
     }
-    btns += '<button class="btn" id="new-btn">nowy rywal</button>';
-    if (!CZS.me) btns += '<button class="btn" id="acct-btn">zapisuj wyniki</button>';
+    btns += '<button class="btn" id="new-btn">' + (s.vsBot ? 'szukaj człowieka' : 'nowy rywal') + '</button>';
+    if (!CZS.me && !s.vsBot) btns += '<button class="btn" id="acct-btn">zapisuj wyniki</button>';
     $('match-btns').innerHTML = btns;
     const rb = $('rematch-btn'); if (rb) rb.addEventListener('click', () => post('rematch'));
     $('new-btn').addEventListener('click', leaveRoom);
@@ -278,6 +300,84 @@
     clearTimeout(feedTimer);
     feedTimer = setTimeout(() => { $('feed').innerHTML = ''; }, 3500);
   }
+
+  // ── effects ────────────────────────────────────────────────
+  function playIntro(s) {
+    const me = s.players[s.you], opp = s.players[1 - s.you];
+    if (!me || !opp || calm()) return;
+    const el = $('vs-intro');
+    $('vs-a').textContent = me.name; $('vs-b').textContent = opp.name;
+    el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+    CZS.buzz([10, 60, 10]);
+    setTimeout(() => el.classList.remove('go'), 2200);
+  }
+  function flash(kind) {
+    const el = $('flash');
+    el.className = 'flash'; void el.offsetWidth; el.className = 'flash ' + kind;
+  }
+  function confetti() {
+    if (calm()) return;
+    const box = $('confetti'), colors = ['#e31c12', '#f5efe6', '#4fc85a', '#ffb020', '#b91b12'];
+    box.replaceChildren();
+    for (let i = 0; i < 70; i++) {
+      const c = document.createElement('i');
+      c.style.left = (Math.random() * 100) + '%';
+      c.style.background = colors[i % colors.length];
+      c.style.setProperty('--dx', (Math.random() * 240 - 120).toFixed(0) + 'px');
+      c.style.setProperty('--rot', (Math.random() * 900 - 450).toFixed(0) + 'deg');
+      c.style.animationDelay = (Math.random() * 0.5).toFixed(2) + 's';
+      c.style.animationDuration = (1.8 + Math.random() * 1.4).toFixed(2) + 's';
+      box.appendChild(c);
+    }
+    setTimeout(() => box.replaceChildren(), 4000);
+  }
+  function onTyping(t) {
+    if (!st || t.p === st.you || st.status !== 'round') return;
+    const el = $('pl-opp');
+    el.classList.add('is-typing');
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => el.classList.remove('is-typing'), 1300);
+  }
+
+  // ── bot offer while searching ──────────────────────────────
+  function botOfferLoop() {
+    if (botOfferTimer) return;
+    if (!botOfferAt) { botOfferAt = Date.now() + BOT_OFFER_AFTER; botAutoAt = botOfferAt + BOT_AUTO_IN; }
+    const tick = () => {
+      if (!st || st.status !== 'lobby' || !st.public || st.players.length >= 2) return stopBotOffer();
+      const now = Date.now();
+      const box = $('bot-offer');
+      if (now >= botOfferAt) {
+        box.style.display = '';
+        const left = Math.max(0, botAutoAt - now);
+        $('bot-offer-text').innerHTML = 'Na razie nikt nie wpada. <b>' + esc(botName()) + '</b> dołączy za <b>' + Math.ceil(left / 1000) + ' s</b>.';
+        $('bot-offer-bar').style.transform = 'scaleX(' + (left / BOT_AUTO_IN).toFixed(3) + ')';
+        if (left <= 0) return requestBot();
+      } else box.style.display = 'none';
+      botOfferTimer = setTimeout(tick, 200);
+    };
+    tick();
+  }
+  function botName() { return { latwy: 'Bot Kaseta', sredni: 'Bot Winyl', trudny: 'Bot Mikser' }[level]; }
+  function stopBotOffer() {
+    clearTimeout(botOfferTimer); botOfferTimer = 0; botOfferAt = 0; botAutoAt = 0; botRequested = false;
+    $('bot-offer').style.display = 'none';
+  }
+  async function requestBot() {
+    clearTimeout(botOfferTimer); botOfferTimer = 0;
+    if (botRequested || !code) return;
+    botRequested = true;
+    $('bot-offer-text').textContent = 'dołącza bot…';
+    const r = await post('bot', { level });
+    if (!r.ok) { botRequested = false; botOfferAt = Date.now() + BOT_REOFFER; botAutoAt = botOfferAt + BOT_AUTO_IN; botOfferLoop(); }
+  }
+  $('bot-now').addEventListener('click', requestBot);
+  $('bot-wait').addEventListener('click', () => {
+    clearTimeout(botOfferTimer); botOfferTimer = 0;
+    botOfferAt = Date.now() + BOT_REOFFER; botAutoAt = botOfferAt + BOT_AUTO_IN;
+    $('bot-offer').style.display = 'none';
+    botOfferLoop();
+  });
 
   // ── guessing ───────────────────────────────────────────────
   const input = $('guess'), ac = $('ac');
@@ -334,7 +434,7 @@
     if (inMatch && !confirm('Wyjście w trakcie meczu oznacza walkower. Na pewno?')) return;
     if (code && token) post('leave');
     if (es) es.close();
-    es = null; st = null; stopAudio();
+    es = null; st = null; stopAudio(); stopBotOffer();
     sessionStorage.removeItem(tokKey(code));
     code = token = null;
     history.replaceState(null, '', '/pojedynek');
@@ -378,8 +478,9 @@
         + (d.playing ? ' &middot; ' + d.playing + ' ' + plural(d.playing, 'mecz trwa', 'mecze trwają', 'meczów trwa') : '')
         + (!inLobby && d.waiting[otherType] ? ' &middot; w trybie ' + otherType + ' ktoś czeka' : '') + '</span>';
     } else {
-      html = '<span class="dot"></span><span>' + (inLobby ? 'na razie nikogo więcej tu nie ma' : 'na razie jesteś tu sam &mdash; najlepiej zaproś kogoś linkiem') + '</span>';
+      html = '<span class="dot"></span><span>' + (inLobby ? 'na razie nikogo więcej tu nie ma' : 'na razie jesteś tu sam &mdash; zagraj z botem albo zaproś kogoś linkiem') + '</span>';
     }
+    if (!inLobby) $('bot-card').classList.toggle('hot', !hot && others === 0);
     const el = inLobby ? $('lobby-live') : $('live');
     el.innerHTML = html; el.classList.toggle('hot', hot);
   }
