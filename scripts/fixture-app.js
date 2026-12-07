@@ -28,7 +28,7 @@ function fixture() {
         getAllSongs: async()=>songs, getAllCachedSongs:()=>songs,
         getSongCacheEntry:byId, getSongById:async id=>byId(id),
         getWordArray:async id=>byId(id)?.lyrics.split(" "),
-        searchCachedSongsByName:async q=>songs.filter(s=>s.title.toLowerCase().includes(q.toLowerCase())),
+        searchCachedSongsByName:async q=>require('../utils/songSearch').searchSongs(songs,q,10),
         resolveDeezerPreview:async id=>"/fixture-audio.wav?id="+id,
         isArtistSong:(_a,id)=>!!byId(id), flushSongCache:()=>{}
     };

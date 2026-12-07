@@ -47,7 +47,7 @@ router.get("/autocomplete/songs", autocompleteLimiter, async (req, res) => {
         // while still reflecting any song-cache updates within a minute.
         res.setHeader("Cache-Control", "private, max-age=60");
         const songs = await genius.searchCachedSongsByName(query.trim());
-        res.json(songs.map(song => ({ id: song.id, title: song.title, cover: song.cover||null, artists: song.artists||[] })));
+        res.json(songs.map(song => ({ id: song.id, title: song.title, cover: song.cover||null, artists: song.artists||[], hl: song.hl || null })));
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: "Failed to fetch autocomplete suggestions" });

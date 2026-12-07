@@ -342,6 +342,8 @@ const getAllSongs = async (artistId) => {
   return songs;
 };
 
+const { searchSongs } = require("./songSearch");
+
 const searchSongsByName = async (songName) => {
   try {
     const response = await api.get("/search", {
@@ -365,21 +367,12 @@ const searchSongsByName = async (songName) => {
 };
 
 const searchCachedSongsByName = (songName) => {
-  // Normalise query once; split into buckets by match quality so results are
-  // ranked: exact > prefix > substring.
-  const q = songName.toLowerCase();
-  const exact = [], prefix = [], substring = [];
+  // Accent-, case- and punctuation-insensitive, any word order, one typo.
+  const all = [];
   for (const [key, songs] of songCache.entries()) {
-    if (!key.startsWith("artist_")) continue;
-    for (const song of songs) {
-      const t = song.title.toLowerCase();
-      if (t === q)           exact.push(song);
-      else if (t.startsWith(q)) prefix.push(song);
-      else if (t.includes(q))   substring.push(song);
-    }
+    if (key.startsWith("artist_")) all.push(...songs);
   }
-  // Cap server-side so the wire payload stays small.
-  return [...exact, ...prefix, ...substring].slice(0, 10);
+  return searchSongs(all, songName, 10);
 };
 
 const matchSingleWithAlbum = async (song) => {

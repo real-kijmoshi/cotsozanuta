@@ -835,7 +835,11 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   input.addEventListener('compositionend',searchSuggestions)
   function renderAcResults(songs){
     acList.innerHTML='';acFocused=-1
-    if(!songs.length){acList.classList.remove('show');return}
+    if(!songs.length){
+      const li=document.createElement('li');li.className='ac-empty';li.setAttribute('role','option');li.setAttribute('aria-disabled','true')
+      li.textContent='nic nie pasuje — spróbuj inaczej'
+      acList.appendChild(li);acList.classList.add('show');return
+    }
     songs.forEach(song=>{
           const li=document.createElement('li')
           li.dataset.id=song.id
@@ -852,7 +856,12 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
           info.className='ac-info'
           const titleEl=document.createElement('span')
           titleEl.className='ac-title'
-          titleEl.textContent=song.title
+          li.dataset.title=song.title
+          const chars=[...song.title],hl=Array.isArray(song.hl)?song.hl:null
+          if(hl&&hl[0]>=0&&hl[1]>hl[0]&&hl[1]<=chars.length){
+            const mk=document.createElement('mark');mk.textContent=chars.slice(hl[0],hl[1]).join('')
+            titleEl.append(chars.slice(0,hl[0]).join(''),mk,chars.slice(hl[1]).join(''))
+          }else titleEl.textContent=song.title
           const artistEl=document.createElement('span')
           artistEl.className='ac-artists'
           artistEl.textContent=(song.artists||[]).map(a=>a.name).join(', ')
@@ -869,10 +878,10 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   new MutationObserver(()=>{input.setAttribute('aria-expanded',String(acList.classList.contains('show')));if(!acList.classList.contains('show'))input.removeAttribute('aria-activedescendant')}).observe(acList,{attributes:true,attributeFilter:['class']});
   input.addEventListener('keydown',e=>{
     if(e.isComposing)return
-    const items=acList.classList.contains('show')?acList.querySelectorAll('li'):[]
+    const items=acList.classList.contains('show')?acList.querySelectorAll('li[data-id]'):[]
     if(e.key==='ArrowDown'){e.preventDefault();acFocused=Math.min(acFocused+1,items.length-1);items.forEach((el,i)=>{el.classList.toggle('focused',i===acFocused);el.setAttribute('aria-selected',String(i===acFocused))});if(items[acFocused]){input.setAttribute('aria-activedescendant',items[acFocused].id);items[acFocused].scrollIntoView({block:'nearest'})}else input.removeAttribute('aria-activedescendant')}
     else if(e.key==='ArrowUp'){e.preventDefault();acFocused=Math.max(acFocused-1,-1);items.forEach((el,i)=>{el.classList.toggle('focused',i===acFocused);el.setAttribute('aria-selected',String(i===acFocused))});if(items[acFocused]){input.setAttribute('aria-activedescendant',items[acFocused].id);items[acFocused].scrollIntoView({block:'nearest'})}else input.removeAttribute('aria-activedescendant')}
-    else if(e.key==='Enter'){e.preventDefault();const t=acFocused>=0?items[acFocused]:items[0];if(t)selectSong(t.dataset.id,t.textContent)}
+    else if(e.key==='Enter'){e.preventDefault();const t=acFocused>=0?items[acFocused]:items[0];if(t)selectSong(t.dataset.id,t.dataset.title)}
     else if(e.key==='Escape'){clearSuggestions();input.blur()}
   })
   input.addEventListener('blur',()=>{acSeq++;acController?.abort();clearTimeout(acTimer);acBlurTimer=setTimeout(clearSuggestions,180)})

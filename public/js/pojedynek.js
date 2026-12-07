@@ -398,9 +398,14 @@
   // Skip intermediate IME/predictive-text states; compositionend triggers the final search.
   input.addEventListener('input',e=>{if(!e.isComposing)searchAc()});
   input.addEventListener('compositionend',searchAc);
+  function markTitle(s){
+    const c=[...String(s.title||'')],h=Array.isArray(s.hl)?s.hl:null;
+    if(!h||h[0]<0||h[1]<=h[0]||h[1]>c.length)return esc(s.title);
+    return esc(c.slice(0,h[0]).join(''))+'<mark>'+esc(c.slice(h[0],h[1]).join(''))+'</mark>'+esc(c.slice(h[1]).join(''));
+  }
   function drawAc() {
     if(!acItems.length){clearAc();return;}
-    ac.innerHTML=acItems.map((s,i)=>'<button type="button" tabindex="-1" role="option" id="duel-option-'+i+'" aria-selected="'+(i===acFocus)+'" data-i="'+i+'" class="'+(i===acFocus?'f':'')+'">'+esc(s.title)+'</button>').join('');
+    ac.innerHTML=acItems.map((s,i)=>'<button type="button" tabindex="-1" role="option" id="duel-option-'+i+'" aria-selected="'+(i===acFocus)+'" data-i="'+i+'" class="'+(i===acFocus?'f':'')+'">'+markTitle(s)+'</button>').join('');
     ac.classList.add('show');input.setAttribute('aria-expanded','true');if(acFocus>=0)input.setAttribute('aria-activedescendant','duel-option-'+acFocus);
   }
   ac.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.target.closest('button'))e.preventDefault()});
