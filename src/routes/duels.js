@@ -21,7 +21,7 @@ const { socialLimiter, socialWriteLimiter, dailyActionLimiter } = require("../ra
 const router = express.Router();
 const {STEPS,sendClip}=require("../audioClip");
 
-const normType = (t) => (t === "audio" ? "audio" : "tekst");
+const normType = (t) => (t === "tekst" ? "tekst" : "audio"); // audio is the default duel
 const codeOf = (req) => String(req.params.code || "").toLowerCase().slice(0, 12);
 
 // Who is joining: account nick, or a guest nick that isn't a registered one.

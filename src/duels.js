@@ -15,7 +15,7 @@ const state = require("./state");
 const achievements = require("./achievements");
 const { pickSong } = require("./songPicker");
 const duelBot = require("./duelBot");
-const { prewarm, STEPS: AUDIO_STEPS } = require("./audioClip");
+const { prewarm, STEPS: AUDIO_STEPS, STEP_AT: AUDIO_STEP_AT } = require("./audioClip");
 
 const CFG = {
     target: 3,              // first to 3 rounds
@@ -25,7 +25,10 @@ const CFG = {
     lockMs: 2500,           // after a wrong guess
     graceMs: 20000,         // disconnect grace before forfeit / leaving the lobby
     tekst: { stepMs: 3000, steps: 10, limitMs: 40000 },
-    audio: { stepMs: 6000, steps: 7, limitMs: 48000 },
+    // Audio plays the song from the start without gaps: each longer fragment
+    // unlocks just before the previous one runs out, so the player hears one
+    // continuous take while the server still only hands out what has played.
+    audio: { stepMs: 6000, steps: 7, limitMs: 30000, stepAt: AUDIO_STEP_AT },
     maxRooms: 500,
     maxStreamsPerPlayer: 3,
     lobbyTtlMs: 15 * 60000,
@@ -84,6 +87,7 @@ function snapshot(room, idx) {
             endsAt: r.startedAt + cfg.limitMs,
             lockedUntil: room.players[idx] ? room.players[idx].lockedUntil : 0,
         };
+        if (room.type === "audio") { out.round.clipMs = AUDIO_STEPS[r.step]; out.round.fullMs = AUDIO_STEPS[AUDIO_STEPS.length - 1]; }
         if (room.type === "audio") out.round.deezer = "/api/duels/"+room.code+"/audio?roundNo="+room.roundNo+"&matchId="+encodeURIComponent(room.matchId)+"&step="+r.step;
         else out.round.words = r.words.slice(0, r.step + 1);
     }
@@ -245,7 +249,7 @@ async function startRound(room) {
 function scheduleStep(room) {
     const cfg = CFG[room.type];
     const r = room.round;
-    const nextStepAt = r.startedAt + (r.step + 1) * cfg.stepMs;
+    const nextStepAt = r.startedAt + duelBot.stepStart(cfg, r.step + 1);
     const endAt = r.startedAt + cfg.limitMs;
     if (r.step + 1 < cfg.steps && nextStepAt < endAt) {
         at(room, Math.max(0, nextStepAt - Date.now()), () => { r.step++; scheduleStep(room); push(room); });

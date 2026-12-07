@@ -3,6 +3,9 @@
 const axios=require("axios");
 const {spawn,spawnSync}=require("node:child_process");
 const STEPS=Object.freeze([1000,2000,3500,6000,10000,16000,24000]);
+// 1 vs 1: when each step unlocks (ms from round start). Each longer clip
+// arrives 900 ms before the previous one runs out, so the song never stops.
+const STEP_AT=Object.freeze([0,...STEPS.slice(0,-1).map(ms=>Math.max(0,ms-900))]);
 const MAX_INPUT=2*1024*1024, MAX_OUTPUT=1024*1024;
 let active=0;
 const cache=new Map(),pending=new Map();let cacheBytes=0;
@@ -131,4 +134,4 @@ function checkEncoder(){
     const check=spawnSync(process.env.FFMPEG_PATH||"ffmpeg",["-hide_banner","-encoders"],{encoding:"utf8",timeout:5000,maxBuffer:2*1024*1024});
     if(check.status!==0||!String(check.stdout).includes("libmp3lame"))throw new Error("Competitive audio requires FFmpeg with libmp3lame. Install ffmpeg or configure FFMPEG_PATH.");
 }
-module.exports={STEPS,sendClip,sourceUrl,encode,checkEncoder,prewarm,measureGain,filters};
+module.exports={STEPS,STEP_AT,sendClip,sourceUrl,encode,checkEncoder,prewarm,measureGain,filters};

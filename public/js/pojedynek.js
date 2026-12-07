@@ -4,7 +4,7 @@
   const SNIPPETS = [1000, 2000, 3500, 6000, 10000, 16000, 24000];
   const urlCode = (location.pathname.match(/^\/d\/([a-z0-9]+)/i) || [])[1];
 
-  let type = localStorage.getItem('czs_duel_type') === 'audio' ? 'audio' : 'tekst';
+  let type = localStorage.getItem('czs_duel_type') === 'tekst' ? 'tekst' : 'audio';
   let code = null, token = null, es = null, st = null, offset = 0;
   let lastWordCount = 0, lastStep = -1, lastRound = 0, lastStatus = null, rafId = 0, feedTimer = 0;
   let acItems=[],acFocus=-1,acSeq=0,acTimer=0,acBlurTimer=0,guessPending=false;
@@ -15,19 +15,14 @@
   let lastScores = null, celebrated = false, typingTimer = 0;
   let roundLog = [], hitTimer = 0;
   // Synth sound effects: no files, tiny and dry. Muted via the speaker button.
-  let sfxOn = localStorage.getItem('czs_sfx') !== '0', actx = null;
-  function audioCtx() {
-    if (!sfxOn) return null;
-    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { return null; }
-    return actx;
-  }
-  document.addEventListener('pointerdown', () => { if (sfxOn && !actx) audioCtx(); }, { once: true, passive: true });
+  let sfxOn = localStorage.getItem('czs_sfx') !== '0';
+  function audioCtx() { return sfxOn ? music.ctx() : null; }
   function tone(freq, at, dur, kind, vol) {
     const c = audioCtx(); if (!c) return;
     const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at;
     o.type = kind || 'triangle'; o.frequency.setValueAtTime(freq, t);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.07, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(g); g.connect(music.out()); o.start(t); o.stop(t + dur + 0.02);
   }
   const sfx = {
     hit: () => { tone(660, 0, 0.09); tone(990, 0.07, 0.16); },
@@ -37,6 +32,96 @@
     win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, i === 3 ? 0.4 : 0.12)),
   };
   const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ── music: one continuous take per round ───────────────────
+  // The server hands out ever longer clips of the same song (never more than
+  // has "played"). Each clip is decoded with Web Audio and the new one takes
+  // over at the exact playhead with a short crossfade, so the player hears one
+  // unbroken song: no restarts, no clicks, no gap. Web Audio also gives real
+  // volume control on iOS, and the audio session is set to "playback" so the
+  // ringer switch does not mute it.
+  const music = (() => {
+    let ctx = null, master = null, buf = null, src = null, srcGain = null, t0 = 0, held = 0;
+    let playing = false, want = false, key = null, seq = 0;
+    const listeners = [];
+    const emit = () => listeners.forEach(f => f());
+    function ensure() {
+      if (!ctx) {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return null;
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* older Safari */ }
+        try { ctx = new C(); } catch (e) { return null; }
+        master = ctx.createGain(); master.gain.value = 0.85; master.connect(ctx.destination);
+        ctx.onstatechange = emit;
+      }
+      if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {});
+      return ctx;
+    }
+    // Called from taps: browsers only let sound start inside a user gesture.
+    function unlock() {
+      const c = ensure(); if (!c) return;
+      try { const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); } catch (e) { /* ignore */ }
+    }
+    const ready = () => !!ctx && ctx.state === 'running';
+    function pos() {
+      if (!buf) return 0;
+      return playing ? Math.min(ctx.currentTime - t0, buf.duration) : held;
+    }
+    function fadeOut(s, g, at) {
+      if (!s) return;
+      s.onended = null;
+      try { g.gain.cancelScheduledValues(at); g.gain.setValueAtTime(g.gain.value, at); g.gain.linearRampToValueAtTime(0.0001, at + 0.03); s.stop(at + 0.04); } catch (e) { /* already stopped */ }
+    }
+    function start(offset) {
+      if (!buf || !ensure()) return;
+      offset = Math.max(0, Math.min(offset, buf.duration - 0.02));
+      const now = ctx.currentTime, s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = buf; s.connect(g); g.connect(master);
+      g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(1, now + (offset > 0.02 ? 0.03 : 0.008));
+      fadeOut(src, srcGain, now);
+      s.start(now, offset);
+      src = s; srcGain = g; t0 = now - offset; playing = true;
+      const b = buf;
+      s.onended = () => { if (src !== s) return; playing = false; src = null; held = b.duration; emit(); };
+      emit();
+    }
+    function stop() {
+      want = false; seq++;
+      if (ctx) fadeOut(src, srcGain, ctx.currentTime);
+      src = null; playing = false; held = 0; buf = null; key = null; emit();
+    }
+    async function fetchClip(url) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const r = await fetch(url, { credentials: 'same-origin' }).catch(() => null);
+        if (r && r.ok) return r.arrayBuffer();
+        if (r && r.status !== 503 && r.status !== 429) throw new Error('clip ' + r.status);
+        await new Promise(res => setTimeout(res, 500 + attempt * 500));
+      }
+      throw new Error('clip unavailable');
+    }
+    // Load the clip for `url`; `round` says which take it belongs to.
+    async function load(url, round) {
+      const my = ++seq, fresh = round !== key;
+      if (fresh) { stop(); seq = my; key = round; want = true; }
+      const c = ensure(); if (!c) throw new Error('no web audio');
+      const bytes = await fetchClip(url);
+      if (my !== seq) return;
+      const next = await new Promise((res, rej) => c.decodeAudioData(bytes, res, rej));
+      if (my !== seq || round !== key) return;
+      const at = pos();
+      buf = next;
+      // On a suspended context the source simply waits and starts with the first tap.
+      if (want) start(fresh ? 0 : at); else emit();
+    }
+    function replay() { unlock(); want = true; if (buf) start(0); }
+    function toggle() { const was = playing; unlock(); if (was) { held = pos(); want = false; fadeOut(src, srcGain, ctx.currentTime); src = null; playing = false; emit(); } else { want = true; if (buf) start(held >= buf.duration - 0.05 ? 0 : held); } }
+    return {
+      ctx: ensure, out: () => (ensure(), master), unlock, load, stop, replay, toggle, pos, ready,
+      isPlaying: () => playing, unlocked: () => (buf ? buf.duration : 0), onChange: (f) => listeners.push(f),
+    };
+  })();
+  // Every tap before and during a match keeps the audio unlocked.
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => music.unlock(), { passive: true }));
 
   const views = ['v-start', 'v-join', 'v-lobby', 'v-match', 'v-loading'];
   function show(id) { views.forEach(v => $(v).classList.toggle('show', v === id)); if (typeof livePolling === 'function') setTimeout(livePolling, 0); }
@@ -233,23 +318,22 @@
       $('match-btns').innerHTML = '';
     }
     if (s.type === 'audio') {
-      if (fresh || !$('play-btn')) {
-        $('stage').innerHTML = '<button class="play" id="play-btn" aria-label="Odtwórz fragment od początku"><svg class="pl-ico" width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span class="pl-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>'
-          + '<div class="frags" id="frags"></div><div class="stage-sub" id="frag-sub"></div>';
-        $('play-btn').addEventListener('click', () => playSnippet(st.round && st.round.step, true));
+      if (fresh || !$('ap')) {
+        const full = r.fullMs || 24000;
+        let ticks = ''; SNIPPETS.slice(0, -1).forEach(ms => { ticks += '<i style="left:' + (ms / full * 100).toFixed(2) + '%"></i>'; });
+        $('stage').innerHTML = '<div class="deck" id="deck">'
+          + '<button class="play" id="play-btn" type="button" aria-label="Pauza / graj"><svg class="pl-ico" width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span class="pl-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>'
+          + '<div class="ap" id="ap" role="progressbar" aria-label="Odsłuchana część piosenki" aria-valuemin="0" aria-valuemax="' + (full / 1000) + '" aria-valuenow="0"><b class="ap-open" id="ap-open"></b><b class="ap-head" id="ap-head"></b>' + ticks + '</div>'
+          + '<div class="ap-row"><span id="ap-time">0,0 s</span><button class="replay" id="replay-btn" type="button">&#8634; od początku</button><span>' + (full / 1000) + ' s</span></div>'
+          + '<div class="stage-sub" id="frag-sub"></div></div>';
+        $('play-btn').addEventListener('click', () => music.toggle());
+        $('replay-btn').addEventListener('click', () => music.replay());
+        apLoop();
       }
-      const a = $('audio');
-      if (a.dataset.src !== r.deezer) {
-        // Each step is a separate, longer clip from the server. Pick up where the
-        // last one stopped instead of starting the song over.
-        const sameRound = a.dataset.round === String(s.roundNo);
-        resumeAt = sameRound ? (a.currentTime || 0) : 0;
-        stopAudio(); a.src = r.deezer; a.dataset.src = r.deezer; a.dataset.round = String(s.roundNo); a.load();
+      if (r.step !== lastStep) {
+        lastStep = r.step;
+        music.load(r.deezer, r.deezer.replace(/&step=\d+$/, '')).catch(() => { const el = $('frag-sub'); if (el) el.textContent = 'nie udało się wczytać dźwięku — spróbuj „od początku”'; });
       }
-      let h = ''; for (let i = 0; i < r.steps; i++) h += '<i class="' + (i <= r.step ? 'on' : '') + '"></i>';
-      $('frags').innerHTML = h;
-      $('frag-sub').textContent = 'odsłonięte ' + (SNIPPETS[r.step] / 1000).toString().replace('.', ',') + ' s · przycisk gra od początku';
-      if (r.step !== lastStep) { const first = lastStep < 0; lastStep = r.step; playSnippet(r.step, first); }
     } else if (r.words.length !== lastWordCount) {
       lastWordCount = r.words.length;
       const prev = r.words.slice(0, -1).map(esc).join(' ');
@@ -259,40 +343,35 @@
     timerLoop(r);
   }
 
-  // Audio rounds unlock a longer stretch every step. The clip never jumps back
-  // on its own: a new step carries on from where the last stretch stopped.
-  // Only the play button starts again from 0.
-  let snippetTimer = 0, unlockedMs = 0, resumeAt = 0, playSeq = 0;
-  function playSnippet(step, fromStart) {
-    if (step == null) return;
-    const a = $('audio'), seq = ++playSeq;
-    clearTimeout(snippetTimer);
-    unlockedMs = SNIPPETS[step] || 1000;
-    const from = fromStart ? 0 : Math.min(resumeAt, unlockedMs / 1000 - 0.05);
-    resumeAt = 0;
-    const guard = () => {
-      const left = unlockedMs - (a.currentTime || 0) * 1000;
-      if (left <= 25) { a.pause(); return; }
-      snippetTimer = setTimeout(guard, Math.max(20, Math.min(left - 10, 200)));
+  // Progress bar: how much of the song is out (light) and where we are (red).
+  let apRaf = 0;
+  function apLoop() {
+    cancelAnimationFrame(apRaf);
+    const full = (st && st.round && st.round.fullMs || 24000) / 1000;
+    const f = () => {
+      const ap = $('ap'); if (!ap) return;
+      const p = music.pos(), open = music.unlocked();
+      $('ap-head').style.transform = 'scaleX(' + Math.min(1, p / full).toFixed(4) + ')';
+      $('ap-open').style.transform = 'scaleX(' + Math.min(1, open / full).toFixed(4) + ')';
+      $('ap-time').textContent = p.toFixed(1).replace('.', ',') + ' s';
+      ap.setAttribute('aria-valuenow', p.toFixed(1));
+      apRaf = requestAnimationFrame(f);
     };
-    const go = () => {
-      if (seq !== playSeq) return;
-      try { a.currentTime = Math.max(0, from); } catch (e) { /* not seekable yet */ }
-      // Resuming mid-clip: ramp in so the sound doesn't snap on (no-op on iOS, which ignores volume).
-      if (from > 0.05) {
-        try { a.volume = 0; } catch (e) { /* read-only */ }
-        const t0 = performance.now(), ramp = () => { const k = Math.min(1, (performance.now() - t0) / 90); try { a.volume = k; } catch (e) { return; } if (k < 1) requestAnimationFrame(ramp); };
-        requestAnimationFrame(ramp);
-      } else { try { a.volume = 1; } catch (e) { /* read-only */ } }
-      const p = a.play();
-      if (p && p.then) p.then(guard, () => { if ($('frag-sub')) $('frag-sub').textContent = 'Dotknij odtwarzania, aby odsłuchać fragment.'; });
-      else guard();
-    };
-    if (a.readyState >= 1) go(); else a.addEventListener('loadedmetadata', go, { once: true });
+    f();
   }
-  function stopAudio() { clearTimeout(snippetTimer); $('audio').pause(); }
-  ['play', 'playing'].forEach(ev => $('audio').addEventListener(ev, () => { const b = $('play-btn'); if (b) b.classList.add('on'); }));
-  ['pause', 'ended', 'emptied'].forEach(ev => $('audio').addEventListener(ev, () => { const b = $('play-btn'); if (b) b.classList.remove('on'); }));
+  function syncDeck() {
+    const d = $('deck'); if (!d) return;
+    const on = music.isPlaying() && music.ready();
+    d.classList.toggle('on', on);
+    const sub = $('frag-sub');
+    if (!sub) return;
+    if (!music.ready() && music.unlocked()) sub.textContent = 'dotknij ▶, żeby słuchać';
+    else if (on) sub.textContent = '';
+    else if (music.unlocked() && music.pos() >= music.unlocked() - 0.05) sub.textContent = music.unlocked() >= 23.9 ? 'to cały fragment — ostatnia szansa' : 'ładuję dalszą część…';
+    else sub.textContent = '';
+  }
+  music.onChange(syncDeck);
+  function stopAudio() { music.stop(); cancelAnimationFrame(apRaf); }
 
   function lockState() {
     const r = st && st.round;

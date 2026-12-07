@@ -84,6 +84,7 @@ test("alone in 1 vs 1: a bot offer appears instead of an endless queue",async({p
     await page.goto("/pojedynek");
     await page.evaluate(()=>localStorage.setItem("czs_duel_lvl","trudny"));
     await page.reload();
+    await page.locator('#type-seg button[data-t="tekst"]').click();
     await page.locator("#quick-btn").click();
     await expect(page.locator("#lobby-searching")).toBeVisible();
     await expect(page.locator("#bot-offer")).toBeVisible({timeout:12000});
@@ -109,17 +110,17 @@ test("bot cards start a practice match right away",async({page})=>{
     await expect.poll(onTop).toBe("ok");
 });
 
-test("audio duel: each longer fragment carries on instead of restarting the song", async ({ page, browserName }) => {
+test("audio duel: the song plays as one continuous take, never restarting", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "headless WebKit audio playback is unreliable");
     test.setTimeout(40000);
     await page.goto("/pojedynek");
-    await page.locator('#type-seg button[data-t="audio"]').click();
-    await page.locator('#bot-pick button[data-l="latwy"]').click();
-    await expect(page.locator("#play-btn")).toBeVisible({ timeout: 15000 });
-    await page.locator("#play-btn").click();                                   // a real gesture, plays from 0
-    const pos = () => page.evaluate(() => document.getElementById("audio").currentTime);
-    await expect.poll(pos, { timeout: 4000 }).toBeGreaterThan(0.9);
-    await expect.poll(() => page.locator("#frags i.on").count(), { timeout: 9000 }).toBe(2);
-    await page.waitForTimeout(400);
-    expect(await pos()).toBeGreaterThan(1.0);                                  // resumed past 1 s, not from 0
+    await expect(page.locator('#type-seg button[data-t="audio"]')).toHaveClass(/active/); // audio is the default
+    await page.locator('#bot-pick button[data-l="latwy"]').click();             // the tap also unlocks sound
+    await expect(page.locator("#ap")).toBeVisible({ timeout: 15000 });
+    const pos = () => page.evaluate(() => Number(document.getElementById("ap")?.getAttribute("aria-valuenow") || 0));
+    await expect.poll(pos, { timeout: 5000 }).toBeGreaterThan(0.2);
+    const seen = [];
+    for (let i = 0; i < 24; i++) { seen.push(await pos()); await page.waitForTimeout(150); }
+    for (let i = 1; i < seen.length; i++) expect(seen[i], "playhead went back: " + seen.join(" ")).toBeGreaterThanOrEqual(seen[i - 1] - 0.05);
+    expect(seen.at(-1), "kept playing past the first fragments: " + seen.join(" ")).toBeGreaterThan(2.6);
 });

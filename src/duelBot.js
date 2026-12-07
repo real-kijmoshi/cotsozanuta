@@ -13,6 +13,8 @@ const LEVELS = Object.freeze({
 });
 const DEFAULT_LEVEL = "sredni";
 
+// When step i is revealed, in ms from round start (a fixed beat, or a per-step schedule).
+const stepStart = (cfg, i) => (Array.isArray(cfg.stepAt) ? cfg.stepAt[Math.min(i, cfg.stepAt.length - 1)] : i * cfg.stepMs);
 const normLevel = (l) => (Object.hasOwn(LEVELS, l) ? l : DEFAULT_LEVEL);
 const between = (rng, [a, b]) => a + rng() * (b - a);
 
@@ -27,7 +29,7 @@ function plan({ level, cfg, lockMs, lead = 0, rng = Math.random }) {
     const lastStep = cfg.steps - 1;
     let step = Math.round(between(rng, L.step) + band * 0.8);
     step = Math.max(0, Math.min(lastStep, step));
-    let hitAt = step * cfg.stepMs + between(rng, L.react);
+    let hitAt = stepStart(cfg, step) + between(rng, L.react);
 
     if (rng() < L.miss) {
         // A confident wrong answer shortly before getting it right.
@@ -40,4 +42,4 @@ function plan({ level, cfg, lockMs, lead = 0, rng = Math.random }) {
     return out;
 }
 
-module.exports = { LEVELS, DEFAULT_LEVEL, normLevel, plan };
+module.exports = { LEVELS, DEFAULT_LEVEL, normLevel, plan, stepStart };

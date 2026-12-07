@@ -24,3 +24,14 @@ test("rubber band: a leading bot slows down, a trailing bot speeds up",()=>{
     assert.ok(sample("sredni",2).known<sample("sredni",-2).known);
 });
 test("unknown level falls back to medium",()=>{assert.equal(normLevel("x"),"sredni");assert.equal(normLevel("__proto__"),"sredni")});
+
+test("audio steps unlock before the previous clip runs out, so playback never stops", () => {
+    const { stepStart } = require("../src/duelBot");
+    const { STEPS, STEP_AT } = require("../src/audioClip");
+    const cfg = { stepMs: 6000, steps: STEPS.length, stepAt: STEP_AT };
+    for (let i = 1; i < STEPS.length; i++) {
+        assert.ok(stepStart(cfg, i) <= STEPS[i - 1] - 800, "step " + i + " arrives with time to spare");
+        assert.ok(stepStart(cfg, i) >= stepStart(cfg, i - 1), "steps stay in order");
+    }
+    assert.equal(stepStart({ stepMs: 3000 }, 4), 12000);
+});

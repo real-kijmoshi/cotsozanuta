@@ -19,7 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/theme.css?v=3">
   <link rel="stylesheet" href="/account.css?v=8">
-  <link rel="stylesheet" href="/css/pojedynek.css?v=208">
+  <link rel="stylesheet" href="/css/pojedynek.css?v=209">
 </head>
 <body>
 <div id="bg-noise"></div>
@@ -49,8 +49,8 @@
     </div>
 
     <div class="tabs" id="type-seg" role="group" aria-label="Rodzaj pojedynku">
-      <button data-t="tekst" class="active">tekst</button>
-      <button data-t="audio">audio</button>
+      <button data-t="audio" class="active">audio</button>
+      <button data-t="tekst">tekst</button>
     </div>
 
     <div class="nick" id="nick-box">
@@ -85,7 +85,7 @@
     <p class="bots-note">mecz z botem to trening &mdash; nie liczy się do rankingu</p>
 
     <div class="rules">
-      <div><b>Słowa lecą same</b><span>Nowe słowo co 3 s (w audio dłuższy fragment co 6 s). Im szybciej zgadniesz, tym lepiej.</span></div>
+      <div><b>Leci od początku</b><span>W audio piosenka gra bez przerw, maks. 24 s. W tekście nowe słowo co 3 s. Kto szybciej trafi, bierze rundę.</span></div>
       <div><b>Pudło = blokada</b><span>Zła odpowiedź blokuje cię na 2,5 s, a rywal widzi, w co strzelałeś.</span></div>
       <div><b>Bez ucieczek</b><span>Wyjście w trakcie meczu albo 20 s bez połączenia to walkower.</span></div>
     </div>
@@ -171,9 +171,8 @@
   </span>
 </footer>
 
-<audio id="audio" preload="auto"></audio>
 <script src="/utils.js"></script>
 <script src="/account.js?v=201"></script>
-<script src="/js/pojedynek.js?v=210"></script>
+<script src="/js/pojedynek.js?v=211"></script>
 </body>
 </html>

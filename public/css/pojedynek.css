@@ -280,3 +280,33 @@ main{max-width:640px;display:flex;flex-direction:column}
 @media(prefers-reduced-motion:reduce){.hit{display:none!important}.duel-backdrop{transition:none}.play .pl-eq i{animation:none;height:60%}}
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 .ac mark,#ac mark{background:none;color:#fff;box-shadow:inset 0 -2px 0 var(--red)}
+
+/* ─── MATCH v3: the deck — one continuous take, big and thumb-friendly ─── */
+.deck{display:flex;flex-direction:column;align-items:center;width:100%;max-width:460px}
+.deck .play{width:112px;height:112px;border-radius:0;border:2px solid var(--red);background:rgba(227,28,18,.08);box-shadow:8px 8px 0 rgba(242,233,228,.1);transition:transform .12s,background .2s,box-shadow .2s}
+.deck.on .play{background:rgba(227,28,18,.18);box-shadow:8px 8px 0 var(--red)}
+.deck .play .pl-eq{height:40px}
+.deck.on .play .pl-ico{display:none}
+.deck.on .play .pl-eq{display:flex}
+.deck:not(.on) .play .pl-eq{display:none}
+.deck:not(.on) .play .pl-ico{display:block}
+.ap{position:relative;width:100%;height:14px;margin-top:30px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);overflow:hidden}
+.ap b{position:absolute;inset:0;transform-origin:left;transform:scaleX(0)}
+.ap-open{background:rgba(242,233,228,.12)}
+.ap-head{background:var(--red)}
+.ap i{position:absolute;top:0;bottom:0;width:1px;background:rgba(6,4,4,.85)}
+.ap-row{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:8px;font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;color:var(--muted);font-variant-numeric:tabular-nums}
+.ap-row #ap-time{color:var(--text);min-width:4.5em;text-align:left}
+.ap-row span:last-child{min-width:4.5em;text-align:right}
+.replay{background:none;border:1px solid rgba(255,255,255,.14);color:var(--text);font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;padding:0 14px;min-height:40px;cursor:pointer}
+.replay:active{transform:scale(.96)}
+.deck .stage-sub{min-height:1.4em}
+/* phones: the match is one screen — score on top, deck in the middle, answer at the thumb */
+@media(max-width:720px){
+  body.in-match .stage{min-height:calc(var(--vvh,100dvh) - 330px);padding:10px 0}
+  body.in-match.kb-open .stage{min-height:0}
+  body.in-match.kb-open .deck .play{width:64px;height:64px}
+  body.in-match.kb-open .deck .play .pl-eq{height:24px}
+  body.in-match.kb-open .ap{margin-top:14px}
+}
+@media(prefers-reduced-motion:reduce){.deck .play .pl-eq i{animation:none;height:60%}}
