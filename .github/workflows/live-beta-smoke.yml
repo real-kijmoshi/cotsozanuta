@@ -1,4 +1,4 @@
-name: Live beta gameplay smoke
+name: Live beta browser gameplay
 on:
   push:
     branches: ['audit/live-beta-20261207']
@@ -13,5 +13,6 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-      - run: node scripts/live-beta-gameplay.cjs
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/live-beta-browser-gameplay.cjs
