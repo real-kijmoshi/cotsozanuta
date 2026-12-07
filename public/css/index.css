@@ -2188,15 +2188,17 @@
     @media(prefers-reduced-motion:reduce){.fx-stamp,.fx-pop{display:none!important}}
     /* ─── FX: impact, danger, waveform, word decode ───────── */
     .fx-layer{position:fixed;inset:0;z-index:8999;pointer-events:none;overflow:hidden}
-    .fx-flash{position:absolute;inset:0;animation:fxFlash .6s ease-out forwards}
+    .fx-flash{position:absolute;inset:0;will-change:opacity;animation:fxFlash .6s ease-out forwards}
     .fx-flash.win{background:radial-gradient(ellipse 70% 60% at 50% 42%,rgba(79,200,90,.16),transparent 70%),radial-gradient(ellipse at center,transparent 55%,rgba(79,200,90,.22) 100%)}
     .fx-flash.gold{background:radial-gradient(ellipse 70% 60% at 50% 42%,rgba(255,210,90,.2),transparent 70%),radial-gradient(ellipse at center,transparent 50%,rgba(255,200,60,.28) 100%)}
     .fx-flash.miss{background:radial-gradient(ellipse at center,transparent 50%,rgba(227,28,18,.3) 100%);animation-duration:.45s}
     @keyframes fxFlash{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
-    .fx-ring{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:3px solid rgba(79,200,90,.85);
-      box-shadow:0 0 24px rgba(79,200,90,.5),inset 0 0 18px rgba(79,200,90,.35);animation:fxRing .75s cubic-bezier(.1,.7,.3,1) both}
-    .fx-ring.gold{border-color:rgba(255,210,90,.95);box-shadow:0 0 30px rgba(255,200,60,.6),inset 0 0 20px rgba(255,200,60,.4)}
-    @keyframes fxRing{0%{transform:scale(.3);opacity:1}100%{transform:scale(14);opacity:0;border-width:1px}}
+    /* drawn once at full size, then only transform + opacity animate: no repaint per frame */
+    .fx-ring{position:absolute;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;will-change:transform,opacity;
+      background:radial-gradient(circle,transparent 62%,rgba(79,200,90,.22) 66%,rgba(79,200,90,.9) 69%,rgba(79,200,90,.25) 71.5%,transparent 74%);
+      animation:fxRing .75s cubic-bezier(.1,.7,.3,1) both}
+    .fx-ring.gold{background:radial-gradient(circle,transparent 62%,rgba(255,200,60,.25) 66%,rgba(255,215,100,.95) 69%,rgba(255,200,60,.3) 71.5%,transparent 74%)}
+    @keyframes fxRing{0%{transform:scale(.06);opacity:1}100%{transform:scale(1.25);opacity:0}}
     /* last seconds: a red edge that thumps once per second, harder near zero */
     .fx-layer::after{content:'';position:absolute;inset:0;opacity:0;transition:opacity .4s;
       background:radial-gradient(ellipse at center,transparent 45%,rgba(227,28,18,.38) 100%)}
@@ -2283,3 +2285,12 @@
       .ah-score{flex:0 0 auto}
     }
     #current-word.multi{font-size:clamp(2.2rem,7.5vw,4.4rem);line-height:1}
+    /* every screen change eases in, on every size (mobile already had this) */
+    #game.show{animation:gameIn .28s cubic-bezier(.2,.8,.2,1) backwards}
+    #splash{animation:splashIn .25s ease-out backwards}
+    /* things you press give a little under the finger / cursor */
+    #splash .mode-card:active,#splash #duel-card:active,#splash #arcade-card:active,#splash #rank-card:active{transform:scale(.975);transition-duration:.06s}
+    .rs-mode:active{background:rgba(227,28,18,0.14)}
+    .arc-mode:active{background:rgba(181,107,255,0.16)!important}
+    .re-play-again:active,#next-btn:active,#audio-play-btn:active{transform:scale(.97);transition-duration:.06s}
+    @media(prefers-reduced-motion:reduce){#game.show,#splash{animation:none}}
