@@ -671,6 +671,7 @@
     }
 
     /* stamp pill - like "ZAMÓW PREORDER" */
+    html{overflow-x:clip} /* hero intro animations must never widen the page on phones */
     .splash-pill{
       display:inline-block;
       font-family:var(--display);

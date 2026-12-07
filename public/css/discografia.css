@@ -61,9 +61,10 @@
       border-bottom:1px solid var(--line);
     }
     .page-header-pill{
-      display:inline-block;font-family:var(--display);font-size:.7rem;
+      display:inline-block;font-family:var(--display);font-size:.75rem;
       letter-spacing:.22em;color:#fff;background:var(--red);
-      padding:3px 14px 2px;margin-bottom:14px;
+      padding:4px 16px 3px;margin-bottom:16px;
+      transform:rotate(-0.8deg) skewX(-1deg); /* same tilt as the home sticker */
     }
     .page-title{
       font-family:var(--display);font-size:clamp(2.2rem,6vw,4.2rem);
@@ -231,7 +232,7 @@
       .nav-link.active{display:none}
       .seg-ctrl{max-width:100%;min-width:0}
       .seg-ctrl button{padding:9px 10px;min-width:0}
-      #disc-search{min-width:0;width:100%;max-width:none;font-size:16px}
+      #disc-search{min-width:0;width:100%;max-width:none;font-size:16px;flex:1 1 100%}
       .page-header{padding-left:12px;padding-right:12px}
       footer{padding:0 12px;gap:8px;min-width:0}
       .ft-right{gap:8px;min-width:0}

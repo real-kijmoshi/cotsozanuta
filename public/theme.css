@@ -43,7 +43,8 @@ nav::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;backg
 .nav-link.active{color:var(--red)}
 
 .page-header{padding:40px 20px 28px;max-width:900px;margin:0 auto;width:100%;border-bottom:1px solid rgba(255,255,255,0.07)}
-.page-header-pill{display:inline-block;font-family:var(--display);font-size:.7rem;letter-spacing:.22em;color:#fff;background:#b91b12;padding:3px 14px 2px;margin-bottom:14px}
+.page-header-pill{display:inline-block;font-family:var(--display);font-size:.75rem;letter-spacing:.22em;color:#fff;background:var(--red);padding:4px 16px 3px;margin-bottom:16px;transform:rotate(-0.8deg) skewX(-1deg)}
+html{overflow-x:clip}
 .page-title{font-family:var(--display);font-size:clamp(2.2rem,6vw,4.2rem);letter-spacing:.06em;text-transform:uppercase;color:var(--text);line-height:.9;word-break:break-word}
 .page-title em{color:var(--red);font-style:normal}
 .page-subtitle{font-family:var(--mono);font-size:.64rem;letter-spacing:.14em;text-transform:uppercase;color:var(--sub);margin-top:10px;line-height:1.7}

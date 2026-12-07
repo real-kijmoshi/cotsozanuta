@@ -61,9 +61,10 @@
       border-bottom:1px solid rgba(255,255,255,0.07);
     }
     .page-header-pill{
-      display:inline-block;font-family:var(--display);font-size:.7rem;
+      display:inline-block;font-family:var(--display);font-size:.75rem;
       letter-spacing:.22em;color:#fff;background:var(--red);
-      padding:3px 14px 2px;margin-bottom:14px;
+      padding:4px 16px 3px;margin-bottom:16px;
+      transform:rotate(-0.8deg) skewX(-1deg); /* same tilt as the home sticker */
     }
     .page-title{
       font-family:var(--display);font-size:clamp(2.2rem,6vw,4.2rem);
@@ -219,13 +220,14 @@
 
     /* ─── PLAY BTN ────────────────────────────────────────── */
     .play-btn{
-      display:inline-block;
+      display:block;width:fit-content;margin:28px auto 0;
       font-family:var(--display);font-size:.9rem;letter-spacing:.12em;text-transform:uppercase;
       background:var(--red);border:none;padding:11px 32px 10px;color:#fff;
       text-decoration:none;cursor:pointer;transition:opacity .12s;
       margin-top:8px;
     }
     .play-btn:hover{opacity:.85}
+    @media(max-width:600px){.play-btn{width:100%;text-align:center;padding:14px 20px 13px}}
 
     /* ─── EMPTY ──────────────────────────────────────────── */
     .empty-msg{
