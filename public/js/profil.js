@@ -5,7 +5,41 @@ const MODE_LABELS = { sprint60: '1 min', sprint180: '3 min', survival: 'survival
   const fmtDay = (ts) => new Date(ts).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
   const fmtDur = (ms) => ms == null ? '—' : ms < 60000 ? (ms / 1000).toFixed(1) + 's' : Math.floor(ms / 60000) + 'm';
   const plural = (n, a, b, c) => n === 1 ? a : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? b : c;
+  const kpi = (v, l) => '<div class="kpi">' + v + '<span>' + l + '</span></div>';
 
+  // ── Tabs ─────────────────────────────────────────────────────
+  // The hash keeps the open tab (#osiagniecia), so a link can point at one.
+  const TABS = ['przeglad', 'dzienny', 'ranking', 'pojedynki', 'osiagniecia', 'ustawienia'];
+  let profile = null;
+  function showTab(name, push) {
+    if (!TABS.includes(name)) name = 'przeglad';
+    if (name === 'ustawienia' && !(profile && profile.isMe)) name = 'przeglad';
+    document.querySelectorAll('.p-tab').forEach(b => {
+      const on = b.dataset.tab === name;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+      if (on && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+    document.querySelectorAll('.p-panel').forEach(p => { p.hidden = p.dataset.panel !== name; });
+    if (name === 'dzienny') requestAnimationFrame(() => document.querySelectorAll('.dist-fill').forEach(b => b.style.width = b.dataset.w + '%'));
+    if (name === 'osiagniecia' || name === 'przeglad') requestAnimationFrame(() => document.querySelectorAll('.ach-bar i').forEach(b => b.style.width = b.dataset.w + '%'));
+    if (name === 'przeglad') $('heat').scrollLeft = 9999;
+    const hash = name === 'przeglad' ? '' : '#' + name;
+    if (push && location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
+  }
+  $('p-tabs').addEventListener('click', (e) => { const b = e.target.closest('.p-tab'); if (b) showTab(b.dataset.tab, true); });
+  $('p-tabs').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const tabs = [...document.querySelectorAll('.p-tab')].filter(b => b.style.display !== 'none');
+    const i = tabs.findIndex(b => b.classList.contains('active'));
+    const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+    showTab(next.dataset.tab, true); next.focus();
+  });
+  document.addEventListener('click', (e) => { const g = e.target.closest('[data-goto]'); if (g) { showTab(g.dataset.goto, true); scrollTo({ top: 0, behavior: 'smooth' }); } });
+  window.addEventListener('hashchange', () => showTab(location.hash.slice(1), false));
+
+  // ── Daily ────────────────────────────────────────────────────
   function dailyCard(title, d, unitShort) {
     const keys = []; for (let i = 1; i <= 9; i++) if (d.dist[i]) keys.push(String(i)); if (d.dist['10+']) keys.push('10+');
     const max = keys.reduce((m, k) => Math.max(m, d.dist[k]), 1);
@@ -32,49 +66,145 @@ const MODE_LABELS = { sprint60: '1 min', sprint180: '3 min', survival: 'survival
     }
     $('heat').innerHTML = html;
     $('heat-range').textContent = 'ostatnie ' + weeks + ' tygodni';
-    $('heat').scrollLeft = 9999;
   }
 
+  // ── Achievements ─────────────────────────────────────────────
+  const TIER_ORDER = { bronze: 1, silver: 2, gold: 3, diamond: 4 };
+  let achFilter = 'all';
+
+  function progressOf(a) {
+    const p = a.progress;
+    if (!p) return null;
+    if (p.lower) {
+      // Times: done when under the target; otherwise show the best so far.
+      const fmt = (ms) => (ms / 1000).toFixed(1) + 's';
+      return { pct: a.unlockedAt ? 100 : p.value == null ? 0 : Math.max(0, Math.min(99, Math.round(p.target / p.value * 100))),
+        label: (p.value == null ? '—' : fmt(p.value)) + ' / < ' + fmt(p.target) };
+    }
+    const v = Math.min(p.value || 0, p.target);
+    return { pct: a.unlockedAt ? 100 : Math.round(v / p.target * 100), label: v + ' / ' + p.target };
+  }
+  function rarityLabel(r) {
+    if (r == null) return '';
+    if (r === 0) return 'nikt jeszcze';
+    return r < 1 ? '<1% graczy' : (r >= 10 ? Math.round(r) : r) + '% graczy';
+  }
+
+  function achCard(a, compact) {
+    const pr = progressOf(a);
+    const status = a.unlockedAt
+      ? '<span class="ach-when">' + fmtDay(a.unlockedAt) + '</span>'
+      : pr ? '<span class="ach-when">' + pr.label + '</span>' : '<span class="ach-when">zablokowane</span>';
+    return '<div class="ach t-' + a.tierKey + (a.unlockedAt ? ' got' : ' locked') + (compact ? ' compact' : '') + '">'
+      + '<div class="ach-i"><span>' + a.icon + '</span></div>'
+      + '<div class="ach-body">'
+      + '<div class="ach-top"><span class="ach-n">' + esc(a.name) + '</span><span class="ach-tier">' + a.tierName + '</span></div>'
+      + '<div class="ach-d">' + esc(a.desc) + '</div>'
+      + (pr && !a.unlockedAt ? '<div class="ach-bar"><i data-w="' + pr.pct + '"></i></div>' : '')
+      + '<div class="ach-meta">' + status + (compact ? '' : '<span>' + rarityLabel(a.rarity) + '</span><span>+' + a.points + ' pkt</span>') + '</div>'
+      + '</div></div>';
+  }
+
+  function renderAchievements(p) {
+    const all = p.achievements;
+    const got = all.filter(a => a.unlockedAt);
+    const pts = got.reduce((n, a) => n + a.points, 0), maxPts = all.reduce((n, a) => n + a.points, 0);
+    const byTier = (k) => got.filter(a => a.tierKey === k).length + '<small>/' + all.filter(a => a.tierKey === k).length + '</small>';
+    $('tab-ach-n').textContent = got.length + '/' + all.length;
+    $('ach-summary').innerHTML = '<div class="as-main"><div class="as-pts"><b>' + pts + '</b><span>/ ' + maxPts + ' pkt</span></div>'
+      + '<div class="ach-bar big"><i data-w="' + Math.round(pts / maxPts * 100) + '"></i></div>'
+      + '<div class="as-sub">' + got.length + ' z ' + all.length + ' odblokowanych</div></div>'
+      + '<div class="as-tiers">' + ['bronze', 'silver', 'gold', 'diamond'].map(k =>
+        '<div class="as-tier t-' + k + '"><b>' + byTier(k) + '</b><span>' + { bronze: 'brąz', silver: 'srebro', gold: 'złoto', diamond: 'diament' }[k] + '</span></div>').join('') + '</div>';
+
+    const cats = [{ key: 'all', name: 'wszystkie' }].concat(p.achievementCategories || []);
+    const filters = cats.map(c => {
+      const list = c.key === 'all' ? all : all.filter(a => a.cat === c.key);
+      return '<button class="ach-chip' + (achFilter === c.key ? ' active' : '') + '" data-cat="' + c.key + '">' + c.name
+        + ' <small>' + list.filter(a => a.unlockedAt).length + '/' + list.length + '</small></button>';
+    }).join('');
+    $('ach-filters').innerHTML = filters;
+
+    const shown = (p.achievementCategories || []).filter(c => achFilter === 'all' || c.key === achFilter);
+    $('ach').innerHTML = shown.map(c => {
+      const list = all.filter(a => a.cat === c.key)
+        .slice().sort((x, y) => (y.unlockedAt ? 1 : 0) - (x.unlockedAt ? 1 : 0) || (x.family === y.family ? x.step - y.step : 0));
+      return '<div class="ach-cat"><div class="section-label">' + c.name + ' <span class="sl-right">'
+        + list.filter(a => a.unlockedAt).length + ' / ' + list.length + '</span></div><div class="section-divider"></div>'
+        + '<div class="ach-grid">' + list.map(a => achCard(a)).join('') + '</div></div>';
+    }).join('');
+  }
+  $('ach-filters').addEventListener('click', (e) => {
+    const b = e.target.closest('.ach-chip'); if (!b || !profile) return;
+    achFilter = b.dataset.cat;
+    renderAchievements(profile);
+    requestAnimationFrame(() => document.querySelectorAll('.ach-bar i').forEach(x => x.style.width = x.dataset.w + '%'));
+  });
+
+  function renderOverviewAch(p) {
+    const all = p.achievements;
+    const recent = all.filter(a => a.unlockedAt).sort((a, b) => b.unlockedAt - a.unlockedAt).slice(0, 4);
+    $('ov-recent').innerHTML = recent.length ? recent.map(a => achCard(a, true)).join('') : '<div class="empty-msg">jeszcze nic &mdash; <a class="plink" href="/">zagraj dzienną</a></div>';
+    // Next up: the lowest locked step of each family that has progress, closest first.
+    const seen = new Set();
+    const next = all.filter(a => !a.unlockedAt && a.progress && !seen.has(a.family) && seen.add(a.family))
+      .map(a => ({ a, pct: progressOf(a).pct }))
+      .sort((x, y) => y.pct - x.pct || x.a.tier - y.a.tier).slice(0, 4).map(x => x.a);
+    $('ov-next').innerHTML = next.length ? next.map(a => achCard(a, true)).join('') : '<div class="empty-msg">wszystko odblokowane 👑</div>';
+  }
+
+  // ── Render ───────────────────────────────────────────────────
   function render(p) {
+    profile = p;
     document.title = p.username + ' – profil – Cotsozanuta';
     $('p-avatar').textContent = p.username.charAt(0).toUpperCase();
     $('p-name').innerHTML = esc(p.username);
     $('p-sub').textContent = 'w grze od ' + fmtDay(p.createdAt) + (p.streak.current ? ' · seria trwa: ' + p.streak.current + ' 🔥' : '');
     $('p-actions').innerHTML = '<button class="btn" id="share-btn">udostępnij profil</button>';
     $('share-btn').addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(location.href); CZS.toast('link do profilu skopiowany'); } catch (e) { /* ignore */ }
+      try { await navigator.clipboard.writeText(location.origin + location.pathname); CZS.toast('link do profilu skopiowany'); } catch (e) { /* ignore */ }
     });
 
     const wins = p.daily.tekst.wins + p.daily.audio.wins, played = p.daily.tekst.played + p.daily.audio.played;
-    const got = p.achievements.filter(a => a.unlockedAt).length;
+    const got = p.achievements.filter(a => a.unlockedAt);
+    const pts = got.reduce((n, a) => n + a.points, 0);
     $('kpis').innerHTML = [
       ['<b class="accent">' + p.streak.current + '</b>', 'seria 🔥'],
       ['<b>' + p.streak.best + '</b>', 'najlepsza seria'],
       ['<b>' + wins + '</b>', 'dziennych trafień'],
       ['<b>' + (played ? Math.round(wins / played * 100) : 0) + '%</b>', 'winrate dzienny'],
-      ['<b class="gold">' + got + '<small style="font-size:.5em;color:var(--sub)">/' + p.achievements.length + '</small></b>', 'osiągnięcia'],
-    ].map(([v, l]) => '<div class="kpi">' + v + '<span>' + l + '</span></div>').join('');
-
-    $('daily').innerHTML = dailyCard('Tekst', p.daily.tekst, 'sł.') + dailyCard('Audio', p.daily.audio, 'fr.');
-    if(p.importedDailyCount) $('daily').insertAdjacentHTML('beforeend','<p class="dim" style="grid-column:1/-1">'+Number(p.importedDailyCount)+' wpisów importowanych zachowano w historii; nie wpływają na zweryfikowane statystyki.</p>');
-    requestAnimationFrame(() => document.querySelectorAll('.dist-fill').forEach(b => b.style.width = b.dataset.w + '%'));
+      ['<b class="gold">' + pts + '</b>', 'pkt osiągnięć'],
+    ].map(([v, l]) => kpi(v, l)).join('');
     heatmap(p.calendar);
+    renderOverviewAch(p);
 
-    if (!p.ranked.length) $('ranked').innerHTML = '<div class="empty-msg">brak zapisanych wyników rankingowych</div>';
+    // Daily + endless
+    $('daily').innerHTML = dailyCard('Tekst', p.daily.tekst, 'sł.') + dailyCard('Audio', p.daily.audio, 'fr.');
+    if (p.importedDailyCount) $('daily').insertAdjacentHTML('beforeend', '<p class="dim" style="grid-column:1/-1">' + Number(p.importedDailyCount) + ' wpisów importowanych zachowano w historii; nie wpływają na zweryfikowane statystyki.</p>');
+    const en = p.endless || { tekst: { played: 0, wins: 0 }, audio: { played: 0, wins: 0 } };
+    const rate = (x) => x.played ? Math.round(x.wins / x.played * 100) + '%' : '—';
+    $('endless').innerHTML = kpi('<b>' + en.tekst.wins + '</b>', 'trafione · tekst') + kpi('<b>' + rate(en.tekst) + '</b>', 'winrate · tekst')
+      + kpi('<b>' + en.audio.wins + '</b>', 'trafione · audio') + kpi('<b>' + rate(en.audio) + '</b>', 'winrate · audio');
+
+    // Ranked
+    if (!p.ranked.length) $('ranked').innerHTML = '<div class="empty-msg">brak zapisanych wyników rankingowych &mdash; <a class="plink" href="/?mode=ranked">zagraj</a></div>';
     else {
       const rows = p.ranked.slice().sort((a, b) => a.mode.localeCompare(b.mode) || a.gameType.localeCompare(b.gameType));
       $('ranked').innerHTML = '<table class="tbl"><thead><tr><th>tryb</th><th>rodzaj</th><th class="r">rekord</th><th class="r">gier</th></tr></thead><tbody>'
         + rows.map(r => '<tr><td>' + MODE_LABELS[r.mode] + '</td><td class="dim">' + r.gameType + '</td><td class="r big">' + r.best + '</td><td class="r dim">' + r.runs + '</td></tr>').join('')
         + '</tbody></table>';
     }
-    $('seasons').innerHTML = p.seasons.map(sz => {
+    $('seasons').innerHTML = p.seasons.length ? p.seasons.map(sz => {
       const [y, m] = sz.season.split('-');
       return '<div class="sbadge' + (sz.live ? ' live' : '') + '" title="' + (sz.live ? 'sezon trwa' : 'sezon zakończony') + '"><b>#' + sz.rank + '</b>'
         + (sz.rank <= 3 ? ['🥇', '🥈', '🥉'][sz.rank - 1] + ' ' : '') + MONTHS[parseInt(m) - 1] + ' ' + y + ' · ' + MODE_LABELS[sz.mode] + ' · ' + sz.gameType + (sz.live ? ' · trwa' : '') + '</div>';
-    }).join('');
+    }).join('') : '<div class="empty-msg" style="width:100%">brak miejsc w top 10 sezonu</div>';
 
-    const du = p.duels || { played: 0, recent: [] };
-    $('duel-sum').textContent = du.played ? du.wins + ' W · ' + du.draws + ' R · ' + du.losses + ' P' : '';
+    // Duels
+    const du = p.duels || { played: 0, wins: 0, draws: 0, losses: 0, recent: [] };
+    $('duel-kpis').innerHTML = kpi('<b>' + du.played + '</b>', 'rozegrane') + kpi('<b class="accent">' + du.wins + '</b>', 'wygrane')
+      + kpi('<b>' + du.draws + '</b>', 'remisy') + kpi('<b>' + du.losses + '</b>', 'przegrane')
+      + kpi('<b>' + (du.played ? Math.round(du.wins / du.played * 100) : 0) + '%</b>', 'winrate');
     if (!du.played) $('duels').innerHTML = '<div class="empty-msg">brak pojedynków &mdash; <a class="plink" href="/pojedynek">zagraj 1 vs 1</a></div>';
     else {
       const RES = { win: ['wygrana', 'var(--ok)'], loss: ['przegrana', '#ff6b5e'], draw: ['remis', 'var(--sub)'] };
@@ -86,14 +216,12 @@ const MODE_LABELS = { sprint60: '1 min', sprint180: '3 min', survival: 'survival
         }).join('') + '</tbody></table>';
     }
 
-    $('ach-count').textContent = got + ' / ' + p.achievements.length;
-    $('ach').innerHTML = p.achievements.slice().sort((a, b) => (b.unlockedAt ? 1 : 0) - (a.unlockedAt ? 1 : 0)).map(a =>
-      '<div class="ach' + (a.unlockedAt ? '' : ' locked') + '" title="' + (a.unlockedAt ? 'odblokowane ' + fmtDay(a.unlockedAt) : 'zablokowane') + '">'
-      + '<div class="ach-i">' + a.icon + '</div><div><div class="ach-n">' + esc(a.name) + '</div><div class="ach-d">' + esc(a.desc) + '</div></div></div>').join('');
+    renderAchievements(p);
 
-    $('settings-section').style.display = p.isMe ? '' : 'none';
+    $('tab-settings').style.display = p.isMe ? '' : 'none';
     $('loading').style.display = 'none';
     $('content').style.display = '';
+    showTab(location.hash.slice(1), false);
   }
 
   async function load() {

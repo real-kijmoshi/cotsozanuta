@@ -72,6 +72,7 @@ router.get("/:username", socialLimiter, (req, res) => {
             ranked: s.userBests.all(u.id).map(r => ({ mode: r.mode, gameType: r.game_type, best: r.best, runs: r.runs })),
             seasons: seasonPlacements(u.id),
             achievements: achievements.forUser(u.id),
+            achievementCategories: achievements.CATEGORIES,
             duels: (() => {
                 const a = s.userDuelAgg.get({ u: u.id });
                 return {

@@ -19,7 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/theme.css?v=3">
   <link rel="stylesheet" href="/account.css?v=8">
-  <link rel="stylesheet" href="/css/profil.css?v=205">
+  <link rel="stylesheet" href="/css/profil.css?v=206">
 </head>
 <body>
 <div id="bg-noise"></div>
@@ -52,42 +52,85 @@
 <main>
   <div class="loading" id="loading"><div class="spinner"></div><div class="load-msg">ładowanie profilu&#8230;</div></div>
   <div id="content" style="display:none">
-    <div class="section anim"><div class="kpis" id="kpis"></div></div>
-
-    <div class="section anim">
-      <div class="section-label">tryb dzienny</div>
-      <div class="section-divider"></div>
-      <div class="dgrid" id="daily"></div>
+    <div class="p-tabs" role="tablist" aria-label="Sekcje profilu" id="p-tabs">
+      <button class="p-tab active" role="tab" data-tab="przeglad" aria-selected="true">przegląd</button>
+      <button class="p-tab" role="tab" data-tab="dzienny" aria-selected="false">dzienny</button>
+      <button class="p-tab" role="tab" data-tab="ranking" aria-selected="false">ranking</button>
+      <button class="p-tab" role="tab" data-tab="pojedynki" aria-selected="false">1 vs 1</button>
+      <button class="p-tab" role="tab" data-tab="osiagniecia" aria-selected="false">osiągnięcia <span class="p-tab-n" id="tab-ach-n"></span></button>
+      <button class="p-tab" role="tab" data-tab="ustawienia" aria-selected="false" id="tab-settings" style="display:none">ustawienia</button>
     </div>
 
-    <div class="section anim">
-      <div class="section-label">kalendarz <span class="sl-right" id="heat-range"></span></div>
-      <div class="section-divider"></div>
-      <div class="card"><div class="heat" id="heat"></div>
-        <div class="heat-legend"><span><i style="background:var(--ok)"></i>zgadnięte</span><span><i style="background:rgba(227,28,18,0.6)"></i>poddane</span><span><i style="background:rgba(255,255,255,0.05)"></i>brak gry</span></div>
+    <section class="p-panel" data-panel="przeglad" role="tabpanel">
+      <div class="section anim"><div class="kpis" id="kpis"></div></div>
+      <div class="section anim">
+        <div class="section-label">kalendarz <span class="sl-right" id="heat-range"></span></div>
+        <div class="section-divider"></div>
+        <div class="card"><div class="heat" id="heat"></div>
+          <div class="heat-legend"><span><i style="background:var(--ok)"></i>zgadnięte</span><span><i style="background:rgba(227,28,18,0.6)"></i>poddane</span><span><i style="background:rgba(255,255,255,0.05)"></i>brak gry</span></div>
+        </div>
       </div>
-    </div>
+      <div class="ov-grid">
+        <div class="section anim">
+          <div class="section-label">ostatnio odblokowane <button class="sl-right sl-link" data-goto="osiagniecia">wszystkie &#8594;</button></div>
+          <div class="section-divider"></div>
+          <div class="ach-list" id="ov-recent"></div>
+        </div>
+        <div class="section anim">
+          <div class="section-label">najbliżej odblokowania</div>
+          <div class="section-divider"></div>
+          <div class="ach-list" id="ov-next"></div>
+        </div>
+      </div>
+    </section>
 
-    <div class="section anim">
-      <div class="section-label">rankingowy &mdash; rekordy</div>
-      <div class="section-divider"></div>
-      <div id="ranked"></div>
-      <div class="badges" id="seasons"></div>
-    </div>
+    <section class="p-panel" data-panel="dzienny" role="tabpanel" hidden>
+      <div class="section anim">
+        <div class="section-label">tryb dzienny</div>
+        <div class="section-divider"></div>
+        <div class="dgrid" id="daily"></div>
+      </div>
+      <div class="section anim">
+        <div class="section-label">tryb nieskończony</div>
+        <div class="section-divider"></div>
+        <div class="kpis" id="endless"></div>
+      </div>
+    </section>
 
-    <div class="section anim">
-      <div class="section-label">1 vs 1 <span class="sl-right" id="duel-sum"></span></div>
-      <div class="section-divider"></div>
-      <div id="duels"></div>
-    </div>
+    <section class="p-panel" data-panel="ranking" role="tabpanel" hidden>
+      <div class="section anim">
+        <div class="section-label">rankingowy &mdash; rekordy</div>
+        <div class="section-divider"></div>
+        <div id="ranked"></div>
+      </div>
+      <div class="section anim">
+        <div class="section-label">sezony &mdash; top 10</div>
+        <div class="section-divider"></div>
+        <div class="badges" id="seasons"></div>
+      </div>
+    </section>
 
-    <div class="section anim">
-      <div class="section-label">osiągnięcia <span class="sl-right" id="ach-count"></span></div>
-      <div class="section-divider"></div>
-      <div class="ach-grid" id="ach"></div>
-    </div>
+    <section class="p-panel" data-panel="pojedynki" role="tabpanel" hidden>
+      <div class="section anim"><div class="kpis" id="duel-kpis"></div></div>
+      <div class="section anim">
+        <div class="section-label">ostatnie pojedynki</div>
+        <div class="section-divider"></div>
+        <div id="duels"></div>
+      </div>
+    </section>
 
-    <div class="section anim" id="settings-section" style="display:none">
+    <section class="p-panel" data-panel="osiagniecia" role="tabpanel" hidden>
+      <div class="section anim">
+        <div class="ach-summary" id="ach-summary"></div>
+      </div>
+      <div class="section anim">
+        <div class="ach-filters" id="ach-filters"></div>
+        <div id="ach"></div>
+      </div>
+    </section>
+
+    <section class="p-panel" data-panel="ustawienia" role="tabpanel" hidden>
+    <div class="section anim" id="settings-section">
       <div class="section-label">ustawienia konta</div>
       <div class="section-divider"></div>
       <div class="card dc-row" id="discord-card" style="display:none">
@@ -113,6 +156,7 @@
         </form>
       </div>
     </div>
+    </section>
   </div>
 </main>
 
@@ -129,6 +173,6 @@
 <script src="/utils.js"></script>
 <script src="/calendar.js"></script>
 <script src="/account.js?v=202"></script>
-<script src="/js/profil.js?v=201"></script>
+<script src="/js/profil.js?v=202"></script>
 </body>
 </html>
