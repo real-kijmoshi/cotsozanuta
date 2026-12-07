@@ -32,11 +32,13 @@ test("two isolated browser contexts join the same private duel",async({browser,b
         await expect(p.locator("#v-lobby")).toHaveClass(/show/);await expect(q.locator("#v-lobby")).toHaveClass(/show/);
         expect((await b.request.post("/api/duels/"+code+"/ready",{data:{token}})).status()).toBe(403);
         const errs=[];for(const pg of [p,q]){pg.on("pageerror",e=>errs.push(e.message));pg.on("console",m=>{if(m.type()==="error")errs.push(m.text())})}
+        const sent=[];for(const [n,pg] of [["p",p],["q",q]])pg.on("response",r=>{if(/\/ready$/.test(r.url()))sent.push(n+":"+r.status()+":"+(r.request().postData()||"").replace(/"token":"[^"]*",?/,""))});
+        const clicks=[];for(const [n,pg] of [["p",p],["q",q]])await pg.evaluate(()=>{window.__clk=[];document.addEventListener("click",e=>window.__clk.push((e.target.id||e.target.tagName)+"@"+Math.round(e.clientY)),true)});
         await Promise.all([p.locator("#ready-btn").click(),q.locator("#ready-btn").click()]);
         await expect(p.locator("#v-match")).toHaveClass(/show/,{timeout:8000}).catch(async e=>{
             const room=await (await a.request.get("/api/duels/"+code)).json().catch(()=>null);
             const views=await Promise.all([p,q].map(pg=>pg.evaluate(()=>[...document.querySelectorAll(".view.show")].map(v=>v.id).join(",")+" ready-btn="+document.getElementById("ready-btn").textContent)));
-            throw new Error(e.message+"\nDIAG room="+JSON.stringify(room&&{status:room.status,players:(room.players||[]).map(x=>({ready:x.ready,connected:x.connected}))})+" views="+views.join(" | ")+" errors="+JSON.stringify(errs));
+            throw new Error(e.message+"\nDIAG room="+JSON.stringify(room&&{status:room.status,players:(room.players||[]).map(x=>({ready:x.ready,connected:x.connected}))})+" views="+views.join(" | ")+" errors="+JSON.stringify(errs)+" sent="+JSON.stringify(sent)+" clicks="+JSON.stringify(await Promise.all([p,q].map(pg=>pg.evaluate(()=>window.__clk.join(",")+" btnY="+Math.round(document.getElementById("ready-btn").getBoundingClientRect().top))))));
         });
         expect(errs).toEqual([]);await expect(q.locator("#v-match")).toHaveClass(/show/);
         await expect(p.locator("#guess")).toBeVisible();await expect(q.locator("#guess")).toBeVisible();
