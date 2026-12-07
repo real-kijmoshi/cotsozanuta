@@ -178,4 +178,15 @@ main{max-width:640px;display:flex;flex-direction:column}
   body.in-match.kb-open nav{display:none}
 }
 
+/* ─── MOBILE: readable text + thumb-sized targets ───────── */
+@media(max-width:720px){
+  .hint,.live,.sec-head,.rc-desc,.feed,.vs-side span,.round-no,.stage-sub{font-size:.66rem}
+  .hero-sub{font-size:.72rem}
+  .cta-note,.bots-note,.rules span,.song span,.bot-offer p{font-size:.68rem}
+  .fighter span:not(.botbadge):not(.vbadge){font-size:.62rem}
+  .rc-desc .lvl{font-size:.62rem}
+  .botbadge,.pl-name .off,.typing{font-size:.58rem}
+  .invite button{font-size:.66rem;min-height:44px}
+  .link-btn{padding:10px 0 4px;margin-top:2px}
+}
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }

@@ -49,3 +49,10 @@
 
 /* Guest signup action retains the red brand with readable white type. */
 #g-reg{background:#92150f;color:#fff;border-color:#92150f}
+
+/* ─── MOBILE: readable text + thumb-sized targets ───────── */
+@media(max-width:720px){
+  .hero p{font-size:.74rem}
+  .lg-item span,.step span,.rules{font-size:.66rem}
+  .invite button{font-size:.66rem;min-height:44px}
+}

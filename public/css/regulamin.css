@@ -126,3 +126,13 @@
     .ft-links a:hover{color:#ff776c}
     .ft-links a.active{color:#ff776c}
   
+
+/* ─── MOBILE: readable text + thumb-sized targets ───────── */
+@media(max-width:720px){
+  .nav-back{font-size:.68rem;min-height:40px;display:inline-flex;align-items:center;padding:0 12px}
+  .page-eyebrow,.updated{font-size:.64rem}
+  .note{font-size:.7rem}
+  footer{height:auto;min-height:0;padding:12px 16px;flex-wrap:wrap;gap:4px 12px}
+  .ft-left{font-size:.62rem}
+  .ft-links a{font-size:.64rem;display:inline-flex;align-items:center;min-height:40px;padding:0 6px}
+}

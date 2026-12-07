@@ -308,3 +308,15 @@
 
 .personal-rank{padding:14px 16px;margin-bottom:20px;border:1px solid rgba(227,28,18,.4);border-left:3px solid var(--red);background:rgba(227,28,18,.06);color:var(--text);font-family:var(--mono);font-size:.85rem}
 .personal-rank b{color:var(--red);font-size:1.15rem}
+
+/* ─── MOBILE: readable text + thumb-sized targets ───────── */
+@media(max-width:720px){
+  .page-subtitle{font-size:.7rem;letter-spacing:.1em;line-height:1.6}
+  .rank-mode-tabs{max-width:none}
+  .rank-mode-tab{min-height:44px;font-size:.72rem;letter-spacing:.08em}
+  .rank-type-tabs{max-width:240px;margin-bottom:28px}
+  .rank-type-tab{min-height:36px;font-size:.66rem;letter-spacing:.1em}
+  .rank-view-tab{min-height:44px}
+  .section-label{font-size:.66rem;letter-spacing:.14em}
+  .empty-msg{font-size:.7rem;letter-spacing:.1em}
+}

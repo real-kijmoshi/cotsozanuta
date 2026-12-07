@@ -146,8 +146,8 @@ a.plink:hover{color:var(--red);border-bottom-color:var(--red)}
   #tabbar::before{content:'';position:absolute;top:-1px;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(227,28,18,0.55) 30%,rgba(227,28,18,0.55) 70%,transparent)}
   #tabbar .tb{
     flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;
-    color:rgba(242,233,228,0.42);text-decoration:none;-webkit-tap-highlight-color:transparent;position:relative;
-    font-family:var(--mono);font-size:.5rem;letter-spacing:.14em;text-transform:uppercase;transition:color .15s;
+    color:rgba(242,233,228,0.55);text-decoration:none;-webkit-tap-highlight-color:transparent;position:relative;
+    font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;transition:color .15s;
   }
   #tabbar .tb svg{transition:transform .18s cubic-bezier(.2,1.4,.4,1)}
   #tabbar .tb:active svg{transform:scale(.86)}
@@ -183,13 +183,21 @@ html{-webkit-tap-highlight-color:transparent}
   body.has-tabbar footer .ft-left { display: none; }
   body.has-tabbar footer .ft-right, body.has-tabbar footer .ft-links {
     display: flex !important; flex-wrap: wrap; justify-content: center; gap: 6px 14px !important;
-    font-family: var(--mono) !important; font-size: .54rem !important; letter-spacing: .12em; text-transform: uppercase; color: #b8ada7;
+    font-family: var(--mono) !important; font-size: .66rem !important; letter-spacing: .1em; text-transform: uppercase; color: #b8ada7;
+    gap: 0 4px !important;
   }
-  body.has-tabbar footer .ft-right a, body.has-tabbar footer .ft-links a { font-size: .54rem !important; font-family: var(--mono) !important; color: #b8ada7 !important; }
+  body.has-tabbar footer .ft-right a, body.has-tabbar footer .ft-links a {
+    font-size: .66rem !important; font-family: var(--mono) !important; color: #b8ada7 !important;
+    display: inline-flex; align-items: center; min-height: 40px; padding: 0 8px;
+  }
   body.has-tabbar footer a[href="/"], body.has-tabbar footer a[href="/ranking"], body.has-tabbar footer a[href="/pojedynek"],
   body.has-tabbar footer a[href="/ligi"], body.has-tabbar footer a[href="/profil"] { display: none !important; }
-  body.has-tabbar footer .ft-social { gap: 18px; }
-  body.has-tabbar footer .ft-social-link svg { width: 16px; height: 16px; }
+  body.has-tabbar footer .ft-social { gap: 6px; }
+  body.has-tabbar footer .ft-social-link { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
+  body.has-tabbar footer .ft-social-link svg { width: 18px; height: 18px; }
+  /* thumb-sized account button in the top bar */
+  [data-acct-slot] .acct-btn { min-height: 40px; min-width: 40px; justify-content: center; }
+  body.has-tabbar footer .ft-made { white-space: nowrap; display: inline-flex; align-items: center; }
   /* index: only on the start screen */
   body.has-tabbar.app-home:not(.on-splash) footer { display: none !important; }
 }

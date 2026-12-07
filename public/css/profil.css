@@ -50,4 +50,9 @@
     .dc-row .msg:empty{display:none}
   
 
+/* ─── MOBILE: readable text ───────── */
+@media(max-width:720px){
+  .dcard h3 small,.heat-legend{font-size:.62rem}
+  .dist-cnt,.sbadge{font-size:.66rem}
+}
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }

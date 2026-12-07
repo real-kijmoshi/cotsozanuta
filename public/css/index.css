@@ -1991,4 +1991,25 @@
     }
   
 
+    /* ─── MOBILE: readable text + thumb-sized targets ───────── */
+    @media(max-width:720px){
+      #cal-btn,#howto-btn,#settings-btn{min-width:44px;min-height:40px;justify-content:center}
+      #settings-close{min-width:44px;min-height:44px}
+      .seg-ctrl button{min-height:42px;min-width:44px;font-size:.74rem}
+      .settings-hint{font-size:.7rem}
+      .hero-live{font-size:.64rem;letter-spacing:.1em;line-height:1.6;row-gap:2px}
+      .hero-live .sep{display:none}
+      .hero-live>span:last-child{flex-basis:100%;text-align:center}
+      .mc-desc{font-size:.7rem}
+      .dc-desc{font-size:.68rem}
+      .sa-eyebrow{font-size:.6rem}
+      .sa-sub{font-size:.68rem}
+      .sa-btn{font-size:.7rem;min-height:42px;padding:10px 16px}
+      .sa-link{font-size:.66rem;min-height:40px;display:inline-flex;align-items:center}
+      .mode-bar-btn{font-size:.6rem;letter-spacing:.1em}
+      #reveal-btn{font-size:.62rem}
+      #next-btn{font-size:1rem;padding:14px 32px}
+      /* round over: the empty answer bar just sits in the way of the result */
+      body.in-game #controls:has(#next-btn.show) .input-row{display:none}
+    }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }

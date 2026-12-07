@@ -119,3 +119,11 @@ footer{
   .nav-links .nav-link:not(.active){display:none}
   .tbl td{padding:8px 6px}
 }
+/* phones: no text below ~10.5px, buttons at thumb size */
+@media(max-width:720px){
+  .page-subtitle{font-size:.7rem;letter-spacing:.1em}
+  .load-msg{font-size:.66rem}
+  .kpi span{font-size:.62rem;letter-spacing:.12em}
+  .tbl th{font-size:.62rem}
+  .btn{min-height:42px}
+}

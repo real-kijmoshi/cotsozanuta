@@ -246,4 +246,14 @@
     }
   
 
+/* ─── MOBILE: readable text + thumb-sized targets ───────── */
+@media(max-width:720px){
+  .page-subtitle{font-size:.7rem;letter-spacing:.1em;line-height:1.6}
+  .sort-label,.disc-summary{font-size:.66rem}
+  .seg-ctrl button{min-height:42px;font-size:.72rem}
+  .album-sub{font-size:.66rem}
+  .album-daily-badge{font-size:.62rem}
+  .album-header{min-height:64px}
+  .song-row{min-height:54px}
+}
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
