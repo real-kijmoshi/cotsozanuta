@@ -13,7 +13,6 @@ db/audio/
 db/audio-failures.json
 
 
-promo/out/
 
 # OS / test artifacts
 .DS_Store
