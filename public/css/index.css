@@ -2221,3 +2221,65 @@
     .re-pb{display:inline-block;margin-top:10px;font-family:var(--mono);font-size:.68rem;letter-spacing:.16em;text-transform:uppercase;color:var(--sub)}
     .re-pb.new{color:#0a0606;background:#ffd25a;padding:4px 10px 3px;transform:rotate(-2deg);animation:fxSlam .5s cubic-bezier(.2,1.6,.4,1)}
     @media(prefers-reduced-motion:reduce){.fx-layer{display:none}#fx-wave{margin-bottom:0}}
+    /* ─── ARCADE ─────────────────────────────────────────── */
+    #arcade-card{
+      --arc:#b56bff;
+      display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;width:100%;max-width:640px;margin-top:8px;padding:14px 18px;
+      background:linear-gradient(110deg,rgba(181,107,255,0.10),rgba(10,6,6,0.88) 55%);border:1px solid rgba(181,107,255,0.22);border-left:2px solid var(--arc);
+      color:var(--text);text-align:left;font:inherit;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+      transition:border-color .2s,background .2s,transform .2s;animation:cardIn .38s .28s cubic-bezier(0.15,0,0,1) both;
+    }
+    #arcade-card .dc-ico,#arcade-card .dc-arrow{color:var(--arc)}
+    #arcade-card:hover{border-color:rgba(181,107,255,0.55);background:linear-gradient(110deg,rgba(181,107,255,0.18),rgba(18,10,10,0.95) 60%)}
+    #arcade-card:hover .dc-arrow{transform:translateX(4px);opacity:1}
+    #arcade-card:focus-visible{outline:2px solid var(--arc);outline-offset:3px}
+    #arcade-select,#arc-end{display:none;position:fixed;inset:0;z-index:210;background:rgba(6,4,4,0.95);flex-direction:column;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(4px)}
+    #arcade-select.show,#arc-end.show{display:flex}
+    #arc-end{background:rgba(6,4,4,0.82)}
+    .arc-card{border-top-color:#b56bff!important;animation:fxCardIn .35s cubic-bezier(.2,1.3,.4,1) both}
+    @keyframes fxCardIn{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+    .arc-mode:hover{background:rgba(181,107,255,0.08)!important;border-left-color:#b56bff!important}
+    .arc-mode .rs-mode-clock{color:#b56bff;font-size:.78rem;letter-spacing:.06em}
+    .arc-best{font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:#ffd25a}
+    .arc-mix{display:flex;align-items:center;gap:12px;padding:12px 28px 4px;cursor:pointer;border-top:1px solid rgba(255,255,255,0.06)}
+    .arc-mix input{position:absolute;opacity:0;pointer-events:none}
+    .arc-mix-box{flex-shrink:0;width:34px;height:18px;border-radius:9px;background:rgba(255,255,255,0.1);position:relative;transition:background .2s}
+    .arc-mix-box::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--text);transition:transform .2s cubic-bezier(.2,1.4,.4,1)}
+    .arc-mix input:checked+.arc-mix-box{background:#b56bff}
+    .arc-mix input:checked+.arc-mix-box::after{transform:translateX(16px)}
+    .arc-mix input:focus-visible+.arc-mix-box{outline:2px solid #b56bff;outline-offset:2px}
+    .arc-mix-txt{font-family:var(--mono);font-size:.64rem;letter-spacing:.04em;color:var(--sub);line-height:1.5}
+    .arc-mix-txt b{color:var(--text);font-weight:normal;text-transform:uppercase;letter-spacing:.12em}
+    .arc-stats{display:flex;gap:18px;margin-top:14px;font-family:var(--mono);font-size:.64rem;letter-spacing:.1em;text-transform:uppercase;color:var(--sub)}
+    .arc-stats b{font-family:var(--display);font-weight:normal;font-size:1.2rem;color:var(--text);margin-right:4px;letter-spacing:.04em}
+    .arc-actions{gap:10px}
+    .arc-actions .rs-cancel{flex:0 0 32%}
+    /* in-run HUD at the top of the game screen */
+    #arc-hud{display:none;width:100%;align-items:center;justify-content:space-between;gap:12px;margin:-8px 0 28px;padding:10px 14px;
+      background:rgba(10,6,6,0.8);border:1px solid rgba(181,107,255,0.25);border-left:2px solid #b56bff}
+    #arc-hud.show{display:flex}
+    .ah-mode{font-family:var(--mono);font-size:.56rem;letter-spacing:.16em;text-transform:uppercase;color:#c99bff;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ah-hearts{display:inline-flex;gap:4px;font-style:normal}
+    .ah-hearts.slam{animation:fxSlam .45s cubic-bezier(.2,1.6,.4,1)}
+    .ah-hearts.hurt{animation:shake .3s ease}
+    .ah-heart{font-style:normal;font-size:1.25rem;line-height:1;color:var(--red);text-shadow:0 0 12px rgba(227,28,18,.55);transition:color .3s,transform .3s,opacity .3s}
+    .ah-heart.gone{color:rgba(255,255,255,0.12);text-shadow:none;transform:scale(.8)}
+    .ah-clock{font-family:var(--display);font-size:1.7rem;letter-spacing:.06em;line-height:1;color:var(--text);font-variant-numeric:tabular-nums}
+    .ah-clock.warn{color:var(--red);text-shadow:0 0 16px var(--red-glow)}
+    .ah-shot{font-family:var(--display);font-size:1rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text)}
+    .ah-score{flex:1;display:flex;align-items:baseline;justify-content:flex-end;gap:8px}
+    .ah-lbl{font-family:var(--mono);font-size:.56rem;letter-spacing:.16em;text-transform:uppercase;color:var(--sub)}
+    #ah-score-val{display:inline-block;font-family:var(--display);font-weight:normal;font-size:1.6rem;letter-spacing:.04em;line-height:1;color:var(--text)}
+    #ah-score-val.slam{animation:fxSlam .45s cubic-bezier(.2,1.6,.4,1)}
+    .ah-mult{font-style:normal;font-family:var(--display);font-size:.95rem;color:#0a0606;background:#ffd25a;padding:1px 6px 0;transform:rotate(-4deg)}
+    .fx-pop.bad{background:#2a2020;color:#ff6b60}
+    @media(max-width:720px){
+      #splash #arcade-card{grid-column:1/-1;margin:0;max-width:none;padding:13px 14px}
+      #splash #arcade-card .dc-ico{width:42px;height:42px;margin:0;display:flex;align-items:center;justify-content:center;background:rgba(181,107,255,0.06);border:1px solid rgba(181,107,255,0.2)}
+      #splash #arcade-card .dc-name{margin:0 0 3px}
+      #splash #arcade-card .dc-arrow{display:block}
+      #arc-hud{margin:0 0 18px;padding:8px 12px}
+      .ah-mode{display:none}
+      .ah-score{flex:0 0 auto}
+    }
+    #current-word.multi{font-size:clamp(2.2rem,7.5vw,4.4rem);line-height:1}

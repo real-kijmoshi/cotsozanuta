@@ -67,7 +67,7 @@
   </script>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Share+Tech+Mono&family=Barlow+Condensed:ital,wght@0,400;0,700;0,900;1,900&family=Special+Elite&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/account.css?v=8">
-  <link rel="stylesheet" href="/css/index.css?v=211">
+  <link rel="stylesheet" href="/css/index.css?v=212">
 </head>
 <body>
 
@@ -375,6 +375,11 @@
       <span class="dc-text"><span class="dc-name">1 vs 1</span><span class="dc-desc">pojedynek na żywo &mdash; kto pierwszy zgadnie, ten wygrywa</span></span>
       <span class="dc-side"><span class="dc-live" id="dc-live"></span><span class="dc-arrow">&#8594;</span></span>
     </a>
+    <button id="arcade-card" type="button">
+      <span class="dc-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="11" rx="3"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="15.5" cy="11.5" r=".9" fill="currentColor"/><circle cx="18" cy="13.5" r=".9" fill="currentColor"/><path d="M12 7V4"/></svg></span>
+      <span class="dc-text"><span class="dc-name">Arcade</span><span class="dc-desc">3 życia, jeden strzał, gorączka &mdash; szybkie runy na rekord</span></span>
+      <span class="dc-side"><span class="dc-arrow">&#8594;</span></span>
+    </button>
     <a id="rank-card" href="/ranking">
       <span class="dc-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>
       <span class="dc-text"><span class="dc-name">Ranking</span><span class="dc-desc">top 10, sezony i ranking dnia</span></span>
@@ -556,10 +561,36 @@
 </div>
 
 
+<div id="arcade-select" role="dialog" aria-modal="true" aria-label="Tryby arcade">
+  <div class="rs-card arc-card">
+    <div class="rs-header">
+      <div class="rs-eyebrow">arcade &#183; <span id="arc-type">audio</span></div>
+      <div class="rs-title">Wybierz run</div>
+    </div>
+    <div class="rs-modes" id="arc-modes"></div>
+    <label class="arc-mix"><input type="checkbox" id="arc-mix"><span class="arc-mix-box"></span><span class="arc-mix-txt"><b>Mix</b> &mdash; każda piosenka losowo jako tekst albo audio</span></label>
+    <div class="rs-actions"><button class="rs-cancel" id="arc-cancel">anuluj</button></div>
+  </div>
+</div>
+<div id="arc-end" role="dialog" aria-modal="true" aria-label="Koniec runu">
+  <div class="re-card arc-card">
+    <div class="re-header">
+      <div class="re-eyebrow" id="arc-eyebrow">arcade</div>
+      <div class="re-big-score" id="arc-final">0<span>pkt</span></div>
+      <div class="re-pb" id="arc-pb"></div>
+      <div class="arc-stats" id="arc-stats"></div>
+    </div>
+    <div class="re-actions arc-actions">
+      <button class="rs-cancel" id="arc-menu">menu</button>
+      <button class="re-play-again" id="arc-again">jeszcze raz &#8594;</button>
+    </div>
+  </div>
+</div>
 <script src="/utils.js"></script>
 <script src="/calendar.js"></script>
 <script src="/account.js?v=202"></script>
 <script src="/fx.js?v=2"></script>
-<script src="/js/index.js?v=212"></script>
+<script src="/js/index.js?v=213"></script>
+<script src="/js/arcade.js?v=1"></script>
 </body>
 </html>

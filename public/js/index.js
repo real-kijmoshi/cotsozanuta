@@ -245,6 +245,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       await setupAudioRound(data.deezer)
       if(activeMode==='ranked'&&Number.isInteger(data.audioStep))applyDailyAudioReveal(data.audioStep,false)
       showState('game');if(matchMedia('(pointer:fine)').matches)input.focus()
+      if(window.Arcade&&Arcade.active())Arcade.roundStarted()
       return
     }
     document.getElementById('lyric-block').classList.remove('hidden')
@@ -253,6 +254,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     if(w===null){showError('Brak tekstu dla tej piosenki. Spróbuj ponownie.');return}
     revealedWords.push(w);wordIndex++
     renderWords();showState('game');if(matchMedia('(pointer:fine)').matches)input.focus()
+    if(window.Arcade&&Arcade.active())Arcade.roundStarted()
   }
   async function loadEndless(){
     showState('loading');setFeedback('')
@@ -680,6 +682,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     document.querySelectorAll('.mode-card,.mode-bar-btn').forEach(c=>c.classList.toggle('active',c.dataset.mode===mode))
   }
   function startMode(mode){
+    if(window.Arcade)Arcade.quit()
     stopAudio();cancelAutoNext();endlessStreak=0;rankedCombo=0
     setActiveMode(mode)
     if(mode==='daily'){dailyDate=CZSCalendar.dayKey();stopRankedTimer();dateBar.classList.add('show');dateLabel.textContent=fmtLabel(dailyDate);loadDaily()}
@@ -716,6 +719,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   })
   // ─── GAME TYPE SWITCH (Tekst / Audio) ────────────────────────
   function setGameType(t){
+    if(window.Arcade)Arcade.quit()
     gameType=t
     stopAudio();stopRankedTimer();dateBar.classList.remove('show')
     document.querySelectorAll('#type-switch button').forEach(b=>b.classList.toggle('active',b.dataset.type===t))
@@ -899,7 +903,11 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       return
     }
     if(String(id)===String(songId)){endGame('correct')}
-    else wrongGuess()
+    else{
+      const a=window.Arcade&&Arcade.active()?Arcade.miss():null
+      if(a&&a.stop)return
+      wrongGuess(a&&a.msg)
+    }
   }
   function buildRevealCard(label){
     const artistNames=songArtists.map(a=>esc(a.name)).join(', ')
@@ -940,6 +948,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   }
   function updateGtLabel(){
     const gt=document.getElementById('gt-label');if(!gt)return
+    if(window.Arcade&&Arcade.active()){gt.textContent=Arcade.label();return}
     const base=({daily:'dzienny',endless:'bez końca',ranked:'rankingowy'}[activeMode]||'')+' · '+(gameType==='audio'?'audio':'tekst')
     if(activeMode==='endless'&&endlessStreak>0)gt.innerHTML=esc(base)+' <b class="gt-streak">seria '+endlessStreak+'</b>'
     else gt.textContent=base
@@ -948,6 +957,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     const how=solvedIn()
     const at=currentIsAudio?document.getElementById('audio-play-btn'):currentEl
     const next=endlessStreak+1
+    if(window.Arcade&&Arcade.active()&&Arcade.hit(how,at))return
     const big=activeMode==='ranked'?rankedCombo>=2:activeMode==='endless'?(next>bestStreak()&&next>=3)||next===3||next===5||next%10===0:true
     FX.impact(at,big?'gold':'win')
     if(activeMode==='ranked'){
@@ -984,18 +994,19 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   }
   // Endless flows on by itself after a hit; any touch, scroll or key stops it.
   function cancelAutoNext(){clearTimeout(autoNextTimer);autoNextTimer=0;document.getElementById('next-btn').classList.remove('auto')}
-  function armAutoNext(){
+  function armAutoNext(ms){
     cancelAutoNext()
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
     const b=document.getElementById('next-btn')
     void b.offsetWidth;b.classList.add('auto')
-    autoNextTimer=setTimeout(()=>{autoNextTimer=0;if(b.classList.contains('show')&&activeMode==='endless'&&game.classList.contains('show'))b.click()},3400)
+    autoNextTimer=setTimeout(()=>{autoNextTimer=0;if(b.classList.contains('show')&&activeMode==='endless'&&game.classList.contains('show'))b.click()},ms||3400)
   }
   document.addEventListener('pointerdown',e=>{if(autoNextTimer&&!e.target.closest('#next-btn'))cancelAutoNext()},{passive:true})
   document.addEventListener('keydown',e=>{
     const nb=document.getElementById('next-btn')
     if(e.key==='Enter'&&nb.classList.contains('show')&&document.activeElement!==input&&!e.target.closest('input,textarea,button,a')){e.preventDefault();nb.click();return}
-    if(autoNextTimer)cancelAutoNext()
+    // the Enter that picked the answer bubbles up here too: it must not cancel the auto-next it just armed
+    if(autoNextTimer&&e.target!==input)cancelAutoNext()
   })
   function endGame(type){
     solved=true;input.disabled=true;revealBtn.disabled=true
@@ -1018,7 +1029,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       recordGameResult('correct',revealCount)
       answerReveal.innerHTML=buildRevealCard('zgadłeś ✓')
       answerReveal.classList.add('show')
-      if(activeMode==='endless'){document.getElementById('next-btn').classList.add('show');armAutoNext()}
+      if(activeMode==='endless'){document.getElementById('next-btn').classList.add('show');armAutoNext(window.Arcade&&Arcade.active()?Arcade.autoNextMs():0)}
       showShareSection()
     }else if(type==='skip'){
       recordGameResult('giveup',revealCount)
@@ -1031,6 +1042,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
       answerReveal.classList.add('show')
       recordGameResult('giveup',revealCount)
       if(activeMode==='endless')document.getElementById('next-btn').classList.add('show')
+      if(window.Arcade&&Arcade.active())Arcade.gaveUp()
       showShareSection()
     }
     input.blur()
@@ -1296,7 +1308,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     if(activeMode==='daily'){dailyGiveUp();return}
     endGame('giveup')
   })
-  document.getElementById('next-btn').addEventListener('click',()=>{cancelAutoNext();gameType==='audio'?loadAudioEndless():loadEndless()})
+  document.getElementById('next-btn').addEventListener('click',()=>{cancelAutoNext();if(window.Arcade&&Arcade.active())return Arcade.next();gameType==='audio'?loadAudioEndless():loadEndless()})
   document.getElementById('audio-play-btn').addEventListener('click',()=>{
     if(_audioReady&&audioEl.src&&!audioEl.paused){
       audioEl.pause();stopAudioPoll();setAudioPlayingUI(false)
@@ -1306,6 +1318,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   })
   document.getElementById('home-link').addEventListener('click',e=>{
     e.preventDefault()
+    if(window.Arcade)Arcade.quit()
     rankedChallenge=null;rankedChallengeInfo=null
     stopRankedTimer()
     stopAudio()

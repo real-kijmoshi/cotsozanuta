@@ -150,3 +150,32 @@ test("endless: hits build a streak and the next song comes on by itself", async 
     await expect(page.locator("#feedback")).toContainText("seria przerwana na 2");
     await expect(page.locator("#gt-label")).not.toContainText("seria");
 });
+test("arcade 3 lives: a hit scores, picking with Enter moves on, three misses end the run with a record", async ({ page }) => {
+    const nextSong = () => page.waitForResponse(r => /\/api\/game\/endless/.test(r.url())).then(r => r.json());
+    await page.goto("/");
+    await page.locator('#type-switch button[data-type="lyrics"]').click().catch(() => {});
+    await page.locator("#arcade-card").click();
+    let song = nextSong();
+    await page.locator('.arc-mode[data-mode="lives"]').click();
+    const input = page.locator("#song-input");
+    let cur = await song;
+    await expect(input).toBeEnabled({ timeout: 10000 });
+    await input.fill(cur.title);
+    await expect(page.locator('#ac-list li[data-id="' + cur.songId + '"]').first()).toBeVisible();
+    song = nextSong();
+    await input.press("Enter");                                                   // Enter must not cancel the auto-next
+    await expect(page.locator("#ah-score-val")).toHaveText("1");
+    cur = await song;
+    await expect(input).toBeEnabled({ timeout: 8000 });
+    const wrong = cur.title === "Test Track 1" ? "Test Track 2" : "Test Track 1";
+    for (let k = 3; k >= 1; k--) {
+        await expect(page.locator("#arc-hud .ah-heart:not(.gone)")).toHaveCount(k);
+        await input.fill(wrong);
+        await page.locator("#ac-list li[data-id]").filter({ hasText: wrong }).first().click();
+    }
+    await expect(page.locator("#arc-end")).toBeVisible({ timeout: 5000 });
+    await expect(page.locator("#arc-pb")).toContainText("rekord", { timeout: 5000 });
+    await page.locator("#arc-menu").click();
+    await expect(page.locator("#splash")).toBeVisible();
+    await expect(page.locator("#arc-hud")).toBeHidden();
+});

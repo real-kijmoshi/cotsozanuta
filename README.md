@@ -13,6 +13,7 @@ A lyrics-based word-guessing game built around [Otsochodzi](https://genius.com/a
 | **Endless** | Random song each round. Play as many times as you want, optionally filtered by album. |
 | **Ranked** | 60-second timed blitz — guess as many songs as possible, then post your score to the leaderboard. |
 | **Audio** | Guess the song from a Deezer preview snippet instead of lyrics. Available in endless and daily modes. |
+| **Arcade** *(this experimental branch only)* | Local runs on top of endless rounds: **3 życia** (three hearts, every 5 hits returns one), **Jeden strzał** (three words or 2 s of audio, no hints, one miss ends it), **Gorączka** (90 s clock that runs only while guessing, +5 s per hit, −3 s per miss, fewer hints and combos score more). **Mix** deals each song as lyrics or audio. Best scores stay in the browser. |
 
 Ranked sub-modes: **Sprint 60s**, **Sprint 180s**, **Survival** (per-song timer).
 
