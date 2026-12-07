@@ -13,6 +13,29 @@
   const BOT_OFFER_AFTER = 8000, BOT_AUTO_IN = 10000, BOT_REOFFER = 30000;
   let botOfferAt = 0, botAutoAt = 0, botOfferTimer = 0, botRequested = false;
   let lastScores = null, celebrated = false, typingTimer = 0;
+  let roundLog = [], hitTimer = 0;
+  // Synth sound effects: no files, tiny and dry. Muted via the speaker button.
+  let sfxOn = localStorage.getItem('czs_sfx') !== '0', actx = null;
+  function audioCtx() {
+    if (!sfxOn) return null;
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { return null; }
+    return actx;
+  }
+  document.addEventListener('pointerdown', () => { if (sfxOn && !actx) audioCtx(); }, { once: true, passive: true });
+  function tone(freq, at, dur, kind, vol) {
+    const c = audioCtx(); if (!c) return;
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at;
+    o.type = kind || 'square'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.05, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  const sfx = {
+    hit: () => { tone(660, 0, 0.09); tone(990, 0.07, 0.16); },
+    lose: () => { tone(220, 0, 0.18, 'sawtooth', 0.035); tone(165, 0.12, 0.26, 'sawtooth', 0.035); },
+    miss: () => tone(140, 0, 0.12, 'sawtooth', 0.03),
+    tick: () => tone(880, 0, 0.05, 'square', 0.025),
+    win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, i === 3 ? 0.4 : 0.12)),
+  };
   const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const views = ['v-start', 'v-join', 'v-lobby', 'v-match', 'v-loading'];
@@ -118,8 +141,9 @@
     if (prevStatus === 'round' && s.status !== 'round' && s.last) CZS.buzz(s.last.winner === s.you ? [12, 40, 24] : 60);
     if (s.recovering) { stopAudio();setGuessEnabled(false);lastStatus=null;show('v-loading');return; }
     if (s.status !== 'lobby') stopBotOffer();
-    if (s.status === 'countdown' && prevStatus !== 'countdown' && !s.roundNo) { celebrated = false; lastScores = null; playIntro(s); }
-    if (prevStatus === 'round' && s.last && (s.status === 'between' || s.status === 'done')) flash(s.last.winner < 0 ? 'none' : s.last.winner === s.you ? 'win' : 'lose');
+    if (s.status === 'countdown' && prevStatus !== 'countdown' && !s.roundNo) { celebrated = false; lastScores = null; roundLog = []; setBackdrop(null); playIntro(s); }
+    if (s.status === 'round' && prevStatus !== 'round') setBackdrop(null);
+    if (prevStatus === 'round' && s.last && (s.status === 'between' || s.status === 'done')) { flash(kindOf(s)); showHit(s); }
     if (s.status === 'lobby') return renderLobby(s);
     show('v-match');
     renderScore(s);
@@ -166,10 +190,18 @@
     const nm = (p) => esc(p.name) + (p.bot ? ' <span class="botbadge">bot</span>' : '') + (p.gone ? '<span class="off">wyszedł</span>' : !p.connected ? '<span class="off">rozłączony</span>' : '');
     const popMe = lastScores && me.score > lastScores[0], popOpp = lastScores && opp.score > lastScores[1];
     lastScores = [me.score, opp.score];
-    $('pl-me').innerHTML = '<div class="pl-name">' + nm(me) + ' <span class="you">(ty)</span></div><div class="pips">' + pips(me.score, s.target, popMe) + '</div>';
-    $('pl-opp').innerHTML = '<div class="pl-name"><span class="typing">pisze&#8230;</span>' + nm(opp) + '</div><div class="pips">' + pips(opp.score, s.target, popOpp) + '</div>';
-    $('round-no').textContent = s.roundNo ? 'runda ' + s.roundNo : s.type;
+    $('pl-me').innerHTML = '<div class="pl-name">' + nm(me) + '</div><div class="pl-tag">ty</div><div class="pips">' + pips(me.score, s.target, popMe) + '</div>';
+    $('pl-opp').innerHTML = '<div class="pl-name">' + nm(opp) + '</div><div class="pl-tag"><span class="typing">pisze&#8230;</span><span class="pl-role">' + (opp.bot ? 'bot' : 'rywal') + '</span></div><div class="pips">' + pips(opp.score, s.target, popOpp) + '</div>';
+    $('round-no').innerHTML = '<div class="sc"><b class="sc-me' + (popMe ? ' slam' : '') + '">' + me.score + '</b><i>:</i><b class="sc-opp' + (popOpp ? ' slam' : '') + '">' + opp.score + '</b></div>'
+      + '<div class="sc-round">' + (s.roundNo ? 'runda ' + s.roundNo + ' · do ' + s.target : esc(s.type)) + '</div>'
+      + '<button class="sfx-btn" id="sfx-btn" type="button" aria-pressed="' + sfxOn + '" aria-label="' + (sfxOn ? 'Wycisz efekty' : 'Włącz efekty') + '">' + (sfxOn ? '&#9835; efekty' : '&#9835; wył.') + '</button>';
   }
+  $('round-no').addEventListener('click', (e) => {
+    if (!e.target.closest('#sfx-btn')) return;
+    sfxOn = !sfxOn; localStorage.setItem('czs_sfx', sfxOn ? '1' : '0');
+    if (sfxOn) sfx.tick();
+    if (st) renderScore(st);
+  });
 
   function setGuessEnabled(on) {
     $('guess-box').style.display = on ? '' : 'none';
@@ -202,16 +234,22 @@
     }
     if (s.type === 'audio') {
       if (fresh || !$('play-btn')) {
-        $('stage').innerHTML = '<button class="play" id="play-btn" aria-label="Odtwórz fragment"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>'
+        $('stage').innerHTML = '<button class="play" id="play-btn" aria-label="Odtwórz fragment od początku"><svg class="pl-ico" width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span class="pl-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>'
           + '<div class="frags" id="frags"></div><div class="stage-sub" id="frag-sub"></div>';
-        $('play-btn').addEventListener('click', () => playSnippet(st.round && st.round.step));
+        $('play-btn').addEventListener('click', () => playSnippet(st.round && st.round.step, true));
       }
       const a = $('audio');
-      if (a.dataset.src !== r.deezer) { stopAudio();a.src=r.deezer;a.dataset.src=r.deezer;a.load(); }
+      if (a.dataset.src !== r.deezer) {
+        // Each step is a separate, longer clip from the server. Pick up where the
+        // last one stopped instead of starting the song over.
+        const sameRound = a.dataset.round === String(s.roundNo);
+        resumeAt = sameRound ? (a.currentTime || 0) : 0;
+        stopAudio(); a.src = r.deezer; a.dataset.src = r.deezer; a.dataset.round = String(s.roundNo); a.load();
+      }
       let h = ''; for (let i = 0; i < r.steps; i++) h += '<i class="' + (i <= r.step ? 'on' : '') + '"></i>';
       $('frags').innerHTML = h;
-      $('frag-sub').textContent = 'fragment ' + (SNIPPETS[r.step] / 1000).toString().replace('.', ',') + ' s';
-      if (r.step !== lastStep) { lastStep = r.step; playSnippet(r.step); }
+      $('frag-sub').textContent = 'odsłonięte ' + (SNIPPETS[r.step] / 1000).toString().replace('.', ',') + ' s · przycisk gra od początku';
+      if (r.step !== lastStep) { const first = lastStep < 0; lastStep = r.step; playSnippet(r.step, first); }
     } else if (r.words.length !== lastWordCount) {
       lastWordCount = r.words.length;
       const prev = r.words.slice(0, -1).map(esc).join(' ');
@@ -221,17 +259,34 @@
     timerLoop(r);
   }
 
-  let snippetTimer = 0;
-  function playSnippet(step) {
+  // Audio rounds unlock a longer stretch every step. The clip never jumps back
+  // on its own: a new step carries on from where the last stretch stopped.
+  // Only the play button starts again from 0.
+  let snippetTimer = 0, unlockedMs = 0, resumeAt = 0, playSeq = 0;
+  function playSnippet(step, fromStart) {
     if (step == null) return;
-    const a = $('audio');
+    const a = $('audio'), seq = ++playSeq;
     clearTimeout(snippetTimer);
-    try { a.currentTime = 0; } catch (e) { /* not loaded yet */ }
-    const p = a.play();
-    if (p && p.catch) p.catch(() => { if($('frag-sub'))$('frag-sub').textContent='Dotknij odtwarzania, aby odsłuchać fragment.'; });
-    snippetTimer = setTimeout(() => a.pause(), SNIPPETS[step] || 1000);
+    unlockedMs = SNIPPETS[step] || 1000;
+    const from = fromStart ? 0 : Math.min(resumeAt, unlockedMs / 1000 - 0.05);
+    resumeAt = 0;
+    const guard = () => {
+      const left = unlockedMs - (a.currentTime || 0) * 1000;
+      if (left <= 25) { a.pause(); return; }
+      snippetTimer = setTimeout(guard, Math.max(20, Math.min(left - 10, 200)));
+    };
+    const go = () => {
+      if (seq !== playSeq) return;
+      try { a.currentTime = Math.max(0, from); } catch (e) { /* not seekable yet */ }
+      const p = a.play();
+      if (p && p.then) p.then(guard, () => { if ($('frag-sub')) $('frag-sub').textContent = 'Dotknij odtwarzania, aby odsłuchać fragment.'; });
+      else guard();
+    };
+    if (a.readyState >= 1) go(); else a.addEventListener('loadedmetadata', go, { once: true });
   }
   function stopAudio() { clearTimeout(snippetTimer); $('audio').pause(); }
+  ['play', 'playing'].forEach(ev => $('audio').addEventListener(ev, () => { const b = $('play-btn'); if (b) b.classList.add('on'); }));
+  ['pause', 'ended', 'emptied'].forEach(ev => $('audio').addEventListener(ev, () => { const b = $('play-btn'); if (b) b.classList.remove('on'); }));
 
   function lockState() {
     const r = st && st.round;
@@ -258,21 +313,57 @@
 
   function songHtml(song) {
     const who = [...(song.artists || []), ...(song.featured || [])].map(a => a.name).filter(Boolean).slice(0, 3).join(', ');
-    return '<div class="song">' + (song.cover ? '<img src="' + esc(song.cover) + '" alt="">' : '<div class="ph"></div>')
+    return '<div class="song">' + (song.cover ? '<img ' + coverAttrs(song.cover) + ' alt="">' : '<div class="ph"></div>')
       + '<div><b>' + esc(song.title) + '</b><span>' + esc(who || 'Otsochodzi') + '</span></div></div>';
   }
+  const secs = (ms) => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
   function lastLine(s) {
     const l = s.last;
     if (!l) return '';
     if (l.winner < 0) return 'nikt nie trafił';
     const p = s.players[l.winner];
-    return (l.winner === s.you ? 'twoja runda' : esc(p.name) + ' bierze rundę') + ' · ' + (l.ms / 1000).toFixed(1).replace('.', ',') + ' s';
+    return (l.winner === s.you ? 'twoja runda' : esc(p.name) + ' bierze rundę') + ' · ' + secs(l.ms);
+  }
+  function kindOf(s) { return !s.last || s.last.winner < 0 ? 'none' : s.last.winner === s.you ? 'win' : 'lose'; }
+  function revealHtml(s) {
+    const l = s.last, song = l.song || {}, k = kindOf(s);
+    const who = [...(song.artists || []), ...(song.featured || [])].map(a => a.name).filter(Boolean).slice(0, 3).join(', ');
+    const label = k === 'win' ? 'twoja runda' : k === 'lose' ? 'rywal szybszy' : 'nikt nie trafił';
+    return '<div class="np ' + k + '">'
+      + '<div class="np-art">' + (song.cover ? '<img ' + coverAttrs(song.cover) + ' alt="" fetchpriority="high">' : '<div class="ph">&#9836;</div>') + '<span class="np-tag">' + label + '</span></div>'
+      + '<div class="np-title">' + esc(song.title || '—') + '</div>'
+      + '<div class="np-who">' + esc(who || 'Otsochodzi') + (l.winner >= 0 ? ' &middot; ' + secs(l.ms) : '') + '</div></div>';
+  }
+  function setBackdrop(url) {
+    const bd = $('duel-backdrop');
+    const token = bd.dataset.token = String(Math.random());
+    if (!url || !/^https:\/\//.test(url)) { bd.classList.remove('show'); return; }
+    loadCover(url, (u) => {
+      if (bd.dataset.token !== token || !u) return;
+      bd.style.backgroundImage = 'url("' + u.replace(/["\\]/g, '') + '")';
+      requestAnimationFrame(() => bd.classList.add('show'));
+    });
+  }
+  function remember(s) {
+    if (!s.last || roundLog.some(h => h.round === s.roundNo)) return;
+    roundLog.push({ round: s.roundNo, winner: s.last.winner, me: s.last.winner === s.you, ms: s.last.ms, song: s.last.song || {} });
+  }
+  function showHit(s) {
+    const k = kindOf(s), el = $('hit');
+    if (k === 'win') { sfx.hit(); el.innerHTML = '<b>trafione</b><span>+1 &middot; ' + secs(s.last.ms) + '</span>'; }
+    else if (k === 'lose') { sfx.lose(); el.innerHTML = '<b>za wolno</b><span>' + esc(s.players[s.last.winner].name) + ' &middot; ' + secs(s.last.ms) + '</span>'; }
+    else { sfx.miss(); el.innerHTML = '<b>nikt</b><span>koniec czasu</span>'; }
+    if (calm()) return;
+    el.className = 'hit'; void el.offsetWidth; el.className = 'hit go ' + k;
+    clearTimeout(hitTimer); hitTimer = setTimeout(() => { el.className = 'hit'; }, 1300);
   }
   function renderBetween(s) {
     stopAudio(); setGuessEnabled(false); timerLoop(null);
-    const cls = s.last && s.last.winner === s.you ? 'win' : s.last && s.last.winner >= 0 ? 'lose' : '';
-    $('stage').innerHTML = '<div class="stage-sub ' + cls + '" style="margin:0 0 4px;color:' + (cls === 'win' ? 'var(--ok)' : cls === 'lose' ? '#ff6b5e' : 'var(--sub)') + '">' + lastLine(s) + '</div>' + (s.last ? songHtml(s.last.song) : '')
-      + '<div class="stage-sub">następna runda za chwilę</div>';
+    remember(s);
+    $('stage').innerHTML = s.last ? revealHtml(s) + '<div class="next-bar"><i id="next-bar"></i></div><div class="stage-sub">następna runda</div>' : '<div class="stage-sub">następna runda za chwilę</div>';
+    setBackdrop(s.last && s.last.song && s.last.song.cover);
+    const bar = $('next-bar');
+    if (bar && s.nextAt) { const total = Math.max(1, s.nextAt - serverNow()); bar.style.transition = 'transform ' + total + 'ms linear'; requestAnimationFrame(() => { bar.style.transform = 'scaleX(0)'; }); }
   }
 
   function renderDone(s) {
@@ -285,10 +376,16 @@
     else if (res.winner === s.you) { verdict = 'wygrana'; cls = 'win'; }
     else { verdict = 'przegrana'; cls = 'lose'; }
     const note = res.error ? esc(res.error) : res.forfeit ? (res.winner === s.you ? 'rywal opuścił mecz — walkower' : 'walkower') : lastLine(s);
-    $('stage').innerHTML = '<div class="verdict ' + cls + '">' + verdict + '</div><div class="final-score">' + me.score + ' : ' + opp.score + '</div>'
-      + '<div class="stage-sub">' + note + '</div>' + (s.last && !res.forfeit ? songHtml(s.last.song) : '')
+    remember(s);
+    const mine = roundLog.filter(h => h.me), best = mine.length ? Math.min(...mine.map(h => h.ms)) : null;
+    const recap = roundLog.length ? '<div class="recap">' + roundLog.map((h, i) => '<div class="rc ' + (h.winner < 0 ? 'none' : h.me ? 'win' : 'lose') + '" style="animation-delay:' + (0.35 + i * 0.08).toFixed(2) + 's" title="' + esc(h.song.title || '') + '">'
+      + (h.song.cover ? '<img ' + coverAttrs(h.song.cover) + ' alt="">' : '<div class="ph">&#9836;</div>') + '<span>' + (h.winner < 0 ? '—' : h.me ? 'ty' : 'rywal') + '</span></div>').join('') + '</div>' : '';
+    const stats = best != null ? '<div class="stats-row"><div><b>' + secs(best) + '</b><span>najszybszy strzał</span></div><div><b>' + mine.length + '/' + roundLog.length + '</b><span>rund twoich</span></div></div>' : '';
+    $('stage').innerHTML = '<div class="verdict ' + cls + '">' + verdict + '</div>'
+      + '<div class="stage-sub">' + note + '</div>' + stats + recap
       + (res.practice ? '<div class="stage-sub practice">trening z botem &middot; nie liczy się do rankingu</div>' : '');
-    if (cls === 'win' && !celebrated) { celebrated = true; CZS.buzz([20, 60, 20, 60, 40]); }
+    setBackdrop(null);
+    if (!celebrated) { celebrated = true; if (cls === 'win') { CZS.buzz([20, 60, 20, 60, 40]); setTimeout(sfx.win, 250); } else if (cls === 'lose') setTimeout(sfx.lose, 250); }
     const oppGone = !s.players[1 - s.you] || s.players[1 - s.you].gone;
     let btns = '';
     if(res.saving)btns+='<button class="btn big" disabled>zapisywanie wyniku…</button>';
@@ -307,7 +404,7 @@
 
   function onMiss(m) {
     if (!st) return;
-    if (m.p === st.you) CZS.buzz(35);
+    if (m.p === st.you) { CZS.buzz(35); sfx.miss(); }
     const who = m.p === st.you ? 'ty' : esc(st.players[m.p] ? st.players[m.p].name : 'rywal');
     $('feed').innerHTML = who + ': <span class="x">' + esc(m.title || '?') + ' &#10007;</span>';
     clearTimeout(feedTimer);

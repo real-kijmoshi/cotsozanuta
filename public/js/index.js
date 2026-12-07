@@ -255,6 +255,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     showState('loading')
     gameStartTime=Date.now()
     songId=data.songId;songTitle=data.title||null;songCover=data.cover||null
+    if(songCover)new Image().src=coverThumb(songCover) // warm the cache for the reveal
     songArtists=data.artists||[];songFeatured=data.featured||[]
     lyricWords=Array.isArray(data.words)?data.words:null
     revealedWords=[];solved=false;revealCount=0
@@ -492,6 +493,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   function applySong(song){
     if(!song)return
     songId=song.songId;songTitle=song.title||null;songCover=song.cover||null
+    if(songCover)new Image().src=coverThumb(songCover)
     songArtists=song.artists||[];songFeatured=song.featured||[]
   }
   async function showDailyStats(){
@@ -849,7 +851,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
           li.id='song-option-'+song.id;li.setAttribute('role','option');li.setAttribute('aria-selected','false')
           const img=document.createElement('img')
           img.className='ac-cover'
-          img.src=song.cover||''
+          img.src=coverThumb(song.cover)||'';if(song.cover&&img.src!==song.cover)img.dataset.full=song.cover
           img.alt=''
           img.loading='lazy'
           img.decoding='async'
@@ -936,7 +938,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
     const featNames=songFeatured.length?'ft. '+songFeatured.map(a=>esc(a.name)).join(', '):''
     const win=/✓/.test(label)
     const coverHtml=songCover
-      ?'<img class="ans-cover" src="'+esc(songCover)+'" alt="" data-hide-on-error="true">'
+      ?'<img class="ans-cover" '+coverAttrs(songCover)+' alt="" data-hide-on-error="true">'
       :'<div class="ans-cover-placeholder">&#9836;</div>'
     setBackdrop(songCover)
     return '<div class="ans-card'+(win?' win':' lose')+'">'
@@ -949,9 +951,13 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
   }
   // Blurred cover behind the whole game screen while the answer is shown.
   function setBackdrop(url){
+    const token=backdrop.dataset.token=String(Math.random())
     if(!url||!/^https:\/\//.test(url)){backdrop.classList.remove('show');return}
-    backdrop.style.backgroundImage='url("'+url.replace(/["\\]/g,'')+'")'
-    requestAnimationFrame(()=>backdrop.classList.add('show'))
+    loadCover(url,u=>{
+      if(backdrop.dataset.token!==token||!u)return
+      backdrop.style.backgroundImage='url("'+u.replace(/["\\]/g,'')+'")'
+      requestAnimationFrame(()=>backdrop.classList.add('show'))
+    })
   }
   function endGame(type){
     solved=true;input.disabled=true;revealBtn.disabled=true
@@ -1416,7 +1422,7 @@ let songId=null,wordIndex=0,revealedWords=[],solved=false,dailyDate=CZSCalendar.
         if(covers.length<6)return
         const rows=[0,1,2].map(k=>{
           const list=covers.slice(k*3).concat(covers.slice(0,k*3))
-          const one=list.map(c=>'<img src="'+esc(c)+'" alt="" loading="lazy" decoding="async" data-hide-on-error="true">').join('')
+          const one=list.map(c=>'<img '+coverAttrs(c)+' alt="" loading="lazy">').join('')
           return '<div class="cw-row'+(k===1?' rev':'')+'"><div class="cw-track">'+one+one+'</div></div>'
         })
         wall.innerHTML=rows.join('')

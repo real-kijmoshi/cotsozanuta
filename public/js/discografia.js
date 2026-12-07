@@ -66,7 +66,7 @@ let allAlbums = [];
 
     grid.innerHTML = albums.map((album, ai) => {
       const coverHtml = album.albumCover
-        ? '<img class="album-cover" src="' + esc(album.albumCover) + '" alt="" loading="lazy" data-hide-on-error="true">'
+        ? '<img class="album-cover" ' + coverAttrs(album.albumCover) + ' alt="" loading="lazy" data-hide-on-error="true">'
         : '<div class="album-cover-ph">&#9836;</div>';
 
       const totalDailyInAlbum = album.songs.reduce((s, sg) => s + sg.dailyCount, 0);
@@ -80,7 +80,7 @@ let allAlbums = [];
 
       const songsHtml = sortedSongs.map(sg => {
         const miniCover = sg.cover
-          ? '<img class="song-mini-cover" src="' + esc(sg.cover) + '" alt="" loading="lazy" data-hide-on-error="true">'
+          ? '<img class="song-mini-cover" ' + coverAttrs(sg.cover) + ' alt="" loading="lazy" data-hide-on-error="true">'
           : '<div class="song-mini-cover-ph">&#9836;</div>';
         const artistStr = (sg.artists || []).map(a => esc(a.name)).join(', ');
         const dailyHtml = sg.dailyCount > 0

@@ -97,3 +97,18 @@ test("bot cards start a practice match right away",async({page})=>{
     await expect(page.locator("#pl-opp")).toContainText("Bot Kaseta");
     await expect(page.locator("#pl-opp .botbadge")).toBeVisible();
 });
+
+test("audio duel: each longer fragment carries on instead of restarting the song", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "headless WebKit audio playback is unreliable");
+    test.setTimeout(40000);
+    await page.goto("/pojedynek");
+    await page.locator('#type-seg button[data-t="audio"]').click();
+    await page.locator('#bot-pick button[data-l="latwy"]').click();
+    await expect(page.locator("#play-btn")).toBeVisible({ timeout: 15000 });
+    await page.locator("#play-btn").click();                                   // a real gesture, plays from 0
+    const pos = () => page.evaluate(() => document.getElementById("audio").currentTime);
+    await expect.poll(pos, { timeout: 4000 }).toBeGreaterThan(0.9);
+    await expect.poll(() => page.locator("#frags i.on").count(), { timeout: 9000 }).toBe(2);
+    await page.waitForTimeout(400);
+    expect(await pos()).toBeGreaterThan(1.0);                                  // resumed past 1 s, not from 0
+});
