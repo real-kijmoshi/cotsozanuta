@@ -34,7 +34,10 @@ test("two isolated browser contexts join the same private duel",async({browser,b
         const errs=[];for(const pg of [p,q]){pg.on("pageerror",e=>errs.push(e.message));pg.on("console",m=>{if(m.type()==="error")errs.push(m.text())})}
         const sent=[];for(const [n,pg] of [["p",p],["q",q]])pg.on("response",r=>{if(/\/ready$/.test(r.url()))sent.push(n+":"+r.status()+":"+(r.request().postData()||"").replace(/"token":"[^"]*",?/,""))});
         const clicks=[];for(const [n,pg] of [["p",p],["q",q]])await pg.evaluate(()=>{window.__clk=[];document.addEventListener("click",e=>window.__clk.push((e.target.id||e.target.tagName)+"@"+Math.round(e.clientY)),true)});
-        await Promise.all([p.locator("#ready-btn").click(),q.locator("#ready-btn").click()]);
+        // One after the other: headless WebKit can drop one of two clicks fired at the same instant in two windows
+        // (the page then gets no click event at all), which says nothing about the game.
+        await p.locator("#ready-btn").click();await expect(p.locator("#ready-btn")).toHaveText(/czekam/);
+        await q.locator("#ready-btn").click();
         await expect(p.locator("#v-match")).toHaveClass(/show/,{timeout:8000}).catch(async e=>{
             const room=await (await a.request.get("/api/duels/"+code)).json().catch(()=>null);
             const views=await Promise.all([p,q].map(pg=>pg.evaluate(()=>[...document.querySelectorAll(".view.show")].map(v=>v.id).join(",")+" ready-btn="+document.getElementById("ready-btn").textContent)));
